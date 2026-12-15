@@ -82,3 +82,30 @@ This document defines design requirements.
 
 It does not mean all security controls are implemented.
 Security must be verified through code review and testing.
+
+## 11. Implementation Status (v0.1.0)
+
+This table records what is actually enforced in code today. Anything marked
+"planned" is a requirement, not a working control.
+
+| Requirement | Status | Where |
+| --- | --- | --- |
+| Secrets only from the environment | Implemented | `config.load_settings` |
+| Secret hidden from logs / `repr()` | Implemented | `Settings.ai_api_key` (`repr=False`) |
+| Secret never returned by an endpoint | Implemented and tested | `test_health_does_not_expose_api_key` |
+| `.env` kept out of Git | Implemented | `.gitignore`, `.env.example` only |
+| Memory disabled by default | Implemented (flag only, no memory exists) | `Settings.memory_enabled` |
+| Voice disabled by default | Implemented (flag only, no voice exists) | `Settings.voice_enabled` |
+| Request validation | Implemented | `ChatRequest` (`max_length`, `Language` allow-list) |
+| Limit request size | Partially: per-message cap of 2000 characters. No global body-size middleware. | `main.MAX_MESSAGE_LENGTH` |
+| Errors do not leak internals | Implemented: no stack traces in responses; 422 bodies are FastAPI's standard validation detail | FastAPI defaults |
+| Rate limiting | **Not implemented** | Required before public deployment |
+| Authentication / user accounts | **Not implemented** | — |
+| Permission system for actions | **Not implemented** (design only) | Section 4 |
+| Memory encryption, review and delete | **Not implemented** | Section 5 |
+| Provider timeouts and response validation | **Not implemented** (no provider call exists yet) | Section 6 |
+| HTTPS in production | Deployment concern, not in code | — |
+
+Boolean settings fail loudly on an unrecognised value, so a typo such as
+`MEMORY_ENABLED=maybe` stops startup instead of silently changing a
+privacy-relevant behaviour.
