@@ -1,0 +1,279 @@
+import io
+import json
+import urllib.error
+
+import pytest
+from fastapi.testclient import TestClient
+
+import local_provider
+from brain import build_provider
+from config import Settings, load_settings
+from local_provider import (
+    LocalModelProvider,
+    LocalProviderSecurityError,
+    LocalProviderUnavailableError,
+    build_prompt,
+    validate_loopback_url,
+)
+from main import create_app, resolve_language
+
+
+class FakeResponse:
+    def __init__(self, payload, status: int = 200) -> None:
+        self._buffer = io.BytesIO(json.dumps(payload).encode("utf-8"))
+        self.status = status
+
+    def read(self) -> bytes:
+        return self._buffer.read()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc_info):
+        return False
+
+
+def provider(**overrides) -> LocalModelProvider:
+    options = {"model": "gemma2:2b", "timeout_seconds": 5}
+    options.update(overrides)
+    return LocalModelProvider(**options)
+
+
+# --- loopback enforcement --------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "url,expected",
+    [
+        ("http://127.0.0.1:11434", "http://127.0.0.1:11434"),
+        ("http://localhost:11434/", "http://localhost:11434"),
+        ("http://[::1]:11434", "http://[::1]:11434"),
+        ("127.0.0.1:11434", "http://127.0.0.1:11434"),
+        ("", "http://127.0.0.1:11434"),
+    ],
+)
+def test_loopback_urls_are_accepted(url, expected):
+    assert validate_loopback_url(url) == expected
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://api.openai.com/v1",
+        "https://generativelanguage.googleapis.com",
+        "http://192.168.1.50:11434",
+        "http://8.8.8.8:11434",
+        "http://example.com:11434",
+        "file:///etc/passwd",
+        "ftp://127.0.0.1:11434",
+    ],
+)
+def test_non_loopback_urls_are_refused(url):
+    with pytest.raises(LocalProviderSecurityError):
+        validate_loopback_url(url)
+
+
+def test_provider_refuses_a_cloud_base_url():
+    with pytest.raises(LocalProviderSecurityError):
+        provider(base_url="https://api.openai.com/v1")
+
+
+# --- configuration ---------------------------------------------------------
+
+
+def test_model_is_required():
+    with pytest.raises(ValueError, match="AI_MODEL"):
+        provider(model="  ")
+
+
+def test_timeout_must_be_positive():
+    with pytest.raises(ValueError, match="AI_TIMEOUT_SECONDS"):
+        provider(timeout_seconds=0)
+
+
+def test_build_provider_creates_the_local_provider():
+    settings = Settings(ai_provider="local", ai_model="qwen2.5:3b", ai_timeout_seconds=12)
+
+    built = build_provider(settings)
+
+    assert isinstance(built, LocalModelProvider)
+    assert built.model == "qwen2.5:3b"
+    assert built.timeout_seconds == 12
+    assert built.base_url == "http://127.0.0.1:11434"
+
+
+def test_local_provider_without_a_model_stops_startup():
+    with pytest.raises(ValueError, match="AI_MODEL"):
+        build_provider(Settings(ai_provider="local"))
+
+
+def test_base_url_comes_from_the_environment():
+    assert load_settings(environ={}).ai_base_url == "http://127.0.0.1:11434"
+    assert (
+        load_settings(environ={"AI_BASE_URL": "http://localhost:12345"}).ai_base_url
+        == "http://localhost:12345"
+    )
+
+
+# --- prompt ----------------------------------------------------------------
+
+
+def test_prompt_carries_memory_context_and_message():
+    prompt = build_prompt("नमस्कार", "mr", "User-approved memories:\n- [x] y\n")
+
+    assert "y" in prompt
+    assert "नमस्कार" in prompt
+
+
+def test_prompt_without_context_is_just_the_message():
+    assert build_prompt("hello", "en") == "User message:\nhello"
+
+
+# --- generation ------------------------------------------------------------
+
+
+def test_generate_returns_the_model_reply(monkeypatch):
+    captured = {}
+
+    def fake_urlopen(request, timeout=None):
+        captured["url"] = request.full_url
+        captured["body"] = json.loads(request.data.decode("utf-8"))
+        captured["timeout"] = timeout
+        return FakeResponse({"response": "  नमस्कार, मी स्थानिक मॉडेल आहे.  "})
+
+    monkeypatch.setattr(local_provider.urllib.request, "urlopen", fake_urlopen)
+
+    reply = provider().generate("नमस्कार", "mr", "memory")
+
+    assert reply == "नमस्कार, मी स्थानिक मॉडेल आहे."
+    assert captured["url"] == "http://127.0.0.1:11434/api/generate"
+    assert captured["body"]["model"] == "gemma2:2b"
+    assert captured["body"]["stream"] is False
+    assert "memory" in captured["body"]["prompt"]
+    assert captured["timeout"] == 5
+
+
+def test_generate_refuses_an_empty_message():
+    with pytest.raises(ValueError):
+        provider().generate("   ", "mr")
+
+
+def test_missing_model_is_an_outage_not_a_download(monkeypatch):
+    def fake_urlopen(request, timeout=None):
+        raise urllib.error.HTTPError(
+            request.full_url, 404, "not found", {}, io.BytesIO(b"")
+        )
+
+    monkeypatch.setattr(local_provider.urllib.request, "urlopen", fake_urlopen)
+
+    with pytest.raises(LocalProviderUnavailableError, match="not installed"):
+        provider().generate("hello", "en")
+
+
+def test_connection_failure_is_an_outage(monkeypatch):
+    def fake_urlopen(request, timeout=None):
+        raise urllib.error.URLError("connection refused")
+
+    monkeypatch.setattr(local_provider.urllib.request, "urlopen", fake_urlopen)
+
+    with pytest.raises(LocalProviderUnavailableError, match="unreachable"):
+        provider().generate("hello", "en")
+
+
+def test_empty_reply_is_an_outage(monkeypatch):
+    monkeypatch.setattr(
+        local_provider.urllib.request,
+        "urlopen",
+        lambda request, timeout=None: FakeResponse({"response": "   "}),
+    )
+
+    with pytest.raises(LocalProviderUnavailableError, match="empty"):
+        provider().generate("hello", "en")
+
+
+def test_invalid_json_is_an_outage(monkeypatch):
+    class BadResponse(FakeResponse):
+        def read(self) -> bytes:
+            return b"<html>not json</html>"
+
+    monkeypatch.setattr(
+        local_provider.urllib.request,
+        "urlopen",
+        lambda request, timeout=None: BadResponse({}),
+    )
+
+    with pytest.raises(LocalProviderUnavailableError, match="invalid JSON"):
+        provider().generate("hello", "en")
+
+
+def test_error_field_in_the_reply_is_an_outage(monkeypatch):
+    monkeypatch.setattr(
+        local_provider.urllib.request,
+        "urlopen",
+        lambda request, timeout=None: FakeResponse({"error": "model crashed"}),
+    )
+
+    with pytest.raises(LocalProviderUnavailableError, match="model crashed"):
+        provider().generate("hello", "en")
+
+
+# --- end to end through the API -------------------------------------------
+
+
+def local_settings(**overrides) -> Settings:
+    options = {"ai_provider": "local", "ai_model": "gemma2:2b"}
+    options.update(overrides)
+    return Settings(**options)
+
+
+def test_chat_answers_through_the_local_model(monkeypatch):
+    monkeypatch.setattr(
+        local_provider.urllib.request,
+        "urlopen",
+        lambda request, timeout=None: FakeResponse({"response": "स्थानिक उत्तर"}),
+    )
+    client = TestClient(create_app(local_settings()))
+
+    body = client.post("/chat", json={"message": "नमस्कार"}).json()
+
+    assert body["reply"] == "स्थानिक उत्तर"
+    assert body["status"] == "ok"
+
+
+def test_chat_reports_503_when_ollama_is_down(monkeypatch):
+    def fake_urlopen(request, timeout=None):
+        raise urllib.error.URLError("connection refused")
+
+    monkeypatch.setattr(local_provider.urllib.request, "urlopen", fake_urlopen)
+    client = TestClient(create_app(local_settings(ai_max_attempts=2)))
+
+    response = client.post("/chat", json={"message": "नमस्कार"})
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == "AI provider unavailable"
+    assert "loopback" not in response.text.lower()
+
+
+def test_health_reports_a_connected_local_brain():
+    client = TestClient(create_app(local_settings()))
+
+    body = client.get("/health").json()
+
+    assert body["brain"] == "connected"
+    assert body["ai_provider"] == "local"
+
+
+# --- detection case the comparison exposed --------------------------------
+
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("मैं दिल्ली में रहता हूँ।", "hi"),
+        ("मैं ठीक हूँ, धन्यवाद।", "hi"),
+        ("आम्ही उद्या पुण्याला जात आहोत.", "mr"),
+        ("त्यांना मराठी बोलता येते का?", "mr"),
+    ],
+)
+def test_language_detection_regressions(text, expected):
+    assert resolve_language("auto", text) == expected

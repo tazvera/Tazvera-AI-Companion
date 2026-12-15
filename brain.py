@@ -15,8 +15,10 @@ from collections.abc import Iterable
 from typing import Protocol
 
 from config import DEFAULT_AI_TIMEOUT_SECONDS, Settings
+from errors import AIProviderError, BrainError
+from local_provider import LocalModelProvider
 
-SUPPORTED_PROVIDERS = ("none",)
+SUPPORTED_PROVIDERS = ("none", "local")
 
 # Prompt and approval text ported from the v0.2.0 archive's ai_brain.py.
 SYSTEM_PROMPT = """You are Tazvera AI Companion, a privacy-first, respectful and
@@ -108,16 +110,8 @@ REDACTED = "***REDACTED***"
 MIN_SECRET_LENGTH = 4
 
 
-class BrainError(Exception):
-    """A provider failure that is safe to report as an outage.
-
-    The message is for logs only. It is never sent to a client, so a
-    provider's raw error text cannot leak through the API.
-    """
-
-
-class AIProviderError(BrainError):
-    """A provider failure whose message has already been scrubbed."""
+# BrainError and AIProviderError live in errors.py so providers can raise
+# them without importing this module (which imports providers).
 
 
 def redact_secrets(text: str, secrets: Iterable[str]) -> str:
@@ -190,12 +184,19 @@ class NullProvider:
 def build_provider(settings: Settings) -> BrainProvider:
     """Pick a provider from configuration.
 
-    Only ``none`` is implemented. An unknown name stops startup instead of
-    silently falling back, so a typo in ``AI_PROVIDER`` cannot look like a
-    working brain.
+    ``none`` is the safe default; ``local`` talks to an Ollama runtime on
+    loopback and never to the internet. An unknown name stops startup instead
+    of silently falling back, so a typo cannot look like a working brain.
     """
     if settings.ai_provider == "none":
         return NullProvider(timeout_seconds=settings.ai_timeout_seconds)
+
+    if settings.ai_provider == "local":
+        return LocalModelProvider(
+            model=settings.ai_model,
+            base_url=settings.ai_base_url,
+            timeout_seconds=settings.ai_timeout_seconds,
+        )
 
     raise ValueError(
         f"Unsupported AI_PROVIDER {settings.ai_provider!r}; "
