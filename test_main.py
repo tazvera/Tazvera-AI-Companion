@@ -45,12 +45,16 @@ def test_chat_whitespace_message():
 
 
 def test_chat_valid_message():
+    # Explicit language avoids confirmation path; tests the happy path reply.
     response = client.post(
         "/chat",
-        json={"message": "नमस्कार"}
+        json={"message": "नमस्कार", "language": "mr"},
     )
     assert response.status_code == 200
-    assert response.json()["status"] == "brain_not_connected"
+    body = response.json()
+    assert body["status"] == "brain_not_connected"
+    assert body["language"] == "mr"
+    assert body["requires_language_confirmation"] is False
 
 
 def test_chat_missing_message():

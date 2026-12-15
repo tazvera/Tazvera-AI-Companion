@@ -144,7 +144,7 @@ def test_approved_sensitive_action_runs_its_handler():
     client = TestClient(app)
 
     action_id = client.post(
-        "/chat", json={"message": "sync wallet"}
+        "/chat", json={"message": "sync wallet", "language": "en"}
     ).json()["pending_action"]["action_id"]
 
     approved = client.post(f"/actions/{action_id}/approve")
