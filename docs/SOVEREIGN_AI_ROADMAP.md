@@ -104,3 +104,42 @@
 ## ४. पुढील पाऊल
 
 टप्पा १ मधील पहिले काम पूर्ण झाले आहे: `local_provider.py` आणि `AI_PROVIDER=local`. उरलेले: खऱ्या Ollama वर smoke test (`python scripts/verify_local_runtime.py --model <model> --live-prompt`), आणि त्यानंतर डेटासेटवरचे पहिले fine-tune.
+
+---
+
+## ५. Quantization धोरण (GGUF)
+
+आपला मार्ग आधीच GGUF आहे: `local_provider.py` स्थानिक Ollama शी बोलतो आणि Ollama GGUF मॉडेल चालवतो. इतर फॉरमॅट्स (AWQ, GPTQ, EXL2) multi-user GPU सर्व्हरसाठी आहेत, आणि MLX फक्त Apple Silicon साठी — एका वापरकर्त्याच्या स्थानिक companion साठी GGUF योग्य.
+
+### क्वांट पातळी
+
+| पातळी | ~bits/weight | 8B मॉडेल (अंदाजे) | गुणवत्ता | कधी वापरायची |
+| --- | --- | --- | --- | --- |
+| Q8_0 | ~8.5 | ~8.5 GB | जवळपास नुकसान-मुक्त | भरपूर RAM/VRAM असल्यास |
+| Q6_K | ~6.5 | ~6.5–7 GB | उत्तम | उच्च दर्जा हवा असेल |
+| Q5_K_M | ~5.5 | ~5.5–6 GB | खूप चांगली | coding, गणित, structured output |
+| **Q4_K_M** | ~4.8 | ~4.5–5 GB | चांगली (perplexity ~1–2% वाढ) | **डिफॉल्ट सुरुवात** |
+| Q3_K_M / IQ4_XS | ~3.5–4.5 | लहान | काही कामांत घट | फक्त अत्यंत कमी memory असल्यास |
+| Q2_K | ~2–3.5 | खूप लहान | लक्षणीय घट | शेवटचा उपाय |
+
+**नियम:** Q4_K_M ने सुरुवात करा. Memory कमी असेल तर **मोठं मॉडेल Q4_K_M वर** घ्या, लहान मॉडेल Q8_0 वर नाही.
+
+### आकारानुसार शिफारस
+
+- **1.5B–4B (Q4_K_M ≈ 1–3 GB):** सामान्य हार्डवेअरवर वेगाने चालतं — भाषा + मूलभूत companion वर्तनासाठी पहिला टप्पा.
+- **7B–9B (Q4_K_M ≈ 4–5.5 GB):** 16–32 GB RAM वर व्यवहार्य, स्पष्ट सुधारलेला reasoning.
+- **पुढे:** आपल्या डेटासेटवर fine-tune केलेलं Tazvera मॉडेल GGUF मध्ये quantize करून.
+
+### स्वतः quantize करायची पद्धत
+
+1. Hugging Face मॉडेल किंवा आपला fine-tuned checkpoint घ्या.
+2. `llama.cpp` साधनांनी GGUF बनवा (`convert_hf_to_gguf.py`, नंतर `llama-quantize`).
+3. सामान्य लक्ष्य: `Q4_K_M`, `Q5_K_M`, `Q8_0`.
+4. शक्य असल्यास importance matrix (imatrix) वापरा — त्याच bit-width वर चांगली गुणवत्ता.
+5. आपल्या `training/evaluator.py` गेट्सवर आणि खऱ्या मराठी/हिंदी/इंग्रजी वाक्यांवर तपासा.
+
+### महत्त्वाची स्पष्टता
+
+- गुणवत्ता फक्त English perplexity वर मोजू नका — मराठी आणि code-mixed मजकुरावर प्रत्यक्ष तपासा.
+- Quantization हे training pipeline चा भाग राहील: fine-tune → convert → quantize → evaluate.
+- इथे कोणतंही मॉडेल quantize केलेलं नाही; हे धोरण आहे, अंमलबजावणी नाही.
