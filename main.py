@@ -439,35 +439,54 @@ def create_app(
             build_brain_language_context(detection) if detection is not None else None
         )
 
-        # Low-confidence path: ask the user instead of guessing.
-        # Only force confirmation when confidence is clearly low or the
-        # engine detected a language we cannot reply in. Short supported-
-        # language messages (e.g. "नमस्कार") still get a normal reply so
-        # existing clients and tests keep working.
-        force_confirmation = (
-            detection is not None
-            and request.language == "auto"
-            and detection.requires_user_confirmation
-            and (
-                detection.confidence < 0.55
-                or detection.primary_language not in REPLY_SUPPORTED_LANGUAGES
+        # Confirmation rules (Phase 5 fix):
+        # 1. Explicit client language always wins — never force confirmation.
+        # 2. Detected language not in REPLY_SUPPORTED_LANGUAGES → always ask,
+        #    regardless of confidence (prevents mapping to English while the
+        #    brain_bridge directive still names the unsupported language).
+        # 3. Supported language with low confidence / engine flag → ask.
+        force_confirmation = False
+        if detection is not None and request.language == "auto":
+            unsupported = (
+                detection.primary_language not in REPLY_SUPPORTED_LANGUAGES
             )
-        )
+            low_confidence_supported = (
+                not unsupported
+                and (
+                    detection.requires_user_confirmation
+                    and detection.confidence < 0.55
+                )
+            )
+            force_confirmation = unsupported or low_confidence_supported
+
         if force_confirmation:
-            prompt = detection.confirmation_prompt or (
-                "I am not sure which language you are using. "
-                "Please reply with your preferred language "
-                "(Marathi / Hindi / English)."
+            detected_code = (
+                detection.primary_language if detection is not None else "?"
+            )
+            prompt = (
+                detection.confirmation_prompt
+                if detection is not None and detection.confirmation_prompt
+                else (
+                    "I detected a language I cannot reply in yet "
+                    f"({detected_code}). Please choose Marathi, Hindi or "
+                    "English, or set the language field explicitly."
+                )
             )
             return ChatResponse(
                 reply=prompt,
                 language=language,
                 status="language_confirmation_needed",
-                language_confidence=detection.confidence,
+                language_confidence=(
+                    detection.confidence if detection is not None else 0.0
+                ),
                 requires_language_confirmation=True,
-                is_code_mixed=detection.is_code_mixed,
+                is_code_mixed=(
+                    detection.is_code_mixed if detection is not None else False
+                ),
                 confirmation_prompt=prompt,
-                detected_primary_language=detection.primary_language,
+                detected_primary_language=(
+                    detection.primary_language if detection is not None else None
+                ),
             )
 
         pending_action = None
@@ -492,8 +511,14 @@ def create_app(
             memory_context = build_memory_context(entries)
             memory_used_count = min(len(entries), MEMORY_CONTEXT_LIMIT)
 
-        # Enrich context with language directive from the engine when available.
-        if brain_ctx is not None and brain_ctx.system_directive:
+        # Enrich context with language directive only when the directive's
+        # target language matches a language we can actually reply in.
+        # This avoids "reply in Gujarati" while the reply channel is English.
+        if (
+            brain_ctx is not None
+            and brain_ctx.system_directive
+            and brain_ctx.target_language in REPLY_SUPPORTED_LANGUAGES
+        ):
             memory_context = (
                 f"[Language directive] {brain_ctx.system_directive}\n"
                 + memory_context

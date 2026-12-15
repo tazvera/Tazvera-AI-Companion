@@ -72,3 +72,87 @@ def test_chat_response_model_includes_new_fields():
         "is_code_mixed",
     ):
         assert key in body
+
+
+# --- unsupported reply languages must confirm (Phase 5 fix) ---------------
+
+
+def test_gujarati_triggers_confirmation_even_at_high_confidence():
+    """Gujarati is detected but not a reply language → confirmation required."""
+    # Common Gujarati greeting; engine should detect "gu"
+    r = client().post(
+        "/chat",
+        json={"message": "નમસ્તે, તમે કેમ છો?", "language": "auto"},
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "language_confirmation_needed"
+    assert body["requires_language_confirmation"] is True
+    assert body["detected_primary_language"] not in {"en", "hi", "mr"} or (
+        body["detected_primary_language"] == "gu"
+    )
+    # Must not silently answer in English under brain_not_connected/ok
+    assert body["status"] != "brain_not_connected"
+    assert body["status"] != "ok"
+
+
+def test_tamil_triggers_confirmation():
+    r = client().post(
+        "/chat",
+        json={"message": "வணக்கம், நீங்கள் எப்படி இருக்கிறீர்கள்?", "language": "auto"},
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "language_confirmation_needed"
+    assert body["requires_language_confirmation"] is True
+
+
+def test_bengali_triggers_confirmation():
+    r = client().post(
+        "/chat",
+        json={"message": "নমস্কার, আপনি কেমন আছেন?", "language": "auto"},
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "language_confirmation_needed"
+    assert body["requires_language_confirmation"] is True
+
+
+def test_explicit_language_overrides_unsupported_detection():
+    """User explicitly chose English; even Gujarati text must not force confirmation."""
+    r = client().post(
+        "/chat",
+        json={"message": "નમસ્તે", "language": "en"},
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["language"] == "en"
+    assert body["requires_language_confirmation"] is False
+    assert body["status"] in {"brain_not_connected", "ok"}
+
+
+def test_clear_marathi_does_not_force_confirmation():
+    r = client().post(
+        "/chat",
+        json={"message": "नमस्कार, तुम्ही कसे आहात? मला मदत हवी आहे.", "language": "auto"},
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["language"] == "mr"
+    assert body["requires_language_confirmation"] is False
+    assert body["status"] in {"brain_not_connected", "ok"}
+
+
+def test_clear_english_does_not_force_confirmation():
+    r = client().post(
+        "/chat",
+        json={
+            "message": "Hello, how are you today? I need help with my account.",
+            "language": "auto",
+        },
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["language"] == "en"
+    assert body["requires_language_confirmation"] is False
+    assert body["status"] in {"brain_not_connected", "ok"}
