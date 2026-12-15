@@ -98,6 +98,8 @@ This table records what is actually enforced in code today. Anything marked
 | Memory disabled by default | Implemented (flag only, no memory exists) | `Settings.memory_enabled` |
 | Voice disabled by default | Implemented (flag only, no voice exists) | `Settings.voice_enabled` |
 | Request validation | Implemented | `ChatRequest` (`max_length`, `Language` allow-list) |
+| Per-route request size | Implemented: 64 KB for JSON routes, `VOICE_MAX_BYTES` for `/voice/*`, `VISION_MAX_BYTES` for `/vision/*`, capped again at 4x for a frame burst | `main.guard_request` |
+| Rate limit every expensive route | Implemented: `/chat`, `/voice/*` and `/vision/*` share the limiter; `/` and `/health` stay unlimited so monitoring never gets a 429 | `ratelimit.py`, `main.RATE_LIMITED_PATHS` |
 | Limit request size | Implemented: per-message cap of 2000 characters plus a global body cap of 64 KB (413) | `main.MAX_MESSAGE_LENGTH`, `Settings.max_request_bytes` |
 | Errors do not leak internals | Implemented: no stack traces in responses; 422 bodies are FastAPI's standard validation detail | FastAPI defaults |
 | Rate limiting | Implemented for `/chat`: in-memory fixed window, 100 requests / 60 s per client, 429 with `Retry-After`. Per process only; a multi-worker deployment needs a shared store. | `ratelimit.py`, `Settings.rate_limit_requests` |

@@ -2,16 +2,19 @@
 
 Status: v0.1.0.
 
-Implemented and tested: settings, request limits and rate limiting, encrypted
-consent-gated memory, the permission gate, sensitive-intent routing, the
-provider seam with a ``none`` default and a ``local`` Ollama provider that can
-only reach loopback, a read-only chain status endpoint, the dataset pipeline,
-and language detection through the universal language engine.
+Implemented and tested: settings, path-aware request limits and rate limiting,
+encrypted consent-gated memory, the permission gate, sensitive-intent routing,
+the provider seam with a ``none`` default and a ``local`` Ollama provider that
+can only reach loopback, a read-only chain status endpoint, the dataset
+pipeline, language detection through the universal language engine, consent-
+gated local voice (STT/TTS) and non-identifying local vision (presence only).
 
-Not implemented: voice, vision, local vector search, any trained Tazvera model,
-and a real action handler behind the permission gate. The ``local`` provider
-has only been exercised against a mocked runtime in this repository, so a real
-Ollama answer is unverified here.
+Not implemented: local vector search, any trained Tazvera model, real face
+recognition or attention measurement, and a real action handler behind the
+permission gate. The ``local`` provider has only been exercised against a
+mocked runtime in this repository, so a real Ollama answer is unverified here.
+Haar-cascade vision reports face presence only; attention and posture are
+``unknown`` until a real pose/gaze model is added.
 """
 
 import base64
@@ -72,9 +75,11 @@ APP_VERSION = "0.1.0"
 # Reject oversized requests (docs/SECURITY-ARCHITECTURE.md, section 7).
 MAX_MESSAGE_LENGTH = 2000
 
-# Only the expensive endpoint is rate limited; /health stays reachable so
+# Expensive routes are rate limited; / and /health stay reachable so
 # monitoring never gets a 429.
-RATE_LIMITED_PATH = "/chat"
+RATE_LIMITED_PATHS = frozenset(
+    {"/chat", "/voice/transcribe", "/voice/speak", "/vision/analyze", "/vision/sequence"}
+)
 
 Language = Literal["auto", "hi", "mr", "en"]
 DEFAULT_LANGUAGE = "mr"
@@ -284,14 +289,28 @@ def create_app(
     )
     application.state.rate_limiter = limiter
     max_request_bytes = config.max_request_bytes
+    # Voice/Vision payloads are base64-encoded audio/images. Allow the
+    # configured per-feature limits for those routes only. Everything else
+    # (including /chat) keeps the smaller default so ordinary JSON cannot
+    # force large memory allocation.
+    path_request_limits: dict[str, int] = {
+        "/voice/transcribe": config.voice_max_bytes,
+        "/voice/speak": config.max_request_bytes,  # text only
+        "/vision/analyze": config.vision_max_bytes,
+        # Sequence may carry several frames; allow a modest multiple but
+        # still bound total payload so memory cannot grow unbounded.
+        "/vision/sequence": min(config.vision_max_bytes * 4, 16 * 1024 * 1024),
+    }
 
     @application.middleware("http")
     async def guard_request(request: Request, call_next):
-        """Cap request size, then rate limit the chat endpoint.
+        """Cap request size (path-aware), then rate limit the chat endpoint.
 
         The body cap is checked from Content-Length before the body is read,
-        so an oversized payload is never parsed. The limiter key is the
-        client address only; it is used as a counter key and never logged.
+        so an oversized payload is never parsed. When Content-Length is
+        absent (chunked transfer), the route handlers still enforce their
+        own decoded-payload limits after base64 decode. The limiter key is
+        the client address only; it is used as a counter key and never logged.
         """
         content_length = request.headers.get("content-length")
         if content_length is not None:
@@ -303,13 +322,16 @@ def create_app(
                     status_code=400,
                 )
 
-            if declared_bytes > max_request_bytes:
+            route_limit = path_request_limits.get(
+                request.url.path, max_request_bytes
+            )
+            if declared_bytes > route_limit:
                 return JSONResponse(
                     {"detail": "Request body too large"},
                     status_code=413,
                 )
 
-        if request.url.path == RATE_LIMITED_PATH:
+        if request.url.path in RATE_LIMITED_PATHS:
             client_key = request.client.host if request.client else "unknown"
             allowed, retry_after = limiter.check(client_key)
 
@@ -641,6 +663,16 @@ def create_app(
             raise HTTPException(
                 status_code=503,
                 detail="Vision is disabled. Set VISION_ENABLED=true to enable it.",
+            )
+
+        if len(request.frames_base64) > config.vision_max_sequence_frames:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "Too many frames: "
+                    f"{len(request.frames_base64)} sent, limit is "
+                    f"{config.vision_max_sequence_frames}."
+                ),
             )
 
         frames = []

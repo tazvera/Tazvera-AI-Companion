@@ -227,3 +227,72 @@ def test_vision_endpoints_respect_the_client_key():
         "/vision/analyze",
         json={"frame_base64": base64.b64encode(b"f").decode("ascii")},
     ).status_code == 401
+
+
+# --- honest presence-only signals (Phase 4) ---------------------------------
+
+
+def test_opencv_path_does_not_claim_attention_or_posture(monkeypatch):
+    """Haar cascade only detects presence. Attention/posture must stay unknown."""
+    class FakeCascade:
+        def detectMultiScale(self, *args, **kwargs):
+            return [(10, 10, 40, 40)]  # one face box
+
+    class FakeCV2:
+        data = type("d", (), {"haarcascades": ""})()
+        CascadeClassifier = lambda *a, **k: FakeCascade()
+        IMREAD_GRAYSCALE = 0
+
+        @staticmethod
+        def imdecode(buf, flags):
+            return object()  # non-None so decode "succeeds"
+
+    import sys
+    monkeypatch.setitem(sys.modules, "cv2", FakeCV2())
+    monkeypatch.setitem(sys.modules, "numpy", type(sys)("numpy"))
+    sys.modules["numpy"].frombuffer = lambda b, dtype=None: b
+    sys.modules["numpy"].uint8 = "uint8"
+
+    result = LocalVisionAnalyzer(detector_callable=None).analyze_frame(
+        b"\x89PNG", camera_consent=True
+    )
+    assert result.signal.face_detected is True
+    assert result.signal.face_count == 1
+    assert result.signal.attention_score == 0.0
+    assert result.signal.posture_cue is PostureCue.UNKNOWN
+    assert result.frame_retained is False
+    assert result.biometric_identity_stored is False
+    assert result.backend == "opencv_local"
+
+
+def test_vision_route_accepts_payload_up_to_vision_max():
+    """Middleware must allow Content-Length up to vision_max_bytes for /vision/*."""
+    settings = Settings(vision_enabled=True, vision_max_bytes=200_000, max_request_bytes=65_536)
+    client = TestClient(create_app(settings, vision=analyzer()))
+    # 100 KB declared length is over the chat default but under vision limit
+    payload = {
+        "frame_base64": base64.b64encode(b"x" * 1000).decode("ascii"),
+        "camera_consent": True,
+    }
+    response = client.post(
+        "/vision/analyze",
+        json=payload,
+        headers={"Content-Length": "100000"},
+    )
+    # Content-Length is set by the client library; we only check it is not 413
+    # when the body is small. The important check is the middleware path limit.
+    assert response.status_code != 413
+
+
+def test_vision_route_rejects_oversized_content_length():
+    settings = Settings(vision_enabled=True, vision_max_bytes=10_000, max_request_bytes=65_536)
+    client = TestClient(create_app(settings, vision=analyzer()))
+    response = client.post(
+        "/vision/analyze",
+        content=b'{"frame_base64":"YQ==","camera_consent":true}',
+        headers={
+            "Content-Type": "application/json",
+            "Content-Length": "50000",
+        },
+    )
+    assert response.status_code == 413

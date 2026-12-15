@@ -129,14 +129,15 @@ class LocalVisionAnalyzer:
         faces = cascade.detectMultiScale(image, scaleFactor=1.1, minNeighbors=4)
         count = len(faces)
 
+        # Haar cascade only detects face presence. It does not measure gaze,
+        # head pose, or engagement. Reporting a high attention score or
+        # "attentive_forward" from presence alone would be dishonest.
         return VisionAnalysisResult(
             signal=FacePresenceSignal(
                 face_detected=count > 0,
                 face_count=count,
-                attention_score=0.85 if count > 0 else 0.0,
-                posture_cue=(
-                    PostureCue.ATTENTIVE_FORWARD if count > 0 else PostureCue.UNKNOWN
-                ),
+                attention_score=0.0,
+                posture_cue=PostureCue.UNKNOWN,
             ),
             frame_retained=False,
             biometric_identity_stored=False,

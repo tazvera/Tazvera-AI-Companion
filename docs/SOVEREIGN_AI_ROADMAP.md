@@ -21,8 +21,8 @@
 | Permission Gate (मंजुरीशिवाय कृती नाही) | ✅ तयार (`permissions.py`) |
 | भाषा ओळख (मराठी/हिंदी/इंग्रजी) | ✅ तयार, marker-आधारित |
 | स्थानिक मॉडेल (llama.cpp / Ollama) | 🟡 प्राथमिक कोड तयार (`local_provider.py`, `AI_PROVIDER=local`) — प्रत्यक्ष Ollama वर अजून तपासलेले नाही |
-| Local Voice (faster-whisper / Piper) | ❌ नाही |
-| Local Vision (MediaPipe / OpenCV) | ❌ नाही |
+| Local Voice (faster-whisper / Piper) | 🟡 API + consent + size limits तयार (`local_voice.py`); runtime backend optional, 503 when missing |
+| Local Vision (OpenCV Haar presence) | 🟡 API + consent + honest presence-only signals (`local_vision.py`); attention/posture = unknown until real pose model; no face recognition, no storage |
 | Tazvera Dataset व fine-tuned SLM | 🟡 dataset pipeline तयार (`dataset.py`, ६ seed samples) — प्रशिक्षित मॉडेल नाही |
 | Chain Intelligence (read-only) | 🟡 read-only endpoint तयार (`GET /chain/status`) — प्रत्यक्ष node वर अजून तपासलेले नाही |
 | Local Vector DB (FAISS / Chroma) | ❌ नाही |
