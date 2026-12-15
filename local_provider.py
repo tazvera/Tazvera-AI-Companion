@@ -1,0 +1,176 @@
+"""Local model provider: Ollama on the user's own machine.
+
+Adapted from the v0.3.0 archive. The rules it enforces are the point of the
+whole design, so they are enforced here rather than documented:
+
+- Only a loopback address is accepted. A configuration that points at a
+  cloud host is refused at startup, not at request time.
+- No model is ever pulled from the internet; a missing model is an outage.
+- The timeout from settings applies to every call.
+- Every failure becomes a ``BrainError``, so the API answers 503 with a
+  fixed message and never echoes upstream text.
+"""
+
+import ipaddress
+import json
+import urllib.error
+import urllib.parse
+import urllib.request
+from dataclasses import dataclass
+
+from errors import BrainError
+
+DEFAULT_BASE_URL = "http://127.0.0.1:11434"
+ALLOWED_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+
+SYSTEM_PROMPT = (
+    "You are Tazvera AI Companion, a privacy-first personal assistant running "
+    "locally on the user's own machine. Rules: reply in the requested language "
+    "(Marathi, Hindi or English); never ask for or reveal API keys, passwords, "
+    "private keys or seed phrases; never claim to have executed a wallet "
+    "transfer, a signature or a consensus action."
+)
+
+
+class LocalProviderSecurityError(ValueError):
+    """Raised when a non-loopback or non-HTTP URL is configured."""
+
+
+class LocalProviderUnavailableError(BrainError):
+    """Raised when the local runtime or the requested model is unavailable."""
+
+
+def validate_loopback_url(base_url: str) -> str:
+    """Return a cleaned base URL, or refuse anything that is not loopback."""
+    raw = (base_url or "").strip() or DEFAULT_BASE_URL
+
+    if "://" not in raw:
+        raw = f"http://{raw}"
+
+    parsed = urllib.parse.urlparse(raw)
+
+    if parsed.scheme not in {"http", "https"}:
+        raise LocalProviderSecurityError(
+            f"Unsupported URL scheme {parsed.scheme!r}: only http or https on "
+            "a loopback address is allowed."
+        )
+
+    hostname = (parsed.hostname or "").strip().lower()
+    if not hostname:
+        raise LocalProviderSecurityError(
+            "The local provider URL must include a loopback host."
+        )
+
+    if hostname in ALLOWED_LOOPBACK_HOSTS:
+        return parsed.geturl().rstrip("/")
+
+    try:
+        if ipaddress.ip_address(hostname).is_loopback:
+            return parsed.geturl().rstrip("/")
+    except ValueError:
+        pass
+
+    raise LocalProviderSecurityError(
+        f"Host {hostname!r} is not a loopback address. The local provider only "
+        "talks to 127.0.0.1, localhost or ::1."
+    )
+
+
+def build_prompt(message: str, language: str, context: str = "") -> str:
+    """Combine the memory context and the user message into one prompt."""
+    parts = []
+    if context:
+        parts.append(context.strip())
+    parts.append(f"User message:\n{message.strip()}")
+    return "\n\n".join(parts)
+
+
+@dataclass
+class LocalModelProvider:
+    """Talks to an Ollama runtime on loopback; never to the internet."""
+
+    model: str
+    base_url: str = DEFAULT_BASE_URL
+    timeout_seconds: float = 30.0
+    name: str = "local"
+
+    def __post_init__(self) -> None:
+        self.base_url = validate_loopback_url(self.base_url)
+
+        self.model = (self.model or "").strip()
+        if not self.model:
+            raise ValueError(
+                "AI_MODEL must be set when AI_PROVIDER=local "
+                "(for example gemma2:2b, qwen2.5:3b or llama3.2:3b)."
+            )
+
+        if self.timeout_seconds <= 0:
+            raise ValueError("AI_TIMEOUT_SECONDS must be greater than zero.")
+
+    def generate(self, message: str, language: str, context: str = "") -> str:
+        """Ask the local model for a reply.
+
+        Returns the reply text. Raises ``LocalProviderUnavailableError`` when
+        the runtime is down, the model is missing, or the answer is empty.
+        """
+        clean_message = (message or "").strip()
+        if not clean_message:
+            raise ValueError("Message cannot be empty.")
+
+        payload = {
+            "model": self.model,
+            "system": SYSTEM_PROMPT,
+            "prompt": build_prompt(clean_message, language, context),
+            "stream": False,
+        }
+        request = urllib.request.Request(
+            f"{self.base_url}/api/generate",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+
+        try:
+            with urllib.request.urlopen(
+                request, timeout=self.timeout_seconds
+            ) as response:
+                status_code = getattr(response, "status", 200)
+                raw = response.read().decode("utf-8", errors="replace")
+        except urllib.error.HTTPError as error:
+            if error.code == 404:
+                raise LocalProviderUnavailableError(
+                    f"Local model {self.model!r} is not installed in Ollama. "
+                    "Automatic download is disabled; install it first."
+                ) from None
+            raise LocalProviderUnavailableError(
+                f"Local Ollama runtime returned HTTP {error.code}."
+            ) from None
+        except (urllib.error.URLError, TimeoutError, OSError):
+            raise LocalProviderUnavailableError(
+                "Local Ollama runtime is unreachable or timed out on loopback."
+            ) from None
+
+        if status_code >= 500:
+            raise LocalProviderUnavailableError(
+                f"Local Ollama runtime error (HTTP {status_code})."
+            )
+
+        try:
+            data = json.loads(raw)
+        except json.JSONDecodeError:
+            raise LocalProviderUnavailableError(
+                "Local Ollama runtime returned invalid JSON."
+            ) from None
+
+        if data.get("error"):
+            raise LocalProviderUnavailableError(
+                f"Local model error: {str(data['error'])[:120]}"
+            )
+
+        reply = str(data.get("response", "")).strip()
+        if not reply:
+            raise LocalProviderUnavailableError(
+                "Local Ollama runtime returned an empty response."
+            )
+
+        return reply

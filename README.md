@@ -32,13 +32,14 @@ Version: 0.1.0
 - Request body cap (64 KB by default, 413 when exceeded) and a per-client rate limit on `/chat` (100 requests per 60 s, 429 with `Retry-After`)
 - Roadmap for a fully local, self-hosted brain in `docs/SOVEREIGN_AI_ROADMAP.md`,
   and as a page with an English / Hindi / Marathi switch in `docs/roadmap.html`
-- 184 automated tests and a GitHub Actions workflow that runs them on every push and pull request
+- 218 automated tests and a GitHub Actions workflow that runs them on every push and pull request
 
 ### NOT implemented yet — do not assume these work
 
-- **AI Brain / real replies.** The seam exists (`brain.py`), but only the `none`
-  provider is implemented, so `/chat` returns a fixed placeholder sentence. Setting
-  `AI_PROVIDER` to anything else stops startup instead of pretending to work.
+- **AI Brain / real replies.** Two providers exist: `none` (placeholder) and `local`
+  (Ollama on loopback). The local one has only been tested against a mocked runtime
+  here — no Ollama was running in this environment, so a real generation is
+  unverified. Any other provider name stops startup.
 - **Language detection.** `language="auto"` uses a placeholder script check (Devanagari → Marathi, else English). Hindi and Marathi share a script, so Hindi input currently gets the Marathi reply.
 - **Memory.** Encrypted, consent-gated storage with list/delete/wipe. `/chat`
   feeds the most recent approved memories into the prompt, but only when a real
@@ -114,9 +115,10 @@ All configuration comes from environment variables (or a local `.env`).
 
 | Variable         | Default | Meaning                                        |
 | ---------------- | ------- | ---------------------------------------------- |
-| `AI_PROVIDER`    | `none`  | Provider name, lowercased. `none` = no brain.  |
+| `AI_PROVIDER`    | `none`  | `none` = no brain, `local` = Ollama on this machine. Anything else stops startup. |
 | `AI_API_KEY`     | empty   | Secret. Never logged, never returned, hidden from `repr()`. |
-| `AI_MODEL`       | empty   | Model name                                     |
+| `AI_MODEL`       | empty   | Model name, required when `AI_PROVIDER=local`   |
+| `AI_BASE_URL`    | `http://127.0.0.1:11434` | Local runtime URL; non-loopback is refused |
 | `MEMORY_ENABLED` | `false` | Must be enabled explicitly by the user         |
 | `VOICE_ENABLED`  | `false` | Must be enabled explicitly by the user         |
 | `RATE_LIMIT_REQUESTS` | `100` | `/chat` requests allowed per client per window |
@@ -141,7 +143,9 @@ Tazvera-AI-Companion/
 ├── config.py                        # Settings dataclass + load_settings
 ├── main.py                          # FastAPI app, routes, validation
 ├── requirements.txt                 # Runtime dependencies
-├── brain.py                         # AI Brain interface + default `none` provider
+├── brain.py                         # AI Brain interface + provider selection
+├── errors.py                        # BrainError shared by providers
+├── local_provider.py                # Ollama on loopback; no cloud, no auto-download
 ├── memory.py                        # Encrypted, consent-gated memory store
 ├── permissions.py                   # Request → approve/reject action gate
 ├── ratelimit.py                     # In-memory fixed-window rate limiter
@@ -151,6 +155,7 @@ Tazvera-AI-Companion/
 ├── test_main.py                     # Route, validation and language tests
 ├── test_brain.py                    # Provider seam, fake provider, 503 path
 ├── test_intent.py                   # Sensitive-intent gate, memory context, prompts
+├── test_local_provider.py           # Loopback rules, outages, local model over HTTP
 ├── test_memory.py                   # Consent, encryption at rest, delete/wipe
 ├── test_permissions.py              # Gate lifecycle, client key enforcement
 ├── test_ratelimit.py                # Limiter, 429 and body-cap tests
