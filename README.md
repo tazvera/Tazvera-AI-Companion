@@ -26,7 +26,7 @@ Version: 0.1.0
 - Secret protection: API key read from the environment only, hidden from `repr()`, never returned by any endpoint
 - Request validation: message length cap (2000 characters), language allow-list, 422 on invalid input
 - Request body cap (64 KB by default, 413 when exceeded) and a per-client rate limit on `/chat` (100 requests per 60 s, 429 with `Retry-After`)
-- 99 automated tests and a GitHub Actions workflow that runs them on every push and pull request
+- 107 automated tests and a GitHub Actions workflow that runs them on every push and pull request
 
 ### NOT implemented yet — do not assume these work
 
@@ -104,6 +104,7 @@ All configuration comes from environment variables (or a local `.env`).
 | `RATE_LIMIT_REQUESTS` | `100` | `/chat` requests allowed per client per window |
 | `RATE_LIMIT_WINDOW_SECONDS` | `60` | Length of the rate-limit window |
 | `MAX_REQUEST_BYTES` | `65536` | Largest accepted request body |
+| `AI_TIMEOUT_SECONDS` | `30` | Time budget for one provider call |
 
 Booleans accept `true/false`, `1/0`, `yes/no`, `on/off`. Any other value raises `ValueError` at startup rather than silently enabling a privacy feature.
 

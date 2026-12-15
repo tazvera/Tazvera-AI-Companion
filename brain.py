@@ -6,14 +6,14 @@ It defines the interface a real provider must satisfy, plus the default
 missing brain.
 
 A real provider must:
-- honour ``Settings.ai_timeout_seconds`` once that exists (not implemented),
+- honour ``timeout_seconds`` on every network call,
 - validate its own responses before returning text,
 - raise ``BrainError`` on failure instead of leaking provider details.
 """
 
 from typing import Protocol
 
-from config import Settings
+from config import DEFAULT_AI_TIMEOUT_SECONDS, Settings
 
 SUPPORTED_PROVIDERS = ("none",)
 
@@ -30,6 +30,7 @@ class BrainProvider(Protocol):
     """Anything that can turn a user message into a reply."""
 
     name: str
+    timeout_seconds: int
 
     def generate(self, message: str, language: str) -> str | None:
         """Return reply text, or None when no brain is connected."""
@@ -39,6 +40,9 @@ class NullProvider:
     """The default provider: no model, no network, no reply."""
 
     name = "none"
+
+    def __init__(self, timeout_seconds: int = DEFAULT_AI_TIMEOUT_SECONDS) -> None:
+        self.timeout_seconds = timeout_seconds
 
     def generate(self, message: str, language: str) -> str | None:
         return None
@@ -52,7 +56,7 @@ def build_provider(settings: Settings) -> BrainProvider:
     working brain.
     """
     if settings.ai_provider == "none":
-        return NullProvider()
+        return NullProvider(timeout_seconds=settings.ai_timeout_seconds)
 
     raise ValueError(
         f"Unsupported AI_PROVIDER {settings.ai_provider!r}; "

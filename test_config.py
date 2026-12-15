@@ -200,3 +200,20 @@ def test_request_limits_are_loaded_from_the_environment():
 def test_invalid_request_limits_are_rejected(name, value):
     with pytest.raises(ValueError, match=name):
         load_settings(environ={name: value})
+
+
+# --- provider timeout ------------------------------------------------------
+
+
+def test_ai_timeout_default_is_30_seconds():
+    assert load_settings(environ={}).ai_timeout_seconds == 30
+
+
+def test_ai_timeout_is_loaded_from_the_environment():
+    assert load_settings(environ={"AI_TIMEOUT_SECONDS": "5"}).ai_timeout_seconds == 5
+
+
+@pytest.mark.parametrize("value", ["0", "-10", "soon"])
+def test_invalid_ai_timeout_is_rejected(value):
+    with pytest.raises(ValueError, match="AI_TIMEOUT_SECONDS"):
+        load_settings(environ={"AI_TIMEOUT_SECONDS": value})

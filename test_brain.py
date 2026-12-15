@@ -136,3 +136,22 @@ def test_app_exposes_the_provider_on_state():
     app = create_app(Settings(), provider=provider)
 
     assert app.state.brain is provider
+
+
+# --- provider timeout ------------------------------------------------------
+
+
+def test_null_provider_defaults_to_the_configured_timeout():
+    assert NullProvider().timeout_seconds == 30
+
+
+def test_build_provider_passes_the_configured_timeout():
+    provider = build_provider(Settings(ai_timeout_seconds=7))
+
+    assert provider.timeout_seconds == 7
+
+
+def test_app_provider_gets_the_settings_timeout():
+    app = create_app(Settings(ai_timeout_seconds=12))
+
+    assert app.state.brain.timeout_seconds == 12
