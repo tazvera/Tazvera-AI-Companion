@@ -1,12 +1,29 @@
+"""Application configuration for Tazvera AI Companion.
+
+Security rules (see docs/SECURITY-ARCHITECTURE.md):
+- Secrets come from the environment, never from source code.
+- Safe defaults: no AI provider, no API key, memory and voice disabled.
+- The API key is never printed in logs or in ``repr(Settings)``.
+"""
 
 import os
-from dataclasses import dataclass, field
 from collections.abc import Mapping
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+TRUE_VALUES = {"true", "1", "yes", "on"}
+FALSE_VALUES = {"false", "0", "no", "off", ""}
+
+DEFAULT_PROVIDER = "none"
 
 
 @dataclass(frozen=True)
 class Settings:
-    ai_provider: str = "none"
+    """Immutable application settings, loaded once at startup."""
+
+    ai_provider: str = DEFAULT_PROVIDER
     ai_api_key: str = field(default="", repr=False)
     ai_model: str = ""
     memory_enabled: bool = False
@@ -14,12 +31,17 @@ class Settings:
 
 
 def _read_bool(value: str, name: str) -> bool:
+    """Parse a boolean environment value, or raise for an unknown one.
+
+    Failures are loud on purpose: a typo such as MEMORY_ENABLED=maybe must
+    not silently enable or disable a privacy-relevant feature.
+    """
     normalized = value.strip().lower()
 
-    if normalized in {"true", "1", "yes", "on"}:
+    if normalized in TRUE_VALUES:
         return True
 
-    if normalized in {"false", "0", "no", "off", ""}:
+    if normalized in FALSE_VALUES:
         return False
 
     raise ValueError(f"Invalid boolean value for {name}")
@@ -28,11 +50,28 @@ def _read_bool(value: str, name: str) -> bool:
 def load_settings(
     environ: Mapping[str, str] | None = None,
 ) -> Settings:
-    source = os.environ if environ is None else environ
+    """Build Settings from an environment mapping.
 
-    provider = source.get("AI_PROVIDER", "none").strip().lower()
+    ``environ`` is read directly when given (used by tests, and it takes
+    precedence over anything else). Otherwise a local ``.env`` file is
+    loaded with ``override=False``, so real environment variables always
+    win over the file.
+    """
+    source: Mapping[str, str]
+
+    if environ is None:
+        dotenv_path = Path(".env")
+        if dotenv_path.is_file():
+            # override=False: a real environment variable always wins
+            # over the same key in the file.
+            load_dotenv(dotenv_path, override=False)
+        source = os.environ
+    else:
+        source = environ
+
+    provider = source.get("AI_PROVIDER", DEFAULT_PROVIDER).strip().lower()
     if not provider:
-        provider = "none"
+        provider = DEFAULT_PROVIDER
 
     return Settings(
         ai_provider=provider,

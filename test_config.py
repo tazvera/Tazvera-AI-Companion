@@ -1,4 +1,9 @@
-from config import load_settings
+import os
+from dataclasses import FrozenInstanceError
+
+import pytest
+
+from config import Settings, load_settings
 
 
 def test_default_configuration_is_safe():
@@ -38,9 +43,119 @@ def test_secret_is_not_exposed_in_settings_repr():
 
 
 def test_invalid_boolean_value_is_rejected():
-    try:
+    with pytest.raises(ValueError):
         load_settings(environ={"MEMORY_ENABLED": "maybe"})
-    except ValueError:
-        pass
-    else:
-        raise AssertionError("Invalid boolean value must be rejected")
+
+
+# --- provider normalisation ------------------------------------------------
+
+
+def test_provider_is_normalised_to_lowercase():
+    settings = load_settings(environ={"AI_PROVIDER": "  OpenAI  "})
+
+    assert settings.ai_provider == "openai"
+
+
+def test_empty_provider_falls_back_to_none():
+    settings = load_settings(environ={"AI_PROVIDER": "   "})
+
+    assert settings.ai_provider == "none"
+
+
+def test_missing_provider_defaults_to_none():
+    settings = load_settings(environ={"AI_MODEL": "some-model"})
+
+    assert settings.ai_provider == "none"
+
+
+# --- boolean parsing -------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "raw,expected",
+    [
+        ("true", True),
+        ("TRUE", True),
+        ("yes", True),
+        ("on", True),
+        ("1", True),
+        ("false", False),
+        ("False", False),
+        ("no", False),
+        ("off", False),
+        ("0", False),
+        ("", False),
+        ("  ", False),
+    ],
+)
+def test_boolean_values_are_parsed(raw, expected):
+    settings = load_settings(environ={"VOICE_ENABLED": raw})
+
+    assert settings.voice_enabled is expected
+
+
+def test_invalid_voice_flag_is_rejected():
+    with pytest.raises(ValueError):
+        load_settings(environ={"VOICE_ENABLED": "sometimes"})
+
+
+def test_error_message_names_the_offending_variable():
+    with pytest.raises(ValueError, match="MEMORY_ENABLED"):
+        load_settings(environ={"MEMORY_ENABLED": "maybe"})
+
+
+# --- settings object -------------------------------------------------------
+
+
+def test_settings_are_immutable():
+    settings = load_settings(environ={})
+
+    with pytest.raises(FrozenInstanceError):
+        settings.ai_provider = "openai"  # type: ignore[misc]
+
+
+def test_explicit_environ_takes_precedence_over_process_environment(monkeypatch):
+    monkeypatch.setenv("AI_MODEL", "from-process-env")
+
+    settings = load_settings(environ={"AI_MODEL": "from-explicit-mapping"})
+
+    assert settings.ai_model == "from-explicit-mapping"
+
+
+def test_dotenv_does_not_override_real_environment(monkeypatch, tmp_path):
+    dotenv_file = tmp_path / ".env"
+    dotenv_file.write_text("AI_MODEL=from-dotenv-file\n", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("AI_MODEL", "from-real-environment")
+
+    settings = load_settings()
+
+    assert settings.ai_model == "from-real-environment"
+
+
+def test_dotenv_file_is_loaded_when_present(monkeypatch, tmp_path):
+    dotenv_file = tmp_path / ".env"
+    dotenv_file.write_text("AI_MODEL=from-dotenv-file\n", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("AI_MODEL", raising=False)
+
+    try:
+        settings = load_settings()
+        assert settings.ai_model == "from-dotenv-file"
+    finally:
+        # load_dotenv writes into os.environ directly, which monkeypatch
+        # does not track; clean up so later tests see a clean environment.
+        os.environ.pop("AI_MODEL", None)
+
+
+def test_settings_defaults_match_safe_dataclass_defaults():
+    assert Settings() == load_settings(environ={})
+
+
+def test_load_settings_without_argument_reads_process_environment(monkeypatch):
+    monkeypatch.setenv("AI_PROVIDER", "openai")
+
+    settings = load_settings()
+
+    assert isinstance(settings, Settings)
+    assert settings.ai_provider == "openai"
