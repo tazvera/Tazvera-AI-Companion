@@ -26,11 +26,13 @@ Version: 0.1.0
 - Secret protection: API key read from the environment only, hidden from `repr()`, never returned by any endpoint
 - Request validation: message length cap (2000 characters), language allow-list, 422 on invalid input
 - Request body cap (64 KB by default, 413 when exceeded) and a per-client rate limit on `/chat` (100 requests per 60 s, 429 with `Retry-After`)
-- 86 automated tests and a GitHub Actions workflow that runs them on every push and pull request
+- 99 automated tests and a GitHub Actions workflow that runs them on every push and pull request
 
 ### NOT implemented yet — do not assume these work
 
-- **AI Brain / real replies.** `/chat` returns a fixed placeholder sentence. No model is called.
+- **AI Brain / real replies.** The seam exists (`brain.py`), but only the `none`
+  provider is implemented, so `/chat` returns a fixed placeholder sentence. Setting
+  `AI_PROVIDER` to anything else stops startup instead of pretending to work.
 - **Language detection.** `language="auto"` uses a placeholder script check (Devanagari → Marathi, else English). Hindi and Marathi share a script, so Hindi input currently gets the Marathi reply.
 - **Memory.** `MEMORY_ENABLED` is parsed and reported, but no memory is stored anywhere.
 - **Voice.** `VOICE_ENABLED` is parsed and reported, but no audio in or out.
@@ -116,11 +118,13 @@ Tazvera-AI-Companion/
 ├── config.py                        # Settings dataclass + load_settings
 ├── main.py                          # FastAPI app, routes, validation
 ├── requirements.txt                 # Runtime dependencies
+├── brain.py                         # AI Brain interface + default `none` provider
 ├── ratelimit.py                     # In-memory fixed-window rate limiter
 ├── requirements-dev.txt             # Runtime + test dependencies
 ├── test_app_config.py               # App/settings integration and secret-leak tests
 ├── test_config.py                   # Settings parsing and precedence tests
 ├── test_main.py                     # Route, validation and language tests
+├── test_brain.py                    # Provider seam, fake provider, 503 path
 ├── test_ratelimit.py                # Limiter, 429 and body-cap tests
 └── docs/
     ├── SECURITY-ARCHITECTURE.md     # Security and privacy requirements

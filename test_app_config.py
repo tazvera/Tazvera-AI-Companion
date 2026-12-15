@@ -1,5 +1,6 @@
 from fastapi.testclient import TestClient
 
+from brain import NullProvider
 from config import Settings
 from main import create_app
 
@@ -28,14 +29,14 @@ def test_app_accepts_explicit_settings():
         voice_enabled=True,
     )
 
-    app = create_app(settings)
+    app = create_app(settings, provider=NullProvider())
 
     assert app.state.settings is settings
 
 
 def test_health_does_not_expose_api_key():
     settings = Settings(ai_api_key="private-test-secret")
-    app = create_app(settings)
+    app = create_app(settings, provider=NullProvider())
 
     response = TestClient(app).get("/health")
 
@@ -63,7 +64,9 @@ def test_app_uses_safe_defaults_when_environment_is_empty(monkeypatch):
 def test_explicit_settings_win_over_environment(monkeypatch):
     monkeypatch.setenv("AI_PROVIDER", "from-environment")
 
-    app = create_app(Settings(ai_provider="explicit-provider"))
+    app = create_app(
+        Settings(ai_provider="explicit-provider"), provider=NullProvider()
+    )
 
     assert app.state.settings.ai_provider == "explicit-provider"
 
@@ -74,7 +77,7 @@ def test_health_reports_configured_provider_and_flags():
         memory_enabled=True,
         voice_enabled=True,
     )
-    app = create_app(settings)
+    app = create_app(settings, provider=NullProvider())
 
     body = TestClient(app).get("/health").json()
 
@@ -86,7 +89,7 @@ def test_health_reports_configured_provider_and_flags():
 
 def test_chat_endpoint_uses_the_settings_passed_to_the_app():
     settings = Settings(ai_provider="test-provider")
-    client = TestClient(create_app(settings))
+    client = TestClient(create_app(settings, provider=NullProvider()))
 
     response = client.post("/chat", json={"message": "नमस्कार"})
 
@@ -95,8 +98,8 @@ def test_chat_endpoint_uses_the_settings_passed_to_the_app():
 
 
 def test_app_state_never_contains_an_unused_global_settings_object():
-    first = create_app(Settings(ai_provider="first"))
-    second = create_app(Settings(ai_provider="second"))
+    first = create_app(Settings(ai_provider="first"), provider=NullProvider())
+    second = create_app(Settings(ai_provider="second"), provider=NullProvider())
 
     assert first.state.settings.ai_provider == "first"
     assert second.state.settings.ai_provider == "second"
