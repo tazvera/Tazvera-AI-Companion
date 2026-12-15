@@ -90,6 +90,11 @@ cp .env.example .env      # optional, for local values; never commit .env
 pytest -v
 ```
 
+## Run on your own machine (with a local model)
+
+See `docs/RUNNING-LOCALLY.md` for the Windows/macOS/Linux steps, the model size
+table and the verification command.
+
 ## Run Development Server
 
 ```bash
