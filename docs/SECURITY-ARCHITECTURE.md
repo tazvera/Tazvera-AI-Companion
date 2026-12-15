@@ -103,7 +103,7 @@ This table records what is actually enforced in code today. Anything marked
 | Authentication / user accounts | **Not implemented** | — |
 | Permission system for actions | **Not implemented** (design only) | Section 4 |
 | Memory encryption, review and delete | **Not implemented** | Section 5 |
-| Provider timeouts and response validation | **Not implemented**: the seam exists (`brain.py`) with safe error handling (503, no provider detail leaked), but no provider is connected, so there is no timeout or response to validate yet | `brain.py`, `main.create_app` |
+| Provider timeouts and response validation | Timeout is configured (`AI_TIMEOUT_SECONDS`, default 30) and handed to every provider; safe error handling returns 503 without provider detail. No provider is connected yet, so nothing is actually timed out or validated. | `brain.py`, `Settings.ai_timeout_seconds` |
 | HTTPS in production | Deployment concern, not in code | — |
 
 Boolean settings fail loudly on an unrecognised value, so a typo such as

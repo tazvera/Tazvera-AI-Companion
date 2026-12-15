@@ -20,6 +20,7 @@ DEFAULT_PROVIDER = "none"
 DEFAULT_RATE_LIMIT_REQUESTS = 100
 DEFAULT_RATE_LIMIT_WINDOW_SECONDS = 60
 DEFAULT_MAX_REQUEST_BYTES = 65_536
+DEFAULT_AI_TIMEOUT_SECONDS = 30
 
 
 @dataclass(frozen=True)
@@ -34,6 +35,7 @@ class Settings:
     rate_limit_requests: int = DEFAULT_RATE_LIMIT_REQUESTS
     rate_limit_window_seconds: int = DEFAULT_RATE_LIMIT_WINDOW_SECONDS
     max_request_bytes: int = DEFAULT_MAX_REQUEST_BYTES
+    ai_timeout_seconds: int = DEFAULT_AI_TIMEOUT_SECONDS
 
 
 def _read_bool(value: str, name: str) -> bool:
@@ -122,5 +124,9 @@ def load_settings(
         max_request_bytes=_read_positive_int(
             source.get("MAX_REQUEST_BYTES", str(DEFAULT_MAX_REQUEST_BYTES)),
             "MAX_REQUEST_BYTES",
+        ),
+        ai_timeout_seconds=_read_positive_int(
+            source.get("AI_TIMEOUT_SECONDS", str(DEFAULT_AI_TIMEOUT_SECONDS)),
+            "AI_TIMEOUT_SECONDS",
         ),
     )
