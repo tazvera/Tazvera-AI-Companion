@@ -37,7 +37,7 @@ Version: 0.1.0
 - Request body cap (64 KB by default, 413 when exceeded) and a per-client rate limit on `/chat` (100 requests per 60 s, 429 with `Retry-After`)
 - Roadmap for a fully local, self-hosted brain in `docs/SOVEREIGN_AI_ROADMAP.md`,
   and as a page with an English / Hindi / Marathi switch in `docs/roadmap.html`
-- 402 automated tests and a GitHub Actions workflow that runs them on every push and pull request
+- 447 automated tests and a GitHub Actions workflow that runs them on every push and pull request
 
 ### NOT implemented yet — do not assume these work
 
@@ -49,10 +49,15 @@ Version: 0.1.0
 - **Memory.** Encrypted, consent-gated storage with list/delete/wipe. `/chat`
   feeds the most recent approved memories into the prompt, but only when a real
   provider exists — the `none` provider never reads them.
-- **Voice.** `VOICE_ENABLED` is parsed and reported, but no audio in or out.
+- **Voice.** Speech to text and text to speech exist and are consent-gated, but
+  need a local backend (`faster-whisper` or `piper`); without one the API answers
+  503. No audio was processed in this environment.
 - **Permission system for actions.** The gate works (request → approve/reject,
   handler runs once), but no real action handlers exist yet, so an unregistered
   action type is refused instead of pretending to run.
+- **Vision.** Non-identifying presence, attention and posture cues, plus a burst
+  summary. No face recognition, no embeddings, nothing stored. Needs local OpenCV
+  or an injected detector; untested against a real camera here.
 - **Chain intelligence.** `GET /chain/status` returns read-only node data from a
   loopback node; no node runs here, so only the mocked path is tested. Nothing can
   write to the chain: the method allow-list refuses signing and broadcasting.
@@ -109,6 +114,10 @@ http://127.0.0.1:8000/docs
 | POST   | `/actions/{id}/approve` | Run an approved action once            |
 | POST   | `/actions/{id}/reject` | Refuse an action                        |
 | GET    | `/chain/status` | Read-only local chain node status               |
+| POST   | `/voice/transcribe` | Local speech to text (needs microphone consent) |
+| POST   | `/voice/speak` | Local text to speech                            |
+| POST   | `/vision/analyze` | Non-identifying presence cue from one frame |
+| POST   | `/vision/sequence` | Presence and attention summary over a burst |
 
 Example:
 
@@ -134,6 +143,10 @@ All configuration comes from environment variables (or a local `.env`).
 | `AI_MODEL`       | empty   | Model name, required when `AI_PROVIDER=local`   |
 | `AI_BASE_URL`    | `http://127.0.0.1:11434` | Local runtime URL; non-loopback is refused |
 | `CHAIN_RPC_URL`  | `http://127.0.0.1:26657` | Local chain node; non-loopback is refused |
+| `VISION_ENABLED` | `false` | Camera analysis; off unless set |
+| `VOICE_MAX_BYTES` | `5242880` | Largest accepted audio payload |
+| `VOICE_MAX_SECONDS` | `60` | Longest accepted recording |
+| `VISION_MAX_BYTES` | `4194304` | Largest accepted frame |
 | `MEMORY_ENABLED` | `false` | Must be enabled explicitly by the user         |
 | `VOICE_ENABLED`  | `false` | Must be enabled explicitly by the user         |
 | `RATE_LIMIT_REQUESTS` | `100` | `/chat` requests allowed per client per window |
@@ -170,6 +183,8 @@ Tazvera-AI-Companion/
 ├── dataset.py                       # Training-sample validation and JSONL export
 ├── errors.py                        # BrainError shared by providers
 ├── local_provider.py                # Ollama on loopback; no cloud, no auto-download
+├── local_voice.py                   # Consent-gated STT/TTS, local backends only
+├── local_vision.py                  # Presence and attention cues, no identity
 ├── redact.py                        # Secret and token scrubbing for logs
 ├── memory.py                        # Encrypted, consent-gated memory store
 ├── permissions.py                   # Request → approve/reject action gate
@@ -190,6 +205,8 @@ Tazvera-AI-Companion/
 ├── test_intent.py                   # Sensitive-intent gate, memory context, prompts
 ├── test_language_engine.py          # Script spans, confidence, code-mixing, offline imports
 ├── test_language_engine_phase2.py   # Calibration, 20-language eval, code-mixed scoring
+├── test_vision.py                   # Consent, frame limits, burst summary
+├── test_voice.py                    # Consent, WAV limits, transcript language
 ├── test_local_provider.py           # Loopback rules, outages, local model over HTTP
 ├── test_memory.py                   # Consent, encryption at rest, delete/wipe
 ├── test_permissions.py              # Gate lifecycle, client key enforcement

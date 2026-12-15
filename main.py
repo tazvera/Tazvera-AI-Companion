@@ -14,7 +14,10 @@ has only been exercised against a mocked runtime in this repository, so a real
 Ollama answer is unverified here.
 """
 
+import base64
+import binascii
 import secrets
+from dataclasses import asdict
 from typing import Any, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
@@ -23,6 +26,17 @@ from pydantic import BaseModel, Field
 
 from chain_intelligence import ChainNodeUnavailableError, TazveraChainMonitor
 from language_engine.detector import detect_universal_language
+from local_vision import (
+    CameraConsentError,
+    LocalVisionAnalyzer,
+    VisionRuntimeUnavailableError,
+)
+from local_voice import (
+    AudioInputValidationError,
+    LocalVoiceEngine,
+    VoiceConsentError,
+    VoiceEngineUnavailableError,
+)
 from brain import (
     APPROVAL_NOTICES,
     MEMORY_CONTEXT_LIMIT,
@@ -122,6 +136,27 @@ class MemoryCreateRequest(BaseModel):
     user_consent: bool = False
 
 
+class VoiceTranscribeRequest(BaseModel):
+    audio_base64: str = Field(..., max_length=8_000_000)
+    language: Language = "auto"
+    microphone_consent: bool = False
+
+
+class VoiceSpeakRequest(BaseModel):
+    text: str = Field(..., max_length=2000)
+    language: Language = DEFAULT_LANGUAGE
+
+
+class VisionFrameRequest(BaseModel):
+    frame_base64: str = Field(..., max_length=6_000_000)
+    camera_consent: bool = False
+
+
+class VisionSequenceRequest(BaseModel):
+    frames_base64: list[str] = Field(..., max_length=30)
+    camera_consent: bool = False
+
+
 class ActionCreateRequest(BaseModel):
     action_type: str = Field(..., max_length=100)
     description: str = Field(..., max_length=500)
@@ -164,6 +199,8 @@ def create_app(
     provider: BrainProvider | None = None,
     memory: EncryptedMemoryStore | None = None,
     permissions: PermissionGate | None = None,
+    voice: LocalVoiceEngine | None = None,
+    vision: LocalVisionAnalyzer | None = None,
 ) -> FastAPI:
     """Build the FastAPI application.
 
@@ -191,6 +228,17 @@ def create_app(
             encryption_key=config.memory_encryption_key,
         )
     application.state.memory = memory_store
+
+    voice_engine = voice or LocalVoiceEngine(
+        max_audio_bytes=config.voice_max_bytes,
+        max_duration_seconds=float(config.voice_max_seconds),
+    )
+    application.state.voice = voice_engine
+
+    vision_analyzer = vision or LocalVisionAnalyzer(
+        max_frame_bytes=config.vision_max_bytes
+    )
+    application.state.vision = vision_analyzer
 
     chain_monitor = TazveraChainMonitor(rpc_url=config.chain_rpc_url)
     application.state.chain_monitor = chain_monitor
@@ -481,6 +529,153 @@ def create_app(
             raise HTTPException(status_code=404, detail="Action not found.") from None
         except PermissionDeniedError as error:
             raise HTTPException(status_code=403, detail=str(error)) from None
+
+    @application.post(
+        "/voice/transcribe",
+        dependencies=[Depends(require_client_key)],
+    )
+    def voice_transcribe(request: VoiceTranscribeRequest) -> dict[str, Any]:
+        if not config.voice_enabled:
+            raise HTTPException(
+                status_code=503,
+                detail="Voice is disabled. Set VOICE_ENABLED=true to enable it.",
+            )
+
+        try:
+            audio = base64.b64decode(request.audio_base64, validate=True)
+        except (binascii.Error, ValueError):
+            raise HTTPException(
+                status_code=422, detail="audio_base64 is not valid base64."
+            ) from None
+
+        try:
+            result = voice_engine.transcribe(
+                wav_bytes=audio,
+                microphone_consent=request.microphone_consent,
+                preferred_language=request.language,
+            )
+        except VoiceConsentError:
+            raise HTTPException(
+                status_code=403,
+                detail="Explicit microphone consent is required.",
+            ) from None
+        except AudioInputValidationError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+        except VoiceEngineUnavailableError:
+            raise HTTPException(
+                status_code=503,
+                detail="No local speech-to-text runtime is available.",
+            ) from None
+
+        return asdict(result)
+
+    @application.post(
+        "/voice/speak",
+        dependencies=[Depends(require_client_key)],
+    )
+    def voice_speak(request: VoiceSpeakRequest) -> dict[str, Any]:
+        if not config.voice_enabled:
+            raise HTTPException(
+                status_code=503,
+                detail="Voice is disabled. Set VOICE_ENABLED=true to enable it.",
+            )
+
+        try:
+            result = voice_engine.synthesize(request.text, request.language)
+        except AudioInputValidationError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+        except VoiceEngineUnavailableError:
+            raise HTTPException(
+                status_code=503,
+                detail="No local text-to-speech runtime is available.",
+            ) from None
+
+        return asdict(result)
+
+    @application.post(
+        "/vision/analyze",
+        dependencies=[Depends(require_client_key)],
+    )
+    def vision_analyze(request: VisionFrameRequest) -> dict[str, Any]:
+        if not config.vision_enabled:
+            raise HTTPException(
+                status_code=503,
+                detail="Vision is disabled. Set VISION_ENABLED=true to enable it.",
+            )
+
+        try:
+            frame = base64.b64decode(request.frame_base64, validate=True)
+        except (binascii.Error, ValueError):
+            raise HTTPException(
+                status_code=422, detail="frame_base64 is not valid base64."
+            ) from None
+
+        try:
+            result = vision_analyzer.analyze_frame(
+                frame_bytes=frame, camera_consent=request.camera_consent
+            )
+        except CameraConsentError:
+            raise HTTPException(
+                status_code=403, detail="Explicit camera consent is required."
+            ) from None
+        except VisionRuntimeUnavailableError:
+            raise HTTPException(
+                status_code=503, detail="No local vision runtime is available."
+            ) from None
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+
+        return {
+            "signal": asdict(result.signal),
+            "frame_retained": result.frame_retained,
+            "biometric_identity_stored": result.biometric_identity_stored,
+            "backend": result.backend,
+        }
+
+    @application.post(
+        "/vision/sequence",
+        dependencies=[Depends(require_client_key)],
+    )
+    def vision_sequence(request: VisionSequenceRequest) -> dict[str, Any]:
+        if not config.vision_enabled:
+            raise HTTPException(
+                status_code=503,
+                detail="Vision is disabled. Set VISION_ENABLED=true to enable it.",
+            )
+
+        frames = []
+        for encoded in request.frames_base64:
+            try:
+                frames.append(base64.b64decode(encoded, validate=True))
+            except (binascii.Error, ValueError):
+                raise HTTPException(
+                    status_code=422, detail="frames_base64 contains invalid base64."
+                ) from None
+
+        try:
+            result = vision_analyzer.analyze_sequence(
+                frames=frames, camera_consent=request.camera_consent
+            )
+        except CameraConsentError:
+            raise HTTPException(
+                status_code=403, detail="Explicit camera consent is required."
+            ) from None
+        except VisionRuntimeUnavailableError:
+            raise HTTPException(
+                status_code=503, detail="No local vision runtime is available."
+            ) from None
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+
+        return {
+            "frames_analysed": result.frames_analysed,
+            "frames_with_face": result.frames_with_face,
+            "presence_rate": result.presence_rate,
+            "average_attention": result.average_attention,
+            "dominant_posture": result.dominant_posture.value,
+            "frame_retained": result.frame_retained,
+            "biometric_identity_stored": result.biometric_identity_stored,
+        }
 
     @application.get(
         "/chain/status",
