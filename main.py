@@ -7,10 +7,11 @@ No memory, no voice and no task execution is implemented.
 
 from typing import Literal
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from brain import BrainError, BrainProvider, build_provider
 from config import Settings, load_settings
 from ratelimit import FixedWindowRateLimiter
 
@@ -82,12 +83,17 @@ def resolve_language(requested: Language, message: str) -> str:
     return "en"
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    provider: BrainProvider | None = None,
+) -> FastAPI:
     """Build the FastAPI application.
 
     Settings are resolved once here and stored on ``app.state.settings`` so
     handlers never read the environment directly. Passing ``settings``
-    explicitly is what tests use; production reads the environment.
+    explicitly is what tests use; production reads the environment. Passing
+    ``provider`` replaces the configured AI Brain, which is how a fake
+    provider is used in tests.
     """
     application = FastAPI(
         title=APP_NAME,
@@ -96,6 +102,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     application.state.settings = settings if settings is not None else load_settings()
     config = application.state.settings
+
+    brain = provider if provider is not None else build_provider(config)
+    application.state.brain = brain
 
     limiter = FixedWindowRateLimiter(
         limit=config.rate_limit_requests,
@@ -159,7 +168,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {
             "status": "healthy",
             "version": APP_VERSION,
-            "brain": "not_connected",
+            "brain": "connected" if brain.name != "none" else "not_connected",
             "ai_provider": config.ai_provider,
             "memory_enabled": config.memory_enabled,
             "voice_enabled": config.voice_enabled,
@@ -182,10 +191,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
 
         language = resolve_language(request.language, message)
+
+        try:
+            brain_reply = brain.generate(message, language)
+        except BrainError:
+            # Provider details stay in logs, never in the response.
+            raise HTTPException(
+                status_code=503,
+                detail="AI provider unavailable",
+            ) from None
+
+        if brain_reply is None:
+            return ChatResponse(
+                reply=PLACEHOLDER_REPLIES[language],
+                language=language,
+                status="brain_not_connected",
+            )
+
         return ChatResponse(
-            reply=PLACEHOLDER_REPLIES[language],
+            reply=brain_reply,
             language=language,
-            status="brain_not_connected",
+            status="ok",
         )
 
     return application
