@@ -1,8 +1,17 @@
 """Tazvera AI Companion — FastAPI application.
 
-Status: v0.1.0 skeleton. The AI Brain is NOT connected yet. ``/chat``
-returns a fixed placeholder reply and reports ``status="brain_not_connected"``.
-No memory, no voice and no task execution is implemented.
+Status: v0.1.0.
+
+Implemented and tested: settings, request limits and rate limiting, encrypted
+consent-gated memory, the permission gate, sensitive-intent routing, the
+provider seam with a ``none`` default and a ``local`` Ollama provider that can
+only reach loopback, a read-only chain status endpoint, the dataset pipeline,
+and language detection through the universal language engine.
+
+Not implemented: voice, vision, local vector search, any trained Tazvera model,
+and a real action handler behind the permission gate. The ``local`` provider
+has only been exercised against a mocked runtime in this repository, so a real
+Ollama answer is unverified here.
 """
 
 import secrets
