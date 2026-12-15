@@ -32,7 +32,7 @@ Version: 0.1.0
 - Request body cap (64 KB by default, 413 when exceeded) and a per-client rate limit on `/chat` (100 requests per 60 s, 429 with `Retry-After`)
 - Roadmap for a fully local, self-hosted brain in `docs/SOVEREIGN_AI_ROADMAP.md`,
   and as a page with an English / Hindi / Marathi switch in `docs/roadmap.html`
-- 218 automated tests and a GitHub Actions workflow that runs them on every push and pull request
+- 273 automated tests and a GitHub Actions workflow that runs them on every push and pull request
 
 ### NOT implemented yet — do not assume these work
 
@@ -48,6 +48,11 @@ Version: 0.1.0
 - **Permission system for actions.** The gate works (request → approve/reject,
   handler runs once), but no real action handlers exist yet, so an unregistered
   action type is refused instead of pretending to run.
+- **Chain intelligence.** `GET /chain/status` returns read-only node data from a
+  loopback node; no node runs here, so only the mocked path is tested. Nothing can
+  write to the chain: the method allow-list refuses signing and broadcasting.
+- **Training dataset.** `dataset.py` validates, scrubs and deduplicates JSONL, and
+  ships six seed samples. That is a pipeline, not a trained model.
 - **Authentication.** Required before any public deployment. Rate limiting exists
   but is per process and in memory: a multi-worker deployment needs a shared store.
 - **Database / persistence.** None.
@@ -95,6 +100,7 @@ http://127.0.0.1:8000/docs
 | GET    | `/actions/pending` | List actions waiting for approval            |
 | POST   | `/actions/{id}/approve` | Run an approved action once            |
 | POST   | `/actions/{id}/reject` | Refuse an action                        |
+| GET    | `/chain/status` | Read-only local chain node status               |
 
 Example:
 
@@ -119,6 +125,7 @@ All configuration comes from environment variables (or a local `.env`).
 | `AI_API_KEY`     | empty   | Secret. Never logged, never returned, hidden from `repr()`. |
 | `AI_MODEL`       | empty   | Model name, required when `AI_PROVIDER=local`   |
 | `AI_BASE_URL`    | `http://127.0.0.1:11434` | Local runtime URL; non-loopback is refused |
+| `CHAIN_RPC_URL`  | `http://127.0.0.1:26657` | Local chain node; non-loopback is refused |
 | `MEMORY_ENABLED` | `false` | Must be enabled explicitly by the user         |
 | `VOICE_ENABLED`  | `false` | Must be enabled explicitly by the user         |
 | `RATE_LIMIT_REQUESTS` | `100` | `/chat` requests allowed per client per window |
@@ -144,6 +151,8 @@ Tazvera-AI-Companion/
 ├── main.py                          # FastAPI app, routes, validation
 ├── requirements.txt                 # Runtime dependencies
 ├── brain.py                         # AI Brain interface + provider selection
+├── chain_intelligence.py            # Read-only, loopback-only chain monitor
+├── dataset.py                       # Training-sample validation and JSONL export
 ├── errors.py                        # BrainError shared by providers
 ├── local_provider.py                # Ollama on loopback; no cloud, no auto-download
 ├── memory.py                        # Encrypted, consent-gated memory store
@@ -154,6 +163,8 @@ Tazvera-AI-Companion/
 ├── test_config.py                   # Settings parsing and precedence tests
 ├── test_main.py                     # Route, validation and language tests
 ├── test_brain.py                    # Provider seam, fake provider, 503 path
+├── test_chain.py                    # Loopback rules, method allow-list, 503
+├── test_dataset.py                  # Language, secret and dedup rules
 ├── test_intent.py                   # Sensitive-intent gate, memory context, prompts
 ├── test_local_provider.py           # Loopback rules, outages, local model over HTTP
 ├── test_memory.py                   # Consent, encryption at rest, delete/wipe
