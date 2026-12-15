@@ -159,3 +159,44 @@ def test_load_settings_without_argument_reads_process_environment(monkeypatch):
 
     assert isinstance(settings, Settings)
     assert settings.ai_provider == "openai"
+
+
+# --- request limits --------------------------------------------------------
+
+
+def test_request_limit_defaults_are_safe():
+    settings = load_settings(environ={})
+
+    assert settings.rate_limit_requests == 100
+    assert settings.rate_limit_window_seconds == 60
+    assert settings.max_request_bytes == 65_536
+
+
+def test_request_limits_are_loaded_from_the_environment():
+    settings = load_settings(
+        environ={
+            "RATE_LIMIT_REQUESTS": "5",
+            "RATE_LIMIT_WINDOW_SECONDS": "30",
+            "MAX_REQUEST_BYTES": "1024",
+        }
+    )
+
+    assert settings.rate_limit_requests == 5
+    assert settings.rate_limit_window_seconds == 30
+    assert settings.max_request_bytes == 1024
+
+
+@pytest.mark.parametrize(
+    "name,value",
+    [
+        ("RATE_LIMIT_REQUESTS", "0"),
+        ("RATE_LIMIT_REQUESTS", "-3"),
+        ("RATE_LIMIT_REQUESTS", "ten"),
+        ("RATE_LIMIT_WINDOW_SECONDS", "0"),
+        ("MAX_REQUEST_BYTES", "0"),
+        ("MAX_REQUEST_BYTES", "lots"),
+    ],
+)
+def test_invalid_request_limits_are_rejected(name, value):
+    with pytest.raises(ValueError, match=name):
+        load_settings(environ={name: value})

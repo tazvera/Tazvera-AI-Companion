@@ -7,10 +7,12 @@ No memory, no voice and no task execution is implemented.
 
 from typing import Literal
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from config import Settings, load_settings
+from ratelimit import FixedWindowRateLimiter
 
 APP_NAME = "Tazvera AI Companion"
 APP_DESCRIPTION = "Privacy-first multilingual AI companion"
@@ -18,6 +20,10 @@ APP_VERSION = "0.1.0"
 
 # Reject oversized requests (docs/SECURITY-ARCHITECTURE.md, section 7).
 MAX_MESSAGE_LENGTH = 2000
+
+# Only the expensive endpoint is rate limited; /health stays reachable so
+# monitoring never gets a 429.
+RATE_LIMITED_PATH = "/chat"
 
 Language = Literal["auto", "hi", "mr", "en"]
 DEFAULT_LANGUAGE = "mr"
@@ -89,6 +95,51 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version=APP_VERSION,
     )
     application.state.settings = settings if settings is not None else load_settings()
+    config = application.state.settings
+
+    limiter = FixedWindowRateLimiter(
+        limit=config.rate_limit_requests,
+        window_seconds=config.rate_limit_window_seconds,
+    )
+    application.state.rate_limiter = limiter
+    max_request_bytes = config.max_request_bytes
+
+    @application.middleware("http")
+    async def guard_request(request: Request, call_next):
+        """Cap request size, then rate limit the chat endpoint.
+
+        The body cap is checked from Content-Length before the body is read,
+        so an oversized payload is never parsed. The limiter key is the
+        client address only; it is used as a counter key and never logged.
+        """
+        content_length = request.headers.get("content-length")
+        if content_length is not None:
+            try:
+                declared_bytes = int(content_length)
+            except ValueError:
+                return JSONResponse(
+                    {"detail": "Invalid Content-Length header"},
+                    status_code=400,
+                )
+
+            if declared_bytes > max_request_bytes:
+                return JSONResponse(
+                    {"detail": "Request body too large"},
+                    status_code=413,
+                )
+
+        if request.url.path == RATE_LIMITED_PATH:
+            client_key = request.client.host if request.client else "unknown"
+            allowed, retry_after = limiter.check(client_key)
+
+            if not allowed:
+                return JSONResponse(
+                    {"detail": "Too many requests"},
+                    status_code=429,
+                    headers={"Retry-After": str(retry_after)},
+                )
+
+        return await call_next(request)
 
     @application.get("/")
     def home() -> dict[str, str]:
