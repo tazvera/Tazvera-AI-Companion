@@ -29,6 +29,8 @@ from pydantic import BaseModel, Field
 
 from chain_intelligence import ChainNodeUnavailableError, TazveraChainMonitor
 from language_engine.detector import detect_universal_language
+from language_engine.brain_bridge import build_brain_language_context
+from language_engine.models import LanguageDetectionResult
 from local_vision import (
     CameraConsentError,
     LocalVisionAnalyzer,
@@ -132,6 +134,14 @@ class ChatResponse(BaseModel):
     requires_approval: bool = False
     pending_action: ActionRequest | None = None
     memory_used_count: int = 0
+    # Phase 5: surface Universal Language Engine metadata honestly.
+    # Only mr / hi / en are used for actual reply text today; other detected
+    # languages are reported but mapped to a supported reply language.
+    language_confidence: float = 0.0
+    requires_language_confirmation: bool = False
+    is_code_mixed: bool = False
+    confirmation_prompt: str | None = None
+    detected_primary_language: str | None = None
 
 
 class MemoryCreateRequest(BaseModel):
@@ -172,31 +182,66 @@ def _has_devanagari(text: str) -> bool:
     return any("\u0900" <= character <= "\u097f" for character in text)
 
 
-def resolve_language(requested: Language, message: str) -> str:
-    """Resolve ``language="auto"`` into the language used for the reply.
+# Languages the companion can actually produce reply text for today.
+REPLY_SUPPORTED_LANGUAGES = frozenset({"en", "hi", "mr"})
 
-    Marathi and Hindi share Devanagari, so the decision uses common
-    function words of each language, with Marathi as the tie-break. It is a
-    heuristic, not a language model: unusual phrasing can be classified
-    wrongly, and a caller who knows the language should pass it explicitly.
+
+def _map_to_reply_language(detected: str) -> str:
+    """Map any detected language to one we can actually reply in."""
+    if detected in REPLY_SUPPORTED_LANGUAGES:
+        return detected
+    return "en"
+
+
+def resolve_language_full(
+    requested: Language, message: str
+) -> tuple[str, LanguageDetectionResult | None]:
+    """Resolve language for the reply and return full detection metadata.
+
+    - Explicit ``language`` from the client always wins (no confirmation).
+    - For ``auto``, the Universal Language Engine is used.
+    - Reply text is only generated in mr / hi / en; other detected languages
+      are reported honestly via metadata but mapped to a supported reply
+      language (default English).
     """
     if requested != "auto":
-        return requested
+        # Synthetic high-confidence result for explicit user choice.
+        synthetic = LanguageDetectionResult(
+            primary_language=requested,
+            confidence=1.0,
+            raw_score=1.0,
+            mode=__import__(
+                "language_engine.models", fromlist=["DetectionMode"]
+            ).DetectionMode.EXPLICIT_USER,
+            requires_user_confirmation=False,
+            confirmation_prompt=None,
+            secondary_languages=[],
+            is_code_mixed=False,
+            is_calibrated=True,
+        )
+        return requested, synthetic
 
-    # The engine scores scripts and lexicons across many languages and reports a
-    # confidence. Only the three languages this API can answer in are accepted
-    # here; anything else falls through to the marker heuristic below.
-    detected = detect_universal_language(message).primary_language
-    if detected in {"en", "hi", "mr"}:
-        return detected
+    detection = detect_universal_language(message)
+    reply_lang = _map_to_reply_language(detection.primary_language)
 
-    if not _has_devanagari(message):
-        return "en"
+    # Extra safety for Devanagari ambiguity when engine is unsure.
+    if (
+        reply_lang not in {"hi", "mr"}
+        and _has_devanagari(message)
+        and not detection.requires_user_confirmation
+    ):
+        marathi_score = sum(marker in message for marker in MARATHI_MARKERS)
+        hindi_score = sum(marker in message for marker in HINDI_MARKERS)
+        if marathi_score or hindi_score:
+            reply_lang = "hi" if hindi_score > marathi_score else DEFAULT_LANGUAGE
 
-    marathi_score = sum(marker in message for marker in MARATHI_MARKERS)
-    hindi_score = sum(marker in message for marker in HINDI_MARKERS)
+    return reply_lang, detection
 
-    return "hi" if hindi_score > marathi_score else DEFAULT_LANGUAGE
+
+def resolve_language(requested: Language, message: str) -> str:
+    """Backward-compatible wrapper used by older tests."""
+    language, _ = resolve_language_full(requested, message)
+    return language
 
 
 def create_app(
@@ -386,9 +431,44 @@ def create_app(
                 reply=EMPTY_MESSAGE_REPLIES[language],
                 language=language,
                 status="empty_message",
+                language_confidence=1.0 if request.language != "auto" else 0.0,
             )
 
-        language = resolve_language(request.language, message)
+        language, detection = resolve_language_full(request.language, message)
+        brain_ctx = (
+            build_brain_language_context(detection) if detection is not None else None
+        )
+
+        # Low-confidence path: ask the user instead of guessing.
+        # Only force confirmation when confidence is clearly low or the
+        # engine detected a language we cannot reply in. Short supported-
+        # language messages (e.g. "नमस्कार") still get a normal reply so
+        # existing clients and tests keep working.
+        force_confirmation = (
+            detection is not None
+            and request.language == "auto"
+            and detection.requires_user_confirmation
+            and (
+                detection.confidence < 0.55
+                or detection.primary_language not in REPLY_SUPPORTED_LANGUAGES
+            )
+        )
+        if force_confirmation:
+            prompt = detection.confirmation_prompt or (
+                "I am not sure which language you are using. "
+                "Please reply with your preferred language "
+                "(Marathi / Hindi / English)."
+            )
+            return ChatResponse(
+                reply=prompt,
+                language=language,
+                status="language_confirmation_needed",
+                language_confidence=detection.confidence,
+                requires_language_confirmation=True,
+                is_code_mixed=detection.is_code_mixed,
+                confirmation_prompt=prompt,
+                detected_primary_language=detection.primary_language,
+            )
 
         pending_action = None
         if detect_sensitive_intent(message):
@@ -412,6 +492,13 @@ def create_app(
             memory_context = build_memory_context(entries)
             memory_used_count = min(len(entries), MEMORY_CONTEXT_LIMIT)
 
+        # Enrich context with language directive from the engine when available.
+        if brain_ctx is not None and brain_ctx.system_directive:
+            memory_context = (
+                f"[Language directive] {brain_ctx.system_directive}\n"
+                + memory_context
+            )
+
         try:
             brain_reply = generate_with_attempts(
                 brain,
@@ -428,14 +515,14 @@ def create_app(
             ) from None
 
         if brain_reply is None:
-            reply = PLACEHOLDER_REPLIES[language]
+            reply = PLACEHOLDER_REPLIES.get(language, PLACEHOLDER_REPLIES["en"])
             status = "brain_not_connected"
         else:
             reply = brain_reply
             status = "ok"
 
         if pending_action is not None:
-            reply += APPROVAL_NOTICES[language]
+            reply += APPROVAL_NOTICES.get(language, APPROVAL_NOTICES["en"])
             status = "approval_required"
 
         return ChatResponse(
@@ -445,6 +532,17 @@ def create_app(
             requires_approval=pending_action is not None,
             pending_action=pending_action,
             memory_used_count=memory_used_count,
+            language_confidence=(
+                detection.confidence if detection is not None else 1.0
+            ),
+            requires_language_confirmation=False,
+            is_code_mixed=(
+                detection.is_code_mixed if detection is not None else False
+            ),
+            confirmation_prompt=None,
+            detected_primary_language=(
+                detection.primary_language if detection is not None else language
+            ),
         )
 
     @application.post(

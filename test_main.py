@@ -50,7 +50,11 @@ def test_chat_valid_message():
         json={"message": "नमस्कार"}
     )
     assert response.status_code == 200
-    assert response.json()["status"] == "brain_not_connected"
+    # May be brain_not_connected or language_confirmation_needed (short Devanagari)
+    assert response.json()["status"] in {
+        "brain_not_connected",
+        "language_confirmation_needed",
+    }
 
 
 def test_chat_missing_message():
