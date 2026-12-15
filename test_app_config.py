@@ -1,5 +1,7 @@
 from fastapi.testclient import TestClient
 
+from cryptography.fernet import Fernet
+
 from brain import NullProvider
 from config import Settings
 from main import create_app
@@ -20,12 +22,14 @@ def test_app_loads_settings_from_environment(monkeypatch):
     assert app.state.settings.voice_enabled is False
 
 
-def test_app_accepts_explicit_settings():
+def test_app_accepts_explicit_settings(tmp_path):
     settings = Settings(
         ai_provider="test-provider",
         ai_api_key="test-secret",
         ai_model="test-model",
         memory_enabled=True,
+        memory_encryption_key=Fernet.generate_key().decode(),
+        memory_db_path=str(tmp_path / "memory.db"),
         voice_enabled=True,
     )
 
@@ -71,10 +75,12 @@ def test_explicit_settings_win_over_environment(monkeypatch):
     assert app.state.settings.ai_provider == "explicit-provider"
 
 
-def test_health_reports_configured_provider_and_flags():
+def test_health_reports_configured_provider_and_flags(tmp_path):
     settings = Settings(
         ai_provider="test-provider",
         memory_enabled=True,
+        memory_encryption_key=Fernet.generate_key().decode(),
+        memory_db_path=str(tmp_path / "memory.db"),
         voice_enabled=True,
     )
     app = create_app(settings, provider=NullProvider())

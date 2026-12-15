@@ -26,7 +26,7 @@ Version: 0.1.0
 - Secret protection: API key read from the environment only, hidden from `repr()`, never returned by any endpoint
 - Request validation: message length cap (2000 characters), language allow-list, 422 on invalid input
 - Request body cap (64 KB by default, 413 when exceeded) and a per-client rate limit on `/chat` (100 requests per 60 s, 429 with `Retry-After`)
-- 107 automated tests and a GitHub Actions workflow that runs them on every push and pull request
+- 143 automated tests and a GitHub Actions workflow that runs them on every push and pull request
 
 ### NOT implemented yet — do not assume these work
 
@@ -34,9 +34,12 @@ Version: 0.1.0
   provider is implemented, so `/chat` returns a fixed placeholder sentence. Setting
   `AI_PROVIDER` to anything else stops startup instead of pretending to work.
 - **Language detection.** `language="auto"` uses a placeholder script check (Devanagari → Marathi, else English). Hindi and Marathi share a script, so Hindi input currently gets the Marathi reply.
-- **Memory.** `MEMORY_ENABLED` is parsed and reported, but no memory is stored anywhere.
+- **Memory.** Encrypted, consent-gated storage exists with list/delete/wipe.
+  It is not used by `/chat` yet: replies do not read or write memory.
 - **Voice.** `VOICE_ENABLED` is parsed and reported, but no audio in or out.
-- **Permission system for actions.** Documented only, in `docs/SECURITY-ARCHITECTURE.md`.
+- **Permission system for actions.** The gate works (request → approve/reject,
+  handler runs once), but no real action handlers exist yet, so an unregistered
+  action type is refused instead of pretending to run.
 - **Authentication.** Required before any public deployment. Rate limiting exists
   but is per process and in memory: a multi-worker deployment needs a shared store.
 - **Database / persistence.** None.
@@ -76,6 +79,14 @@ http://127.0.0.1:8000/docs
 | GET    | `/`       | Project name, version, status                        |
 | GET    | `/health` | Health, `brain` state, provider, memory/voice flags  |
 | POST   | `/chat`   | Placeholder reply; validates input and language      |
+| POST   | `/memory` | Store one encrypted memory (needs `user_consent`)    |
+| GET    | `/memory` | List your decrypted memories                         |
+| DELETE | `/memory/{id}` | Delete one memory                               |
+| DELETE | `/memory` | Wipe every memory                                    |
+| POST   | `/actions` | Request an action; nothing runs yet                 |
+| GET    | `/actions/pending` | List actions waiting for approval            |
+| POST   | `/actions/{id}/approve` | Run an approved action once            |
+| POST   | `/actions/{id}/reject` | Refuse an action                        |
 
 Example:
 
@@ -105,6 +116,9 @@ All configuration comes from environment variables (or a local `.env`).
 | `RATE_LIMIT_WINDOW_SECONDS` | `60` | Length of the rate-limit window |
 | `MAX_REQUEST_BYTES` | `65536` | Largest accepted request body |
 | `AI_TIMEOUT_SECONDS` | `30` | Time budget for one provider call |
+| `MEMORY_DB_PATH` | `tazvera_memory.db` | SQLite file for encrypted memories |
+| `MEMORY_ENCRYPTION_KEY` | empty | Fernet key; required when memory is on |
+| `CLIENT_API_KEY` | empty | Shared key for `X-Tazvera-Key`; empty = off |
 
 Booleans accept `true/false`, `1/0`, `yes/no`, `on/off`. Any other value raises `ValueError` at startup rather than silently enabling a privacy feature.
 
@@ -120,12 +134,16 @@ Tazvera-AI-Companion/
 ├── main.py                          # FastAPI app, routes, validation
 ├── requirements.txt                 # Runtime dependencies
 ├── brain.py                         # AI Brain interface + default `none` provider
+├── memory.py                        # Encrypted, consent-gated memory store
+├── permissions.py                   # Request → approve/reject action gate
 ├── ratelimit.py                     # In-memory fixed-window rate limiter
 ├── requirements-dev.txt             # Runtime + test dependencies
 ├── test_app_config.py               # App/settings integration and secret-leak tests
 ├── test_config.py                   # Settings parsing and precedence tests
 ├── test_main.py                     # Route, validation and language tests
 ├── test_brain.py                    # Provider seam, fake provider, 503 path
+├── test_memory.py                   # Consent, encryption at rest, delete/wipe
+├── test_permissions.py              # Gate lifecycle, client key enforcement
 ├── test_ratelimit.py                # Limiter, 429 and body-cap tests
 └── docs/
     ├── SECURITY-ARCHITECTURE.md     # Security and privacy requirements
