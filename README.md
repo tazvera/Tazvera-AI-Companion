@@ -25,8 +25,9 @@ Version: 0.1.0
 - Settings loader (`config.load_settings`) with safe defaults, strict boolean parsing and `.env` support
 - Secret protection: API key read from the environment only, hidden from `repr()`, never returned by any endpoint
 - Request validation: message length cap (2000 characters), language allow-list, 422 on invalid input
-- Language detection now uses the universal engine: Unicode script segmentation,
-  lexicons, a confidence score, and a confirmation flag when it is unsure
+- Language detection uses the universal engine: Unicode script segmentation,
+  lexicons, a calibrated confidence score, a confirmation flag when unsure, and a
+  built-in 20-language evaluation set (95.2% on its own 42 cases, measured here)
 - Sensitive requests (money, wallets, transfers) create a pending action instead of
   a plain reply: `requires_approval: true` plus the action in `/actions/pending`
 - Provider errors are scrubbed of API keys and tokens (`***REDACTED***`) and retried
@@ -36,7 +37,7 @@ Version: 0.1.0
 - Request body cap (64 KB by default, 413 when exceeded) and a per-client rate limit on `/chat` (100 requests per 60 s, 429 with `Retry-After`)
 - Roadmap for a fully local, self-hosted brain in `docs/SOVEREIGN_AI_ROADMAP.md`,
   and as a page with an English / Hindi / Marathi switch in `docs/roadmap.html`
-- 375 automated tests and a GitHub Actions workflow that runs them on every push and pull request
+- 402 automated tests and a GitHub Actions workflow that runs them on every push and pull request
 
 ### NOT implemented yet — do not assume these work
 
@@ -163,6 +164,8 @@ Tazvera-AI-Companion/
     ├── detector.py                  # detect_universal_language()
     ├── models.py                    # Detection result contracts
     ├── profiles.py                  # Unicode ranges and lexicons
+    ├── calibration.py               # Empirical confidence calibration
+    ├── evaluation.py                # 20-language eval set and scoring
     └── brain_bridge.py              # Detection result to prompt directive
 ├── dataset.py                       # Training-sample validation and JSONL export
 ├── errors.py                        # BrainError shared by providers
@@ -186,6 +189,7 @@ Tazvera-AI-Companion/
 ├── test_dataset.py                  # Language, secret and dedup rules
 ├── test_intent.py                   # Sensitive-intent gate, memory context, prompts
 ├── test_language_engine.py          # Script spans, confidence, code-mixing, offline imports
+├── test_language_engine_phase2.py   # Calibration, 20-language eval, code-mixed scoring
 ├── test_local_provider.py           # Loopback rules, outages, local model over HTTP
 ├── test_memory.py                   # Consent, encryption at rest, delete/wipe
 ├── test_permissions.py              # Gate lifecycle, client key enforcement

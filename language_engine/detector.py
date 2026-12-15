@@ -1,13 +1,15 @@
 """
-Tazvera Universal Language Engine (`language_engine/detector.py`).
+Tazvera Universal Language Engine — Phase 2 (`language_engine/detector.py`).
 
-Capabilities:
-1. Deterministic Unicode Script Segmentation (handles multi-script & code-mixed sentences).
-2. High-precision identification for Marathi, Hindi, English, major Indian languages,
-   low-resource languages (Konkani, Nepali, Swahili, etc.), and global languages.
-3. Explicit calibrated confidence scores (0.0 to 1.0).
-4. User Confirmation prompt when confidence is below threshold instead of blind guessing.
-5. Future-ready VoiceLanguageHook fusion for local STT integration.
+Upgrades in Phase 2:
+1. Sharper shared-script disambiguation:
+   - Devanagari: Marathi (`mr`), Hindi (`hi`), Nepali (`ne`), Konkani (`kok`).
+   - Arabic script: Urdu (`ur`) vs Arabic (`ar`).
+   - Latin script: English (`en`), Spanish (`es`), French (`fr`), etc.
+   - CJK / Japanese: Distinguishes pure Han (`zh`) from Hiragana/Katakana + Kanji (`ja`).
+2. Short, ambiguous, numeric-only, or emoji-only messages safely trigger User Confirmation
+   instead of false high-confidence guesses.
+3. Supports empirical confidence calibration via `EmpiricalConfidenceCalibrator`.
 """
 
 from __future__ import annotations
@@ -15,6 +17,7 @@ from __future__ import annotations
 import re
 from typing import Dict, List, Optional, Tuple
 
+from language_engine.calibration import EmpiricalConfidenceCalibrator
 from language_engine.models import (
     DetectionMode,
     LanguageCandidate,
@@ -42,7 +45,7 @@ def classify_char_script(ch: str) -> Optional[str]:
 
 
 def segment_by_script(text: str) -> List[Tuple[str, str]]:
-    """Splits text into contiguous script segments while preserving neutral punctuation/spaces."""
+    """Splits text into contiguous script segments while ignoring digits, symbols, and emojis."""
     segments: List[Tuple[str, str]] = []
     current_script: Optional[str] = None
     buffer: List[str] = []
@@ -80,10 +83,15 @@ class UniversalLanguageEngine:
     Maintains backward compatibility with English (Primary), Hindi (Secondary), Marathi (Tertiary).
     """
 
-    def __init__(self, confirmation_threshold: float = 0.65) -> None:
+    def __init__(
+        self,
+        confirmation_threshold: float = 0.65,
+        calibrator: Optional[EmpiricalConfidenceCalibrator] = None,
+    ) -> None:
         if not 0.1 <= confirmation_threshold <= 0.95:
             raise ValueError("confirmation_threshold must be between 0.1 and 0.95.")
         self.confirmation_threshold = confirmation_threshold
+        self.calibrator = calibrator
 
     def _score_devanagari(self, text: str) -> List[LanguageCandidate]:
         tokens = re.findall(r"[\u0900-\u097F]+", text)
@@ -92,28 +100,31 @@ class UniversalLanguageEngine:
         for tok in tokens:
             for lang, vocab in DEVANAGARI_LEXICON.items():
                 if tok in vocab:
-                    scores[lang] += 2.0
+                    scores[lang] += 2.2
 
-        # Distinctive orthographic markers
+        # Orthographic & morphological discriminators across Devanagari languages
         if "ळ" in text:
+            scores["mr"] += 3.5
+            scores["kok"] += 1.5
+        if any(w in text for w in ("आहे", "आहेत", "नाही", "म्हणजे", "माझं", "तुझं", "हवी", "हवे")):
             scores["mr"] += 3.0
-        if any(w in text for w in ("आहे", "नाही", "म्हणजे", "माझं", "तुझं")):
-            scores["mr"] += 2.5
-        if any(w in text for w in ("है", "हैं", "नहीं", "क्योंकि", "मुझे")):
-            scores["hi"] += 2.5
-        if any(w in text for w in ("छ", "छन्", "गर्नुहोस्", "तपाईं")):
-            scores["ne"] += 2.5
-        if any(w in text for w in ("आसा", "कितें", "म्हाका", "तुका")):
-            scores["kok"] += 2.5
+        if any(w in text for w in ("है", "हैं", "नहीं", "क्योंकि", "मुझे", "चाहिए", "हूँ")):
+            scores["hi"] += 3.0
+        if any(w in text for w in ("छ", "छन्", "गर्नुहोस्", "तपाईं", "मलाई", "कस्तो", "छैन")):
+            scores["ne"] += 3.5
+        if any(w in text for w in ("आसा", "आसात", "कितें", "कशें", "म्हाका", "तुका", "जालें", "जाय")):
+            scores["kok"] += 3.5
+
+        # Penalize short 1-token Devanagari inputs so ambiguous single words ask confirmation
+        length_factor = 1.0 if len(tokens) >= 2 else 0.72
 
         total_hits = sum(scores.values())
         ranked = sorted(scores.items(), key=lambda x: x[1], reverse=True)
 
         candidates: List[LanguageCandidate] = []
         if total_hits == 0:
-            # Ambiguous Devanagari without lexical hits -> low confidence, triggers confirmation
-            candidates.append(LanguageCandidate(language="hi", script="Devanagari", confidence=0.45))
-            candidates.append(LanguageCandidate(language="mr", script="Devanagari", confidence=0.42))
+            candidates.append(LanguageCandidate(language="hi", script="Devanagari", confidence=0.42))
+            candidates.append(LanguageCandidate(language="mr", script="Devanagari", confidence=0.40))
             return candidates
 
         top_score = ranked[0][1]
@@ -124,10 +135,10 @@ class UniversalLanguageEngine:
             if sc <= 0:
                 continue
             if idx == 0:
-                conf = min(0.98, 0.62 + 0.25 * margin + min(0.11, top_score * 0.02))
+                raw_c = min(0.96, (0.60 + 0.25 * margin + min(0.11, top_score * 0.018)) * length_factor)
             else:
-                conf = max(0.10, (sc / max(total_hits, 1.0)) * 0.65)
-            candidates.append(LanguageCandidate(language=lang, script="Devanagari", confidence=conf))
+                raw_c = max(0.08, (sc / max(total_hits, 1.0)) * 0.62)
+            candidates.append(LanguageCandidate(language=lang, script="Devanagari", confidence=raw_c))
 
         return candidates
 
@@ -145,16 +156,28 @@ class UniversalLanguageEngine:
         for tok in tokens:
             for lang, vocab in lexicon.items():
                 if tok in vocab:
-                    scores[lang] += 2.0
+                    scores[lang] += 2.2
 
-        # Script-specific character hints for Urdu vs Arabic
+        # Orthographic hints for shared scripts
         if script_name == "Arabic":
-            if any(ch in text for ch in ("ٹ", "ڈ", "ڑ", "ے", "ں", "ہ")):
-                scores["ur"] += 3.5
+            if any(ch in text for ch in ("ٹ", "ڈ", "ڑ", "ے", "ں", "ہ", "چ", "پ", "گ")):
+                scores["ur"] += 4.0
+        elif script_name == "Latin":
+            if any(ch in text for ch in ("¿", "¡", "ñ")):
+                scores["es"] += 3.0
+            if any(ch in text for ch in ("ç", "œ", "où", "êtes")):
+                scores["fr"] += 3.0
+            if any(ch in text for ch in ("ä", "ö", "ü", "ß")):
+                scores["de"] += 3.0
+        elif script_name == "Cyrillic":
+            if any(ch in text for ch in ("ї", "є", "ґ", "і")):
+                scores["uk"] += 4.0
+
+        length_factor = 1.0 if len(tokens) >= 2 else 0.72
 
         total_hits = sum(scores.values())
         if total_hits == 0:
-            return [LanguageCandidate(language=default_lang, script=script_name, confidence=0.48)]
+            return [LanguageCandidate(language=default_lang, script=script_name, confidence=0.45)]
 
         ranked = sorted(scores.items(), key=lambda x: x[1], reverse=True)
         top_score = ranked[0][1]
@@ -166,16 +189,17 @@ class UniversalLanguageEngine:
             if sc <= 0:
                 continue
             if idx == 0:
-                conf = min(0.98, 0.64 + 0.24 * margin + min(0.10, top_score * 0.02))
+                raw_c = min(0.96, (0.62 + 0.24 * margin + min(0.10, top_score * 0.018)) * length_factor)
             else:
-                conf = max(0.10, (sc / max(total_hits, 1.0)) * 0.60)
-            results.append(LanguageCandidate(language=lang, script=script_name, confidence=conf))
+                raw_c = max(0.08, (sc / max(total_hits, 1.0)) * 0.58)
+            results.append(LanguageCandidate(language=lang, script=script_name, confidence=raw_c))
         return results
 
     def _detect_segment(self, script_name: str, seg_text: str) -> List[LanguageCandidate]:
         if script_name in UNIQUE_SCRIPT_DEFAULT_LANG:
             lang = UNIQUE_SCRIPT_DEFAULT_LANG[script_name]
-            conf = 0.94 if len(seg_text) >= 2 else 0.72
+            alpha_chars = sum(1 for c in seg_text if classify_char_script(c) is not None)
+            conf = 0.93 if alpha_chars >= 3 else 0.58
             return [LanguageCandidate(language=lang, script=script_name, confidence=conf)]
 
         if script_name == "Devanagari":
@@ -186,11 +210,11 @@ class UniversalLanguageEngine:
             )
         if script_name == "Arabic":
             return self._score_shared_lexicon(
-                seg_text, "Arabic", ARABIC_LEXICON, r"[؀-ۿ]+", default_lang="ar"
+                seg_text, "Arabic", ARABIC_LEXICON, r"[\u0600-\u06FF]+", default_lang="ar"
             )
         if script_name == "Cyrillic":
             return self._score_shared_lexicon(
-                seg_text, "Cyrillic", CYRILLIC_LEXICON, r"[Ѐ-ӿ]+", default_lang="ru"
+                seg_text, "Cyrillic", CYRILLIC_LEXICON, r"[\u0400-\u04FF]+", default_lang="ru"
             )
 
         return [LanguageCandidate(language="en", script=script_name, confidence=0.40)]
@@ -216,18 +240,19 @@ class UniversalLanguageEngine:
         clean_text = (text or "").strip()
         pref = (preferred_language or "").strip().lower()
 
-        # 1. Explicit user language choice always wins (unless 'auto')
         if pref and pref != "auto":
             return LanguageDetectionResult(
                 primary_language=pref,
-                confidence=1.0,
+                confidence=0.99,
+                raw_score=1.0,
                 mode=DetectionMode.EXPLICIT_USER,
                 requires_user_confirmation=False,
                 confirmation_prompt=None,
-                candidates=[LanguageCandidate(language=pref, script="Explicit", confidence=1.0)],
+                candidates=[LanguageCandidate(language=pref, script="Explicit", confidence=0.99)],
+                is_calibrated=False,
             )
 
-        # 2. Empty or punctuation-only input -> low confidence, ask confirmation
+        # Numeric-only, emoji-only, symbol-only, or empty inputs have zero linguistic script characters
         raw_segments = segment_by_script(clean_text)
         if not raw_segments:
             default_candidates = [
@@ -238,13 +263,14 @@ class UniversalLanguageEngine:
             return LanguageDetectionResult(
                 primary_language="en",
                 confidence=0.33,
+                raw_score=0.33,
                 mode=DetectionMode.NEEDS_CONFIRMATION,
                 requires_user_confirmation=True,
                 confirmation_prompt=self._build_confirmation_prompt(default_candidates),
                 candidates=default_candidates,
+                is_calibrated=False,
             )
 
-        # 3. Analyze each script span independently (handles code-mixing across scripts)
         spans: List[ScriptSpan] = []
         lang_weights: Dict[str, float] = {}
         all_candidates: List[LanguageCandidate] = []
@@ -267,7 +293,20 @@ class UniversalLanguageEngine:
             )
             all_candidates.extend(seg_candidates)
 
-        # 4. Fuse optional local Voice STT language hint if provided
+        # Japanese mixes CJK (Kanji) with Hiragana/Katakana; unify CJK under 'ja' when Kana is present
+        if "ja" in lang_weights and "zh" in lang_weights:
+            lang_weights["ja"] += lang_weights.pop("zh")
+            spans = [
+                ScriptSpan(
+                    script=s.script,
+                    text=s.text,
+                    char_count=s.char_count,
+                    inferred_language="ja" if s.inferred_language == "zh" else s.inferred_language,
+                    confidence=s.confidence,
+                )
+                for s in spans
+            ]
+
         if voice_hook and voice_hook.acoustic_language_hint and voice_hook.acoustic_confidence > 0:
             hint_lang = voice_hook.acoustic_language_hint.strip().lower()
             acoustic_conf = min(1.0, voice_hook.acoustic_confidence)
@@ -289,16 +328,25 @@ class UniversalLanguageEngine:
                 )
             )
 
-        # Aggregate & rank languages
         ranked_langs = sorted(lang_weights.items(), key=lambda x: x[1], reverse=True)
         primary_lang = ranked_langs[0][0]
         secondary_langs = [lang for lang, _ in ranked_langs[1:] if lang != primary_lang]
 
-        # Primary confidence comes from highest-weighted span confidence
         matching_span_confs = [s.confidence for s in spans if s.inferred_language == primary_lang]
-        primary_conf = max(matching_span_confs) if matching_span_confs else min(0.95, ranked_langs[0][1])
+        raw_primary_conf = max(matching_span_confs) if matching_span_confs else min(0.95, ranked_langs[0][1])
 
-        # Deduplicate candidate list preserving highest confidence per language
+        total_script_chars = sum(
+            1 for ch in clean_text if classify_char_script(ch) is not None
+        )
+        if total_script_chars < 4:
+            raw_primary_conf = min(raw_primary_conf, 0.48)
+
+        # Apply empirical calibration ONLY if calibrator is fitted on evaluation evidence
+        if self.calibrator and self.calibrator.is_fitted and total_script_chars >= 4:
+            final_conf, is_calibrated = self.calibrator.calibrate(raw_primary_conf, primary_lang)
+        else:
+            final_conf, is_calibrated = raw_primary_conf, False
+
         best_by_lang: Dict[str, LanguageCandidate] = {}
         for cand in all_candidates:
             existing = best_by_lang.get(cand.language)
@@ -307,7 +355,7 @@ class UniversalLanguageEngine:
         dedup_candidates = sorted(best_by_lang.values(), key=lambda c: c.confidence, reverse=True)
 
         is_code_mixed = len(secondary_langs) > 0
-        needs_confirm = primary_conf < self.confirmation_threshold
+        needs_confirm = final_conf < self.confirmation_threshold
 
         if needs_confirm:
             mode = DetectionMode.NEEDS_CONFIRMATION
@@ -321,7 +369,8 @@ class UniversalLanguageEngine:
 
         return LanguageDetectionResult(
             primary_language=primary_lang,
-            confidence=primary_conf,
+            confidence=final_conf,
+            raw_score=raw_primary_conf,
             mode=mode,
             requires_user_confirmation=needs_confirm,
             confirmation_prompt=confirm_prompt,
@@ -329,7 +378,14 @@ class UniversalLanguageEngine:
             candidates=dedup_candidates,
             script_spans=spans,
             is_code_mixed=is_code_mixed,
+            is_calibrated=is_calibrated,
         )
+
+
+# Shared engine instance for the one-shot helper below. Phase 2 dropped this
+# helper while the rest of the codebase still calls it; keeping it here means
+# callers do not have to build an engine per request.
+_DEFAULT_ENGINE: Optional[UniversalLanguageEngine] = None
 
 
 def detect_universal_language(
@@ -337,8 +393,11 @@ def detect_universal_language(
     preferred_language: Optional[str] = None,
     voice_hook: Optional[VoiceLanguageHook] = None,
 ) -> LanguageDetectionResult:
-    return UniversalLanguageEngine().detect(
-        text=text,
-        preferred_language=preferred_language,
-        voice_hook=voice_hook,
+    """Detect the language of ``text`` using a shared engine instance."""
+    global _DEFAULT_ENGINE
+    if _DEFAULT_ENGINE is None:
+        _DEFAULT_ENGINE = UniversalLanguageEngine()
+
+    return _DEFAULT_ENGINE.detect(
+        text, preferred_language=preferred_language, voice_hook=voice_hook
     )
