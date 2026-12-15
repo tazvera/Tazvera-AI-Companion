@@ -25,8 +25,10 @@ Version: 0.1.0
 - Settings loader (`config.load_settings`) with safe defaults, strict boolean parsing and `.env` support
 - Secret protection: API key read from the environment only, hidden from `repr()`, never returned by any endpoint
 - Request validation: message length cap (2000 characters), language allow-list, 422 on invalid input
+- Sensitive requests (money, wallets, transfers) create a pending action instead of
+  a plain reply: `requires_approval: true` plus the action in `/actions/pending`
 - Request body cap (64 KB by default, 413 when exceeded) and a per-client rate limit on `/chat` (100 requests per 60 s, 429 with `Retry-After`)
-- 143 automated tests and a GitHub Actions workflow that runs them on every push and pull request
+- 162 automated tests and a GitHub Actions workflow that runs them on every push and pull request
 
 ### NOT implemented yet — do not assume these work
 
@@ -34,8 +36,9 @@ Version: 0.1.0
   provider is implemented, so `/chat` returns a fixed placeholder sentence. Setting
   `AI_PROVIDER` to anything else stops startup instead of pretending to work.
 - **Language detection.** `language="auto"` uses a placeholder script check (Devanagari → Marathi, else English). Hindi and Marathi share a script, so Hindi input currently gets the Marathi reply.
-- **Memory.** Encrypted, consent-gated storage exists with list/delete/wipe.
-  It is not used by `/chat` yet: replies do not read or write memory.
+- **Memory.** Encrypted, consent-gated storage with list/delete/wipe. `/chat`
+  feeds the most recent approved memories into the prompt, but only when a real
+  provider exists — the `none` provider never reads them.
 - **Voice.** `VOICE_ENABLED` is parsed and reported, but no audio in or out.
 - **Permission system for actions.** The gate works (request → approve/reject,
   handler runs once), but no real action handlers exist yet, so an unregistered
@@ -142,6 +145,7 @@ Tazvera-AI-Companion/
 ├── test_config.py                   # Settings parsing and precedence tests
 ├── test_main.py                     # Route, validation and language tests
 ├── test_brain.py                    # Provider seam, fake provider, 503 path
+├── test_intent.py                   # Sensitive-intent gate, memory context, prompts
 ├── test_memory.py                   # Consent, encryption at rest, delete/wipe
 ├── test_permissions.py              # Gate lifecycle, client key enforcement
 ├── test_ratelimit.py                # Limiter, 429 and body-cap tests
