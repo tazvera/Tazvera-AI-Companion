@@ -25,7 +25,8 @@ Version: 0.1.0
 - Settings loader (`config.load_settings`) with safe defaults, strict boolean parsing and `.env` support
 - Secret protection: API key read from the environment only, hidden from `repr()`, never returned by any endpoint
 - Request validation: message length cap (2000 characters), language allow-list, 422 on invalid input
-- 61 automated tests and a GitHub Actions workflow that runs them on every push and pull request
+- Request body cap (64 KB by default, 413 when exceeded) and a per-client rate limit on `/chat` (100 requests per 60 s, 429 with `Retry-After`)
+- 86 automated tests and a GitHub Actions workflow that runs them on every push and pull request
 
 ### NOT implemented yet — do not assume these work
 
@@ -34,7 +35,8 @@ Version: 0.1.0
 - **Memory.** `MEMORY_ENABLED` is parsed and reported, but no memory is stored anywhere.
 - **Voice.** `VOICE_ENABLED` is parsed and reported, but no audio in or out.
 - **Permission system for actions.** Documented only, in `docs/SECURITY-ARCHITECTURE.md`.
-- **Rate limiting and authentication.** Required before any public deployment.
+- **Authentication.** Required before any public deployment. Rate limiting exists
+  but is per process and in memory: a multi-worker deployment needs a shared store.
 - **Database / persistence.** None.
 
 ## Requirements
@@ -97,6 +99,9 @@ All configuration comes from environment variables (or a local `.env`).
 | `AI_MODEL`       | empty   | Model name                                     |
 | `MEMORY_ENABLED` | `false` | Must be enabled explicitly by the user         |
 | `VOICE_ENABLED`  | `false` | Must be enabled explicitly by the user         |
+| `RATE_LIMIT_REQUESTS` | `100` | `/chat` requests allowed per client per window |
+| `RATE_LIMIT_WINDOW_SECONDS` | `60` | Length of the rate-limit window |
+| `MAX_REQUEST_BYTES` | `65536` | Largest accepted request body |
 
 Booleans accept `true/false`, `1/0`, `yes/no`, `on/off`. Any other value raises `ValueError` at startup rather than silently enabling a privacy feature.
 
@@ -111,10 +116,12 @@ Tazvera-AI-Companion/
 ├── config.py                        # Settings dataclass + load_settings
 ├── main.py                          # FastAPI app, routes, validation
 ├── requirements.txt                 # Runtime dependencies
+├── ratelimit.py                     # In-memory fixed-window rate limiter
 ├── requirements-dev.txt             # Runtime + test dependencies
 ├── test_app_config.py               # App/settings integration and secret-leak tests
 ├── test_config.py                   # Settings parsing and precedence tests
 ├── test_main.py                     # Route, validation and language tests
+├── test_ratelimit.py                # Limiter, 429 and body-cap tests
 └── docs/
     ├── SECURITY-ARCHITECTURE.md     # Security and privacy requirements
     ├── PROJECT-FILES.md             # Complete file list

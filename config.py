@@ -17,6 +17,9 @@ TRUE_VALUES = {"true", "1", "yes", "on"}
 FALSE_VALUES = {"false", "0", "no", "off", ""}
 
 DEFAULT_PROVIDER = "none"
+DEFAULT_RATE_LIMIT_REQUESTS = 100
+DEFAULT_RATE_LIMIT_WINDOW_SECONDS = 60
+DEFAULT_MAX_REQUEST_BYTES = 65_536
 
 
 @dataclass(frozen=True)
@@ -28,6 +31,9 @@ class Settings:
     ai_model: str = ""
     memory_enabled: bool = False
     voice_enabled: bool = False
+    rate_limit_requests: int = DEFAULT_RATE_LIMIT_REQUESTS
+    rate_limit_window_seconds: int = DEFAULT_RATE_LIMIT_WINDOW_SECONDS
+    max_request_bytes: int = DEFAULT_MAX_REQUEST_BYTES
 
 
 def _read_bool(value: str, name: str) -> bool:
@@ -45,6 +51,23 @@ def _read_bool(value: str, name: str) -> bool:
         return False
 
     raise ValueError(f"Invalid boolean value for {name}")
+
+
+def _read_positive_int(value: str, name: str) -> int:
+    """Parse a positive integer environment value, or raise.
+
+    Zero and negative values are rejected: a rate limit of 0 or a body cap
+    of 0 would silently block every request instead of protecting anything.
+    """
+    try:
+        number = int(value.strip())
+    except (TypeError, ValueError):
+        raise ValueError(f"Invalid integer value for {name}") from None
+
+    if number <= 0:
+        raise ValueError(f"{name} must be greater than zero")
+
+    return number
 
 
 def load_settings(
@@ -84,5 +107,20 @@ def load_settings(
         voice_enabled=_read_bool(
             source.get("VOICE_ENABLED", "false"),
             "VOICE_ENABLED",
+        ),
+        rate_limit_requests=_read_positive_int(
+            source.get("RATE_LIMIT_REQUESTS", str(DEFAULT_RATE_LIMIT_REQUESTS)),
+            "RATE_LIMIT_REQUESTS",
+        ),
+        rate_limit_window_seconds=_read_positive_int(
+            source.get(
+                "RATE_LIMIT_WINDOW_SECONDS",
+                str(DEFAULT_RATE_LIMIT_WINDOW_SECONDS),
+            ),
+            "RATE_LIMIT_WINDOW_SECONDS",
+        ),
+        max_request_bytes=_read_positive_int(
+            source.get("MAX_REQUEST_BYTES", str(DEFAULT_MAX_REQUEST_BYTES)),
+            "MAX_REQUEST_BYTES",
         ),
     )

@@ -97,9 +97,9 @@ This table records what is actually enforced in code today. Anything marked
 | Memory disabled by default | Implemented (flag only, no memory exists) | `Settings.memory_enabled` |
 | Voice disabled by default | Implemented (flag only, no voice exists) | `Settings.voice_enabled` |
 | Request validation | Implemented | `ChatRequest` (`max_length`, `Language` allow-list) |
-| Limit request size | Partially: per-message cap of 2000 characters. No global body-size middleware. | `main.MAX_MESSAGE_LENGTH` |
+| Limit request size | Implemented: per-message cap of 2000 characters plus a global body cap of 64 KB (413) | `main.MAX_MESSAGE_LENGTH`, `Settings.max_request_bytes` |
 | Errors do not leak internals | Implemented: no stack traces in responses; 422 bodies are FastAPI's standard validation detail | FastAPI defaults |
-| Rate limiting | **Not implemented** | Required before public deployment |
+| Rate limiting | Implemented for `/chat`: in-memory fixed window, 100 requests / 60 s per client, 429 with `Retry-After`. Per process only; a multi-worker deployment needs a shared store. | `ratelimit.py`, `Settings.rate_limit_requests` |
 | Authentication / user accounts | **Not implemented** | — |
 | Permission system for actions | **Not implemented** (design only) | Section 4 |
 | Memory encryption, review and delete | **Not implemented** | Section 5 |
