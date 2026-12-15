@@ -143,3 +143,24 @@
 - गुणवत्ता फक्त English perplexity वर मोजू नका — मराठी आणि code-mixed मजकुरावर प्रत्यक्ष तपासा.
 - Quantization हे training pipeline चा भाग राहील: fine-tune → convert → quantize → evaluate.
 - इथे कोणतंही मॉडेल quantize केलेलं नाही; हे धोरण आहे, अंमलबजावणी नाही.
+
+### GGUF vs AWQ — का GGUF?
+
+| बाब | GGUF | AWQ |
+| --- | --- | --- |
+| काय आहे | फॉरमॅट + quant पद्धती (llama.cpp) | फक्त quant पद्धत (4-bit, activation-aware) |
+| Runtime | llama.cpp, Ollama, LM Studio | vLLM, SGLang |
+| Hardware | CPU, Apple Silicon, NVIDIA, AMD | प्रामुख्याने NVIDIA GPU |
+| Model VRAM पेक्षा मोठं असेल | हो — layer CPU वर offload होतात | नाही — पूर्ण GPU मध्ये बसावं लागतं |
+| कशासाठी | एक वापरकर्ता, स्थानिक companion | अनेक वापरकर्ते, GPU सर्व्हर |
+
+**गुणवत्ता (4-bit):** AWQ थोडं चांगलं ठेवतं, पण GGUF Q4_K_M शी फरक सामान्य संभाषणात जाणवत नाही. Q5_K_M/Q6_K/Q8_0 नेल्यास AWQ 4-bit पेक्षा चांगलं मिळू शकतं.
+
+**वेग:** एकच वापरकर्ता → GGUF वेगवान वाटतं (कमी memory traffic). अनेक वापरकर्ते एकत्र → AWQ + vLLM स्पष्ट जिंकतं.
+
+**आपली निवड:** GGUF.
+- डिफॉल्ट उत्पादन: **Q4_K_M**
+- जास्त गुणवत्ता हवी आणि जागा असेल: **Q5_K_M**
+- मोजमापाचा आधार (baseline): **Q8_0**
+
+AWQ पुढे तेव्हाच विचारात घ्यायचं — जर कधी अनेक वापरकर्त्यांसाठी GPU सर्व्हर आवृत्ती बनवली.
