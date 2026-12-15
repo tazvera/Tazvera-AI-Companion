@@ -102,8 +102,11 @@ class TrainingRecord:
                 f"A {self.language} response must be written in Devanagari."
             )
 
+        # Every field is scanned, including the identifier and the source:
+        # a key pasted into a record id would otherwise reach the file.
         combined = (
-            f"{self.instruction}\n{self.response}\n"
+            f"{self.record_id}\n{self.source}\n{self.instruction}\n"
+            f"{self.response}\n"
             f"{json.dumps(self.metadata, ensure_ascii=False)}"
         )
         for rule_name, pattern in PRIVACY_AND_SECRET_PATTERNS:

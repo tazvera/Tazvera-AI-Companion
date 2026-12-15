@@ -217,3 +217,15 @@ def test_every_language_has_a_refusal_example():
             item.language == language and item.category == "security_refusal"
             for item in seeds
         )
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("record_id", "AIzaSyABCDEFGHIJKLMNOP"),
+        ("source", "sk-abcdefghijklmnopqrstuvwx"),
+    ],
+)
+def test_a_secret_in_the_identifier_or_source_is_refused(field, value):
+    with pytest.raises(DatasetQualityError, match="Privacy violation"):
+        record(**{field: value}).validate()
