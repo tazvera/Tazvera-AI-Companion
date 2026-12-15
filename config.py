@@ -24,6 +24,9 @@ DEFAULT_AI_TIMEOUT_SECONDS = 30
 DEFAULT_AI_MAX_ATTEMPTS = 3
 DEFAULT_AI_BASE_URL = "http://127.0.0.1:11434"
 DEFAULT_CHAIN_RPC_URL = "http://127.0.0.1:26657"
+DEFAULT_VOICE_MAX_BYTES = 5 * 1024 * 1024
+DEFAULT_VOICE_MAX_SECONDS = 60
+DEFAULT_VISION_MAX_BYTES = 4 * 1024 * 1024
 DEFAULT_MEMORY_DB_PATH = "tazvera_memory.db"
 
 
@@ -36,6 +39,10 @@ class Settings:
     ai_model: str = ""
     memory_enabled: bool = False
     voice_enabled: bool = False
+    vision_enabled: bool = False
+    voice_max_bytes: int = DEFAULT_VOICE_MAX_BYTES
+    voice_max_seconds: int = DEFAULT_VOICE_MAX_SECONDS
+    vision_max_bytes: int = DEFAULT_VISION_MAX_BYTES
     rate_limit_requests: int = DEFAULT_RATE_LIMIT_REQUESTS
     rate_limit_window_seconds: int = DEFAULT_RATE_LIMIT_WINDOW_SECONDS
     max_request_bytes: int = DEFAULT_MAX_REQUEST_BYTES
@@ -119,6 +126,22 @@ def load_settings(
         voice_enabled=_read_bool(
             source.get("VOICE_ENABLED", "false"),
             "VOICE_ENABLED",
+        ),
+        vision_enabled=_read_bool(
+            source.get("VISION_ENABLED", "false"),
+            "VISION_ENABLED",
+        ),
+        voice_max_bytes=_read_positive_int(
+            source.get("VOICE_MAX_BYTES", str(DEFAULT_VOICE_MAX_BYTES)),
+            "VOICE_MAX_BYTES",
+        ),
+        voice_max_seconds=_read_positive_int(
+            source.get("VOICE_MAX_SECONDS", str(DEFAULT_VOICE_MAX_SECONDS)),
+            "VOICE_MAX_SECONDS",
+        ),
+        vision_max_bytes=_read_positive_int(
+            source.get("VISION_MAX_BYTES", str(DEFAULT_VISION_MAX_BYTES)),
+            "VISION_MAX_BYTES",
         ),
         rate_limit_requests=_read_positive_int(
             source.get("RATE_LIMIT_REQUESTS", str(DEFAULT_RATE_LIMIT_REQUESTS)),
