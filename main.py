@@ -5,14 +5,28 @@ returns a fixed placeholder reply and reports ``status="brain_not_connected"``.
 No memory, no voice and no task execution is implemented.
 """
 
-from typing import Literal
+import secrets
+from typing import Any, Literal
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from brain import BrainError, BrainProvider, build_provider
 from config import Settings, load_settings
+from memory import (
+    DEFAULT_CATEGORY,
+    EncryptedMemoryStore,
+    MemoryEntry,
+    MemoryKeyError,
+    PrivacyConsentError,
+)
+from permissions import (
+    ActionRequest,
+    PermissionDeniedError,
+    PermissionGate,
+    UnknownActionError,
+)
 from ratelimit import FixedWindowRateLimiter
 
 APP_NAME = "Tazvera AI Companion"
@@ -28,6 +42,18 @@ RATE_LIMITED_PATH = "/chat"
 
 Language = Literal["auto", "hi", "mr", "en"]
 DEFAULT_LANGUAGE = "mr"
+
+# Devanagari is shared by Marathi and Hindi, so script alone cannot tell them
+# apart. These markers come from the v0.2.0 archive; "ळ" exists only in
+# Marathi, and the rest are common function words of each language.
+MARATHI_MARKERS = (
+    "ळ", "आहे", "नाही", "काय", "मला", "तुम्ह", "मराठी", "आणि",
+    "होय", "कसे", "माझ", "तुझ", "आम्ह", "करतो", "हवी", "हवे",
+)
+HINDI_MARKERS = (
+    "है", "हैं", "नहीं", "क्या", "मुझ", "आपक", "और", "हाँ",
+    "करना", "था", "थी", "बहुत", "अच्छ", "चाहिए", "करो", "मेरा",
+)
 
 # Placeholder text only: the AI Brain is not connected yet.
 PLACEHOLDER_REPLIES: dict[str, str] = {
@@ -61,6 +87,19 @@ class ChatResponse(BaseModel):
     status: str
 
 
+class MemoryCreateRequest(BaseModel):
+    content: str = Field(..., max_length=2000)
+    category: str = Field(default=DEFAULT_CATEGORY, max_length=50)
+    language: Language = DEFAULT_LANGUAGE
+    user_consent: bool = False
+
+
+class ActionCreateRequest(BaseModel):
+    action_type: str = Field(..., max_length=100)
+    description: str = Field(..., max_length=500)
+    payload: dict[str, Any] = Field(default_factory=dict)
+
+
 def _has_devanagari(text: str) -> bool:
     return any("\u0900" <= character <= "\u097f" for character in text)
 
@@ -68,24 +107,28 @@ def _has_devanagari(text: str) -> bool:
 def resolve_language(requested: Language, message: str) -> str:
     """Resolve ``language="auto"`` into the language used for the reply.
 
-    This is a placeholder heuristic, not real language detection:
-    Devanagari input maps to the project's primary language (Marathi),
-    anything else to English. Hindi and Marathi share the script, so Hindi
-    input currently receives the Marathi placeholder reply. Real detection
-    is a future feature and is not implemented yet.
+    Marathi and Hindi share Devanagari, so the decision uses common
+    function words of each language, with Marathi as the tie-break. It is a
+    heuristic, not a language model: unusual phrasing can be classified
+    wrongly, and a caller who knows the language should pass it explicitly.
     """
     if requested != "auto":
         return requested
 
-    if _has_devanagari(message):
-        return DEFAULT_LANGUAGE
+    if not _has_devanagari(message):
+        return "en"
 
-    return "en"
+    marathi_score = sum(marker in message for marker in MARATHI_MARKERS)
+    hindi_score = sum(marker in message for marker in HINDI_MARKERS)
+
+    return "hi" if hindi_score > marathi_score else DEFAULT_LANGUAGE
 
 
 def create_app(
     settings: Settings | None = None,
     provider: BrainProvider | None = None,
+    memory: EncryptedMemoryStore | None = None,
+    permissions: PermissionGate | None = None,
 ) -> FastAPI:
     """Build the FastAPI application.
 
@@ -105,6 +148,49 @@ def create_app(
 
     brain = provider if provider is not None else build_provider(config)
     application.state.brain = brain
+
+    memory_store = memory
+    if memory_store is None and config.memory_enabled:
+        memory_store = EncryptedMemoryStore(
+            db_path=config.memory_db_path,
+            encryption_key=config.memory_encryption_key,
+        )
+    application.state.memory = memory_store
+
+    permission_gate = permissions if permissions is not None else PermissionGate()
+    application.state.permissions = permission_gate
+
+    client_api_key = config.client_api_key
+
+    def require_client_key(
+        x_tazvera_key: str | None = Header(default=None),
+    ) -> None:
+        """Enforce the shared client key, but only when one is configured.
+
+        An empty CLIENT_API_KEY means the check is off, which is right for a
+        local development run and wrong for a public deployment.
+        """
+        if not client_api_key:
+            return
+
+        if x_tazvera_key is None or not secrets.compare_digest(
+            x_tazvera_key, client_api_key
+        ):
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid or missing X-Tazvera-Key header.",
+            )
+
+    def require_memory() -> EncryptedMemoryStore:
+        if memory_store is None:
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "Memory is disabled. Set MEMORY_ENABLED=true and "
+                    "MEMORY_ENCRYPTION_KEY to enable it."
+                ),
+            )
+        return memory_store
 
     limiter = FixedWindowRateLimiter(
         limit=config.rate_limit_requests,
@@ -174,7 +260,11 @@ def create_app(
             "voice_enabled": config.voice_enabled,
         }
 
-    @application.post("/chat", response_model=ChatResponse)
+    @application.post(
+        "/chat",
+        response_model=ChatResponse,
+        dependencies=[Depends(require_client_key)],
+    )
     def chat(request: ChatRequest) -> ChatResponse:
         message = request.message.strip()
 
@@ -213,6 +303,111 @@ def create_app(
             language=language,
             status="ok",
         )
+
+    @application.post(
+        "/memory",
+        response_model=MemoryEntry,
+        status_code=201,
+        dependencies=[Depends(require_client_key)],
+    )
+    def create_memory(request: MemoryCreateRequest) -> MemoryEntry:
+        store = require_memory()
+        try:
+            return store.save_memory(
+                content=request.content,
+                category=request.category,
+                language=request.language,
+                user_consent=request.user_consent,
+            )
+        except PrivacyConsentError:
+            raise HTTPException(
+                status_code=403,
+                detail="User consent is required before storing a memory.",
+            ) from None
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+
+    @application.get(
+        "/memory",
+        response_model=list[MemoryEntry],
+        dependencies=[Depends(require_client_key)],
+    )
+    def list_memory(category: str | None = None) -> list[MemoryEntry]:
+        store = require_memory()
+        try:
+            return store.list_memories(category=category)
+        except MemoryKeyError:
+            # The key does not match the stored rows; say so without dumping
+            # anything about the data or the key.
+            raise HTTPException(
+                status_code=500,
+                detail="Stored memories cannot be decrypted with the configured key.",
+            ) from None
+
+    @application.delete(
+        "/memory/{memory_id}",
+        dependencies=[Depends(require_client_key)],
+    )
+    def delete_memory(memory_id: str) -> dict[str, bool]:
+        store = require_memory()
+        if not store.delete_memory(memory_id):
+            raise HTTPException(status_code=404, detail="Memory not found.")
+        return {"deleted": True}
+
+    @application.delete(
+        "/memory",
+        dependencies=[Depends(require_client_key)],
+    )
+    def wipe_memory() -> dict[str, int]:
+        store = require_memory()
+        return {"wiped_count": store.wipe_all_memories()}
+
+    @application.post(
+        "/actions",
+        response_model=ActionRequest,
+        status_code=201,
+        dependencies=[Depends(require_client_key)],
+    )
+    def request_action(request: ActionCreateRequest) -> ActionRequest:
+        return permission_gate.request_action(
+            action_type=request.action_type,
+            description=request.description,
+            payload=request.payload,
+        )
+
+    @application.get(
+        "/actions/pending",
+        response_model=list[ActionRequest],
+        dependencies=[Depends(require_client_key)],
+    )
+    def list_pending_actions() -> list[ActionRequest]:
+        return permission_gate.list_pending()
+
+    @application.post(
+        "/actions/{action_id}/approve",
+        response_model=ActionRequest,
+        dependencies=[Depends(require_client_key)],
+    )
+    def approve_action(action_id: str) -> ActionRequest:
+        try:
+            return permission_gate.approve_and_execute(action_id)
+        except UnknownActionError:
+            raise HTTPException(status_code=404, detail="Action not found.") from None
+        except PermissionDeniedError as error:
+            raise HTTPException(status_code=403, detail=str(error)) from None
+
+    @application.post(
+        "/actions/{action_id}/reject",
+        response_model=ActionRequest,
+        dependencies=[Depends(require_client_key)],
+    )
+    def reject_action(action_id: str) -> ActionRequest:
+        try:
+            return permission_gate.reject_action(action_id)
+        except UnknownActionError:
+            raise HTTPException(status_code=404, detail="Action not found.") from None
+        except PermissionDeniedError as error:
+            raise HTTPException(status_code=403, detail=str(error)) from None
 
     return application
 
