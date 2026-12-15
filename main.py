@@ -12,6 +12,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from chain_intelligence import ChainNodeUnavailableError, TazveraChainMonitor
 from brain import (
     APPROVAL_NOTICES,
     MEMORY_CONTEXT_LIMIT,
@@ -171,6 +172,9 @@ def create_app(
             encryption_key=config.memory_encryption_key,
         )
     application.state.memory = memory_store
+
+    chain_monitor = TazveraChainMonitor(rpc_url=config.chain_rpc_url)
+    application.state.chain_monitor = chain_monitor
 
     permission_gate = permissions if permissions is not None else PermissionGate()
     application.state.permissions = permission_gate
@@ -458,6 +462,24 @@ def create_app(
             raise HTTPException(status_code=404, detail="Action not found.") from None
         except PermissionDeniedError as error:
             raise HTTPException(status_code=403, detail=str(error)) from None
+
+    @application.get(
+        "/chain/status",
+        dependencies=[Depends(require_client_key)],
+    )
+    def chain_status() -> dict[str, Any]:
+        """Read-only node status.
+
+        The payload is returned as the node sends it: this endpoint has no
+        opinion about chain state, and it can never write to the chain.
+        """
+        try:
+            return chain_monitor.query_read_only("status")
+        except ChainNodeUnavailableError:
+            raise HTTPException(
+                status_code=503,
+                detail="Local chain node is unreachable.",
+            ) from None
 
     return application
 
