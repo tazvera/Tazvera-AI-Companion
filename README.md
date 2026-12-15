@@ -25,6 +25,8 @@ Version: 0.1.0
 - Settings loader (`config.load_settings`) with safe defaults, strict boolean parsing and `.env` support
 - Secret protection: API key read from the environment only, hidden from `repr()`, never returned by any endpoint
 - Request validation: message length cap (2000 characters), language allow-list, 422 on invalid input
+- Language detection now uses the universal engine: Unicode script segmentation,
+  lexicons, a confidence score, and a confirmation flag when it is unsure
 - Sensitive requests (money, wallets, transfers) create a pending action instead of
   a plain reply: `requires_approval: true` plus the action in `/actions/pending`
 - Provider errors are scrubbed of API keys and tokens (`***REDACTED***`) and retried
@@ -34,7 +36,7 @@ Version: 0.1.0
 - Request body cap (64 KB by default, 413 when exceeded) and a per-client rate limit on `/chat` (100 requests per 60 s, 429 with `Retry-After`)
 - Roadmap for a fully local, self-hosted brain in `docs/SOVEREIGN_AI_ROADMAP.md`,
   and as a page with an English / Hindi / Marathi switch in `docs/roadmap.html`
-- 366 automated tests and a GitHub Actions workflow that runs them on every push and pull request
+- 375 automated tests and a GitHub Actions workflow that runs them on every push and pull request
 
 ### NOT implemented yet — do not assume these work
 
@@ -157,6 +159,11 @@ Tazvera-AI-Companion/
 ├── requirements.txt                 # Runtime dependencies
 ├── brain.py                         # AI Brain interface + provider selection
 ├── chain_intelligence.py            # Read-only, loopback-only chain monitor
+├── language_engine/                 # Script segmentation, lexicons, confidence
+    ├── detector.py                  # detect_universal_language()
+    ├── models.py                    # Detection result contracts
+    ├── profiles.py                  # Unicode ranges and lexicons
+    └── brain_bridge.py              # Detection result to prompt directive
 ├── dataset.py                       # Training-sample validation and JSONL export
 ├── errors.py                        # BrainError shared by providers
 ├── local_provider.py                # Ollama on loopback; no cloud, no auto-download
@@ -178,6 +185,7 @@ Tazvera-AI-Companion/
 ├── test_chain.py                    # Loopback rules, method allow-list, 503
 ├── test_dataset.py                  # Language, secret and dedup rules
 ├── test_intent.py                   # Sensitive-intent gate, memory context, prompts
+├── test_language_engine.py          # Script spans, confidence, code-mixing, offline imports
 ├── test_local_provider.py           # Loopback rules, outages, local model over HTTP
 ├── test_memory.py                   # Consent, encryption at rest, delete/wipe
 ├── test_permissions.py              # Gate lifecycle, client key enforcement

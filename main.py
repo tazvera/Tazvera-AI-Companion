@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from chain_intelligence import ChainNodeUnavailableError, TazveraChainMonitor
+from language_engine.detector import detect_universal_language
 from brain import (
     APPROVAL_NOTICES,
     MEMORY_CONTEXT_LIMIT,
@@ -132,6 +133,13 @@ def resolve_language(requested: Language, message: str) -> str:
     """
     if requested != "auto":
         return requested
+
+    # The engine scores scripts and lexicons across many languages and reports a
+    # confidence. Only the three languages this API can answer in are accepted
+    # here; anything else falls through to the marker heuristic below.
+    detected = detect_universal_language(message).primary_language
+    if detected in {"en", "hi", "mr"}:
+        return detected
 
     if not _has_devanagari(message):
         return "en"
