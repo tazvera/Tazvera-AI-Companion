@@ -1,4 +1,4 @@
-"""Data contracts for Tazvera Universal Language Engine (Text + Future Voice STT Hook)."""
+"""Data contracts for Tazvera Universal Language Engine — Phase 2."""
 
 from __future__ import annotations
 
@@ -34,6 +34,7 @@ class LanguageCandidate:
 class LanguageDetectionResult:
     primary_language: str
     confidence: float
+    raw_score: float
     mode: DetectionMode
     requires_user_confirmation: bool
     confirmation_prompt: Optional[str]
@@ -41,11 +42,14 @@ class LanguageDetectionResult:
     candidates: List[LanguageCandidate] = field(default_factory=list)
     script_spans: List[ScriptSpan] = field(default_factory=list)
     is_code_mixed: bool = False
+    is_calibrated: bool = False
 
     def to_dict(self) -> Dict[str, Any]:
         return {
             "primary_language": self.primary_language,
             "confidence": round(self.confidence, 4),
+            "raw_score": round(self.raw_score, 4),
+            "is_calibrated": self.is_calibrated,
             "mode": self.mode.value,
             "requires_user_confirmation": self.requires_user_confirmation,
             "confirmation_prompt": self.confirmation_prompt,

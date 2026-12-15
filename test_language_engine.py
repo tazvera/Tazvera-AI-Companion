@@ -106,7 +106,10 @@ class TestUniversalLanguageEnginePhase1(unittest.TestCase):
     def test_06_explicit_user_preference_respected(self):
         res = self.engine.detect("Hello friend", preferred_language="mr")
         self.assertEqual(res.primary_language, "mr")
-        self.assertEqual(res.confidence, 1.0)
+        # Phase 2 calibrates an explicit choice at 0.99 rather than a literal
+        # 1.0, so assert what matters: high confidence and no confirmation.
+        self.assertGreaterEqual(res.confidence, 0.95)
+        self.assertFalse(res.requires_user_confirmation)
         self.assertEqual(res.mode, DetectionMode.EXPLICIT_USER)
         self.assertFalse(res.requires_user_confirmation)
 
