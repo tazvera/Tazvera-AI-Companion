@@ -34,10 +34,10 @@ Version: 0.1.0
   up to `AI_MAX_ATTEMPTS` times before a 503
 - `scripts/verify_local_runtime.py` checks a local Ollama runtime and whether the
   model is installed, without downloading anything
-- Request body cap (64 KB by default, 413 when exceeded) and a per-client rate limit on `/chat` (100 requests per 60 s, 429 with `Retry-After`)
+- Path-aware request body caps (64 KB default; Voice/Vision routes use their configured higher limits) and a per-client rate limit on `/chat` (100 requests per 60 s, 429 with `Retry-After`)
 - Roadmap for a fully local, self-hosted brain in `docs/SOVEREIGN_AI_ROADMAP.md`,
   and as a page with an English / Hindi / Marathi switch in `docs/roadmap.html`
-- 447 automated tests and a GitHub Actions workflow that runs them on every push and pull request
+- 461 automated tests and a GitHub Actions workflow that runs them on every push and pull request
 
 ### NOT implemented yet — do not assume these work
 
@@ -55,9 +55,11 @@ Version: 0.1.0
 - **Permission system for actions.** The gate works (request → approve/reject,
   handler runs once), but no real action handlers exist yet, so an unregistered
   action type is refused instead of pretending to run.
-- **Vision.** Non-identifying presence, attention and posture cues, plus a burst
-  summary. No face recognition, no embeddings, nothing stored. Needs local OpenCV
-  or an injected detector; untested against a real camera here.
+- **Vision.** Non-identifying face *presence* only (OpenCV Haar or injected
+  detector). Attention score and posture are reported as unknown unless a
+  detector explicitly supplies them — presence alone never implies attention.
+  No face recognition, no embeddings, nothing stored. Untested against a real
+  camera here.
 - **Chain intelligence.** `GET /chain/status` returns read-only node data from a
   loopback node; no node runs here, so only the mocked path is tested. Nothing can
   write to the chain: the method allow-list refuses signing and broadcasting.
@@ -147,6 +149,7 @@ All configuration comes from environment variables (or a local `.env`).
 | `VOICE_MAX_BYTES` | `5242880` | Largest accepted audio payload |
 | `VOICE_MAX_SECONDS` | `60` | Longest accepted recording |
 | `VISION_MAX_BYTES` | `4194304` | Largest accepted frame |
+| `VISION_MAX_SEQUENCE_FRAMES` | `8` | Most frames in one burst request |
 | `MEMORY_ENABLED` | `false` | Must be enabled explicitly by the user         |
 | `VOICE_ENABLED`  | `false` | Must be enabled explicitly by the user         |
 | `RATE_LIMIT_REQUESTS` | `100` | `/chat` requests allowed per client per window |
@@ -205,6 +208,7 @@ Tazvera-AI-Companion/
 ├── test_intent.py                   # Sensitive-intent gate, memory context, prompts
 ├── test_language_engine.py          # Script spans, confidence, code-mixing, offline imports
 ├── test_language_engine_phase2.py   # Calibration, 20-language eval, code-mixed scoring
+├── test_request_limits.py           # Per-route body caps, rate limits, frame cap
 ├── test_vision.py                   # Consent, frame limits, burst summary
 ├── test_voice.py                    # Consent, WAV limits, transcript language
 ├── test_local_provider.py           # Loopback rules, outages, local model over HTTP

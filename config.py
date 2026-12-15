@@ -27,6 +27,7 @@ DEFAULT_CHAIN_RPC_URL = "http://127.0.0.1:26657"
 DEFAULT_VOICE_MAX_BYTES = 5 * 1024 * 1024
 DEFAULT_VOICE_MAX_SECONDS = 60
 DEFAULT_VISION_MAX_BYTES = 4 * 1024 * 1024
+DEFAULT_VISION_MAX_SEQUENCE_FRAMES = 8
 DEFAULT_MEMORY_DB_PATH = "tazvera_memory.db"
 
 
@@ -43,6 +44,7 @@ class Settings:
     voice_max_bytes: int = DEFAULT_VOICE_MAX_BYTES
     voice_max_seconds: int = DEFAULT_VOICE_MAX_SECONDS
     vision_max_bytes: int = DEFAULT_VISION_MAX_BYTES
+    vision_max_sequence_frames: int = DEFAULT_VISION_MAX_SEQUENCE_FRAMES
     rate_limit_requests: int = DEFAULT_RATE_LIMIT_REQUESTS
     rate_limit_window_seconds: int = DEFAULT_RATE_LIMIT_WINDOW_SECONDS
     max_request_bytes: int = DEFAULT_MAX_REQUEST_BYTES
@@ -142,6 +144,13 @@ def load_settings(
         vision_max_bytes=_read_positive_int(
             source.get("VISION_MAX_BYTES", str(DEFAULT_VISION_MAX_BYTES)),
             "VISION_MAX_BYTES",
+        ),
+        vision_max_sequence_frames=_read_positive_int(
+            source.get(
+                "VISION_MAX_SEQUENCE_FRAMES",
+                str(DEFAULT_VISION_MAX_SEQUENCE_FRAMES),
+            ),
+            "VISION_MAX_SEQUENCE_FRAMES",
         ),
         rate_limit_requests=_read_positive_int(
             source.get("RATE_LIMIT_REQUESTS", str(DEFAULT_RATE_LIMIT_REQUESTS)),
