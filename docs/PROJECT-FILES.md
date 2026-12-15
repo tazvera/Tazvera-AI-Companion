@@ -9,7 +9,7 @@ and no duplicate copies.
 | # | File | Lines | Status | Purpose |
 | --- | --- | --- | --- | --- |
 | 1 | `.env.example` | 16 | modified | Template for local environment variables. Contains no real secrets. |
-| 2 | `.github/workflows/tests.yml` | 32 | unchanged from main | CI: installs dev requirements and runs pytest on every push and PR to main. |
+| 2 | `.github/workflows/tests.yml` | 32 | modified | CI: installs dev requirements and runs pytest on every push and PR to main. |
 | 3 | `.gitignore` | 23 | unchanged from main | Keeps `.env`, caches, virtualenvs and OS files out of Git. |
 | 4 | `README.md` | 136 | modified | What the project is, what works, what does not, how to run and test it. |
 | 5 | `config.py` | 88 | modified | `Settings` dataclass and `load_settings()`: env + `.env` parsing, safe defaults, strict booleans, hidden secret. |
@@ -41,7 +41,8 @@ and no duplicate copies.
   version ranges so installs are reproducible.
 - `README.md`: rewritten to separate what works from what does not.
 - `docs/SECURITY-ARCHITECTURE.md`: implementation-status table added.
-- `.github/workflows/tests.yml` and `.gitignore`: unchanged.
+- `.github/workflows/tests.yml`: `actions/checkout` and `actions/setup-python`
+  moved to v7 (Node 20 is deprecated on GitHub runners). `.gitignore`: unchanged.
 
 ## Deliberately absent
 
