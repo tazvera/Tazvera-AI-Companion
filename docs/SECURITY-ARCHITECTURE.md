@@ -101,7 +101,7 @@ This table records what is actually enforced in code today. Anything marked
 | Errors do not leak internals | Implemented: no stack traces in responses; 422 bodies are FastAPI's standard validation detail | FastAPI defaults |
 | Rate limiting | Implemented for `/chat`: in-memory fixed window, 100 requests / 60 s per client, 429 with `Retry-After`. Per process only; a multi-worker deployment needs a shared store. | `ratelimit.py`, `Settings.rate_limit_requests` |
 | Authentication / user accounts | Optional shared client key (`X-Tazvera-Key`), enforced only when `CLIENT_API_KEY` is set. No per-user accounts. | `main.require_client_key` |
-| Permission system for actions | Implemented as a gate: request → approve/reject, handler runs once, unregistered types refused. No real handlers yet. | `permissions.py` |
+| Permission system for actions | Implemented as a gate: request → approve/reject, handler runs once, unregistered types refused. `/chat` routes money/wallet/transfer requests into it instead of answering them. No real handlers yet. | `permissions.py`, `brain.detect_sensitive_intent` |
 | Memory encryption, review and delete | Implemented: Fernet-encrypted SQLite, consent required, list/delete/wipe; startup fails without a valid key | `memory.py` |
 | Provider timeouts and response validation | Timeout is configured (`AI_TIMEOUT_SECONDS`, default 30) and handed to every provider; safe error handling returns 503 without provider detail. No provider is connected yet, so nothing is actually timed out or validated. | `brain.py`, `Settings.ai_timeout_seconds` |
 | HTTPS in production | Deployment concern, not in code | — |

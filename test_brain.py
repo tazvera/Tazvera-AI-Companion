@@ -14,9 +14,13 @@ class FakeProvider:
     def __init__(self, reply: str = "fake reply") -> None:
         self.reply = reply
         self.calls: list[tuple[str, str]] = []
+        self.contexts: list[str] = []
 
-    def generate(self, message: str, language: str) -> str | None:
+    def generate(
+        self, message: str, language: str, context: str = ""
+    ) -> str | None:
         self.calls.append((message, language))
+        self.contexts.append(context)
         return self.reply
 
 
@@ -26,7 +30,9 @@ class FailingProvider:
     def __init__(self, secret: str = "sk-do-not-leak") -> None:
         self.secret = secret
 
-    def generate(self, message: str, language: str) -> str | None:
+    def generate(
+        self, message: str, language: str, context: str = ""
+    ) -> str | None:
         raise BrainError(f"upstream said: {self.secret}")
 
 

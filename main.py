@@ -12,7 +12,17 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from brain import BrainError, BrainProvider, build_provider
+from brain import (
+    APPROVAL_NOTICES,
+    MEMORY_CONTEXT_LIMIT,
+    SENSITIVE_ACTION_DESCRIPTIONS,
+    SENSITIVE_ACTION_TYPE,
+    BrainError,
+    BrainProvider,
+    build_memory_context,
+    build_provider,
+    detect_sensitive_intent,
+)
 from config import Settings, load_settings
 from memory import (
     DEFAULT_CATEGORY,
@@ -85,6 +95,9 @@ class ChatResponse(BaseModel):
     reply: str
     language: str
     status: str
+    requires_approval: bool = False
+    pending_action: ActionRequest | None = None
+    memory_used_count: int = 0
 
 
 class MemoryCreateRequest(BaseModel):
@@ -282,8 +295,30 @@ def create_app(
 
         language = resolve_language(request.language, message)
 
+        pending_action = None
+        if detect_sensitive_intent(message):
+            pending_action = permission_gate.request_action(
+                action_type=SENSITIVE_ACTION_TYPE,
+                description=SENSITIVE_ACTION_DESCRIPTIONS.get(
+                    language, SENSITIVE_ACTION_DESCRIPTIONS["en"]
+                ),
+                payload={"original_request": message},
+            )
+
+        memory_used_count = 0
+        memory_context = ""
+        if memory_store is not None and brain.name != "none":
+            try:
+                entries = memory_store.list_memories()
+            except MemoryKeyError:
+                # A wrong key must not take the whole endpoint down; the chat
+                # answer simply goes out without memory context.
+                entries = []
+            memory_context = build_memory_context(entries)
+            memory_used_count = min(len(entries), MEMORY_CONTEXT_LIMIT)
+
         try:
-            brain_reply = brain.generate(message, language)
+            brain_reply = brain.generate(message, language, memory_context)
         except BrainError:
             # Provider details stay in logs, never in the response.
             raise HTTPException(
@@ -292,16 +327,23 @@ def create_app(
             ) from None
 
         if brain_reply is None:
-            return ChatResponse(
-                reply=PLACEHOLDER_REPLIES[language],
-                language=language,
-                status="brain_not_connected",
-            )
+            reply = PLACEHOLDER_REPLIES[language]
+            status = "brain_not_connected"
+        else:
+            reply = brain_reply
+            status = "ok"
+
+        if pending_action is not None:
+            reply += APPROVAL_NOTICES[language]
+            status = "approval_required"
 
         return ChatResponse(
-            reply=brain_reply,
+            reply=reply,
             language=language,
-            status="ok",
+            status=status,
+            requires_approval=pending_action is not None,
+            pending_action=pending_action,
+            memory_used_count=memory_used_count,
         )
 
     @application.post(
