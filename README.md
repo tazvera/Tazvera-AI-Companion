@@ -27,12 +27,14 @@ Version: 0.1.0
 - Request validation: message length cap (2000 characters), language allow-list, 422 on invalid input
 - Sensitive requests (money, wallets, transfers) create a pending action instead of
   a plain reply: `requires_approval: true` plus the action in `/actions/pending`
-- Provider errors are scrubbed of API keys (`***REDACTED***`) and retried up to
-  `AI_MAX_ATTEMPTS` times before a 503
+- Provider errors are scrubbed of API keys and tokens (`***REDACTED***`) and retried
+  up to `AI_MAX_ATTEMPTS` times before a 503
+- `scripts/verify_local_runtime.py` checks a local Ollama runtime and whether the
+  model is installed, without downloading anything
 - Request body cap (64 KB by default, 413 when exceeded) and a per-client rate limit on `/chat` (100 requests per 60 s, 429 with `Retry-After`)
 - Roadmap for a fully local, self-hosted brain in `docs/SOVEREIGN_AI_ROADMAP.md`,
   and as a page with an English / Hindi / Marathi switch in `docs/roadmap.html`
-- 273 automated tests and a GitHub Actions workflow that runs them on every push and pull request
+- 290 automated tests and a GitHub Actions workflow that runs them on every push and pull request
 
 ### NOT implemented yet — do not assume these work
 
@@ -155,10 +157,13 @@ Tazvera-AI-Companion/
 ├── dataset.py                       # Training-sample validation and JSONL export
 ├── errors.py                        # BrainError shared by providers
 ├── local_provider.py                # Ollama on loopback; no cloud, no auto-download
+├── redact.py                        # Secret and token scrubbing for logs
 ├── memory.py                        # Encrypted, consent-gated memory store
 ├── permissions.py                   # Request → approve/reject action gate
 ├── ratelimit.py                     # In-memory fixed-window rate limiter
 ├── requirements-dev.txt             # Runtime + test dependencies
+├── scripts/
+    └── verify_local_runtime.py      # Safe local runtime check (no downloads)
 ├── test_app_config.py               # App/settings integration and secret-leak tests
 ├── test_config.py                   # Settings parsing and precedence tests
 ├── test_main.py                     # Route, validation and language tests
@@ -170,6 +175,7 @@ Tazvera-AI-Companion/
 ├── test_memory.py                   # Consent, encryption at rest, delete/wipe
 ├── test_permissions.py              # Gate lifecycle, client key enforcement
 ├── test_ratelimit.py                # Limiter, 429 and body-cap tests
+├── test_runtime_health.py           # Runtime probe, redaction, verify script
 ├── test_resilience.py               # Redaction, retries, language regression
 └── docs/
     ├── SECURITY-ARCHITECTURE.md     # Security and privacy requirements

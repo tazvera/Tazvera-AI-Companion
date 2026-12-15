@@ -19,6 +19,7 @@ import urllib.request
 from dataclasses import dataclass
 
 from errors import BrainError
+from redact import redact_secrets
 
 DEFAULT_BASE_URL = "http://127.0.0.1:11434"
 ALLOWED_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
@@ -107,6 +108,55 @@ class LocalModelProvider:
         if self.timeout_seconds <= 0:
             raise ValueError("AI_TIMEOUT_SECONDS must be greater than zero.")
 
+    def check_runtime_health(self) -> dict:
+        """Ask the local runtime what it has installed. Never pulls a model.
+
+        Returns the installed model names so a caller can tell the user which
+        one to pull themselves.
+        """
+        request = urllib.request.Request(f"{self.base_url}/api/tags", method="GET")
+
+        try:
+            with urllib.request.urlopen(
+                request, timeout=min(self.timeout_seconds, 5.0)
+            ) as response:
+                raw = response.read().decode("utf-8", errors="replace")
+        except (urllib.error.URLError, TimeoutError, OSError):
+            raise LocalProviderUnavailableError(
+                redact_secrets(
+                    f"Local Ollama runtime is unreachable at {self.base_url}."
+                )
+            ) from None
+
+        try:
+            payload = json.loads(raw)
+        except json.JSONDecodeError:
+            raise LocalProviderUnavailableError(
+                "Local Ollama runtime returned invalid JSON on /api/tags."
+            ) from None
+
+        models = payload.get("models")
+        if not isinstance(models, list):
+            raise LocalProviderUnavailableError(
+                "Unexpected /api/tags response from the local Ollama runtime."
+            )
+
+        installed = [
+            str(item.get("name", "")).strip()
+            for item in models
+            if isinstance(item, dict) and item.get("name")
+        ]
+        wanted = self.model.split(":")[0]
+        installed_names = {name.split(":")[0] for name in installed}
+
+        return {
+            "reachable": True,
+            "base_url": self.base_url,
+            "configured_model": self.model,
+            "model_installed": wanted in installed_names,
+            "installed_models": installed,
+        }
+
     def generate(self, message: str, language: str, context: str = "") -> str:
         """Ask the local model for a reply.
 
@@ -164,7 +214,7 @@ class LocalModelProvider:
 
         if data.get("error"):
             raise LocalProviderUnavailableError(
-                f"Local model error: {str(data['error'])[:120]}"
+                redact_secrets(f"Local model error: {str(data['error'])[:120]}")
             )
 
         reply = str(data.get("response", "")).strip()

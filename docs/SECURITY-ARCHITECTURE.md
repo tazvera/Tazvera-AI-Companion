@@ -92,6 +92,7 @@ This table records what is actually enforced in code today. Anything marked
 | --- | --- | --- |
 | Secrets only from the environment | Implemented | `config.load_settings` |
 | Secret hidden from logs / `repr()` | Implemented | `Settings.ai_api_key` (`repr=False`) |
+| Secret scrubbing in error text | Implemented: literal secrets plus Google, OpenAI, GitHub and Bearer token shapes are replaced with `***REDACTED***` | `redact.py` |
 | Secret never returned by an endpoint | Implemented and tested | `test_health_does_not_expose_api_key` |
 | `.env` kept out of Git | Implemented | `.gitignore`, `.env.example` only |
 | Memory disabled by default | Implemented (flag only, no memory exists) | `Settings.memory_enabled` |
