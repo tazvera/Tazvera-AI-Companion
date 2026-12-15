@@ -34,7 +34,7 @@ Version: 0.1.0
 - Request body cap (64 KB by default, 413 when exceeded) and a per-client rate limit on `/chat` (100 requests per 60 s, 429 with `Retry-After`)
 - Roadmap for a fully local, self-hosted brain in `docs/SOVEREIGN_AI_ROADMAP.md`,
   and as a page with an English / Hindi / Marathi switch in `docs/roadmap.html`
-- 290 automated tests and a GitHub Actions workflow that runs them on every push and pull request
+- 366 automated tests and a GitHub Actions workflow that runs them on every push and pull request
 
 ### NOT implemented yet — do not assume these work
 
@@ -53,8 +53,11 @@ Version: 0.1.0
 - **Chain intelligence.** `GET /chain/status` returns read-only node data from a
   loopback node; no node runs here, so only the mocked path is tested. Nothing can
   write to the chain: the method allow-list refuses signing and broadcasting.
-- **Training dataset.** `dataset.py` validates, scrubs and deduplicates JSONL, and
-  ships six seed samples. That is a pipeline, not a trained model.
+- **Training dataset.** `dataset.py` builds quick seed files; `training/` is the
+  real layer: curated records with category, quality, script and privacy rules,
+  duplicate fingerprints, a stratified split, an evaluation gate (language,
+  accuracy, refusal, leak-free) and a hashed training manifest. No model is
+  trained by any of it.
 - **Authentication.** Required before any public deployment. Rate limiting exists
   but is per process and in memory: a multi-worker deployment needs a shared store.
 - **Database / persistence.** None.
@@ -164,6 +167,10 @@ Tazvera-AI-Companion/
 ├── requirements-dev.txt             # Runtime + test dependencies
 ├── scripts/
     └── verify_local_runtime.py      # Safe local runtime check (no downloads)
+├── training/
+    ├── records.py                   # Curated records, privacy rules, dedup, split
+    ├── evaluator.py                 # Language, accuracy, refusal and leak gates
+    └── pipeline.py                  # Config validation, workspace and manifest
 ├── test_app_config.py               # App/settings integration and secret-leak tests
 ├── test_config.py                   # Settings parsing and precedence tests
 ├── test_main.py                     # Route, validation and language tests
@@ -176,6 +183,9 @@ Tazvera-AI-Companion/
 ├── test_permissions.py              # Gate lifecycle, client key enforcement
 ├── test_ratelimit.py                # Limiter, 429 and body-cap tests
 ├── test_runtime_health.py           # Runtime probe, redaction, verify script
+├── test_training_evaluator.py       # Language, refusal and leak gates
+├── test_training_pipeline.py        # Config rules, manifest, reproducible split
+├── test_training_records.py         # Record quality, privacy patterns, dedup
 ├── test_resilience.py               # Redaction, retries, language regression
 └── docs/
     ├── SECURITY-ARCHITECTURE.md     # Security and privacy requirements
