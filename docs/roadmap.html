@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tazvera AI — Roadmap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Fira+Code:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b1a2a;
+    --bg-2: #0e2233;
+    --surface: #102a3f;
+    --surface-2: #14344d;
+    --line: rgba(126, 178, 214, 0.16);
+    --line-strong: rgba(126, 178, 214, 0.34);
+    --text: #e8f1f8;
+    --text-dim: #93aec5;
+    --accent: #2bb3a3;
+    --accent-dim: rgba(43, 179, 163, 0.14);
+    --warn: #d99b3f;
+    --font-body: "DM Sans", "Noto Sans Devanagari", system-ui, sans-serif;
+    --font-mono: "Fira Code", ui-monospace, monospace;
+    --max: 1040px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background:
+      linear-gradient(rgba(126,178,214,0.045) 1px, transparent 1px) 0 0 / 100% 32px,
+      linear-gradient(90deg, rgba(126,178,214,0.045) 1px, transparent 1px) 0 0 / 32px 100%,
+      radial-gradient(1100px 520px at 78% -8%, rgba(43,179,163,0.14), transparent 62%),
+      linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 16.5px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 22px 72px; }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    backdrop-filter: blur(10px);
+    background: linear-gradient(180deg, rgba(11,26,42,0.94), rgba(11,26,42,0.78));
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar__inner {
+    max-width: var(--max); margin: 0 auto; padding: 12px 22px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--text-dim);
+  }
+  .brand b { color: var(--text); font-weight: 500; }
+  .switch {
+    display: inline-flex; gap: 4px; padding: 4px;
+    border: 1px solid var(--line-strong); border-radius: 999px;
+    background: rgba(16,42,63,0.85);
+  }
+  .switch__btn {
+    appearance: none; border: 0; cursor: pointer;
+    font-family: var(--font-body); font-size: 14px; font-weight: 500;
+    color: var(--text-dim); background: transparent;
+    padding: 7px 16px; border-radius: 999px;
+    transition: color .18s ease, background .18s ease;
+  }
+  .switch__btn:hover { color: var(--text); }
+  .switch__btn[aria-pressed="true"] {
+    background: var(--accent); color: #05221f;
+  }
+  .switch__btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .lang { display: none; }
+  .lang.is-active { display: block; }
+
+  .hero { padding: 64px 0 26px; border-bottom: 1px solid var(--line); }
+  .eyebrow {
+    font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.18em;
+    text-transform: uppercase; color: var(--accent); margin-bottom: 18px;
+  }
+  .hero h1 {
+    font-size: clamp(32px, 5.2vw, 52px); line-height: 1.1;
+    margin: 0 0 18px; font-weight: 700; letter-spacing: -0.02em;
+  }
+  .hero__sub { font-size: 19px; color: #cfe1ef; max-width: 46ch; margin: 0 0 22px; }
+  .hero__lede { display: grid; gap: 10px; max-width: 62ch; }
+  .hero__lede p { margin: 0; color: var(--text-dim); }
+
+  .sec { padding: 42px 0 8px; border-bottom: 1px solid var(--line); }
+  .sec:last-of-type { border-bottom: 0; }
+  .sec__head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 18px; }
+  .sec__num {
+    font-family: var(--font-mono); font-size: 12px; color: var(--accent);
+    border: 1px solid var(--line-strong); border-radius: 4px;
+    padding: 3px 7px; letter-spacing: 0.08em;
+  }
+  .sec h2 { font-size: 23px; margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+
+  .stack { display: grid; gap: 14px; max-width: 68ch; }
+  .body { margin: 0; color: #d5e3ee; }
+  .callout {
+    margin-top: 6px; padding: 16px 18px; border-radius: 10px;
+    background: var(--accent-dim); border: 1px solid rgba(43,179,163,0.38);
+    border-left-width: 3px; color: #dff6f2; font-weight: 500;
+  }
+
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 520px; }
+  thead th {
+    position: sticky; top: 0; text-align: left; padding: 12px 16px;
+    background: var(--surface-2); color: var(--text-dim);
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em;
+    text-transform: uppercase; border-bottom: 1px solid var(--line-strong);
+  }
+  tbody td { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  tbody tr:nth-child(even) { background: rgba(126,178,214,0.035); }
+  tbody tr:hover { background: rgba(43,179,163,0.07); }
+  tbody tr:last-child td { border-bottom: 0; }
+  .ref { font-family: var(--font-mono); font-size: 12.5px; color: var(--text-dim); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-family: var(--font-mono); font-size: 11px;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 3px 9px; border-radius: 999px; border: 1px solid transparent;
+  }
+  .pill--built { background: rgba(43,179,163,0.16); color: #6fe3d3; border-color: rgba(43,179,163,0.4); }
+  .pill--next { background: rgba(217,155,63,0.16); color: #f0c07a; border-color: rgba(217,155,63,0.42); }
+  .pill--plan { background: rgba(147,174,197,0.10); color: var(--text-dim); border-color: rgba(147,174,197,0.28); }
+
+  .cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .card {
+    padding: 18px; border-radius: 12px; background: var(--surface);
+    border: 1px solid var(--line);
+  }
+  .card:first-child { grid-column: span 1; background: var(--surface-2); }
+  .card__label {
+    font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--accent); margin-bottom: 9px;
+  }
+  .card p { margin: 0; font-size: 15px; color: #d5e3ee; }
+
+  .timeline { list-style: none; margin: 0; padding: 0 0 0 26px; position: relative; }
+  .timeline::before {
+    content: ""; position: absolute; left: 6px; top: 6px; bottom: 6px;
+    width: 1px; background: var(--line-strong);
+  }
+  .phase { position: relative; padding: 0 0 26px 8px; }
+  .phase:last-child { padding-bottom: 4px; }
+  .phase__mark {
+    position: absolute; left: -25px; top: 7px; width: 11px; height: 11px;
+    border-radius: 50%; background: var(--bg); border: 2px solid var(--accent);
+  }
+  .phase h3 { margin: 0 0 6px; font-size: 17px; font-weight: 600; }
+  .phase p { margin: 0; color: #cfdeea; font-size: 15.5px; max-width: 66ch; }
+
+  .rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-width: 68ch; }
+  .rules li {
+    position: relative; padding: 13px 16px 13px 42px; border-radius: 10px;
+    background: var(--surface); border: 1px solid var(--line); font-size: 15.5px;
+  }
+  .rules li::before {
+    content: ""; position: absolute; left: 17px; top: 20px;
+    width: 7px; height: 7px; border-radius: 50%; background: var(--warn);
+  }
+
+  footer {
+    margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--line);
+    font-family: var(--font-mono); font-size: 12px; color: var(--text-dim);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hero, .sec { animation: rise .5s ease both; }
+    .sec:nth-of-type(1) { animation-delay: .05s; }
+    .sec:nth-of-type(2) { animation-delay: .1s; }
+    .sec:nth-of-type(3) { animation-delay: .15s; }
+    .sec:nth-of-type(4) { animation-delay: .2s; }
+    .sec:nth-of-type(5) { animation-delay: .25s; }
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+  @media (max-width: 560px) {
+    body { font-size: 16px; }
+    .hero { padding-top: 40px; }
+    .switch__btn { padding: 7px 12px; font-size: 13px; }
+    .topbar__inner { padding: 10px 16px; }
+  }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar__inner">
+      <div class="brand"><b>Tazvera AI</b> &nbsp;/&nbsp; roadmap</div>
+      <div class="switch" role="group" aria-label="Language">
+        <button type="button" class="switch__btn" data-set-lang="en">English</button><button type="button" class="switch__btn" data-set-lang="hi">हिंदी</button><button type="button" class="switch__btn" data-set-lang="mr">मराठी</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <div class="lang" data-lang="en" lang="en">
+    <header class="hero">
+      <div class="eyebrow">Sovereign AI · no external API</div>
+      <h1>Own model, own architecture</h1>
+      <p class="hero__sub">Tazvera AI runs on its own model and its own architecture. No external AI API key — Gemini, OpenAI or Sarvam — sits in the critical path.</p>
+      <div class="hero__lede">
+        <p>This page has three parts: where the repository stands today, the target architecture, and the phases that get us there. The decision is fixed: the brain will be local.</p><p>Everything below is written so that no external service is needed to answer a user.</p>
+      </div>
+    </header>
+      <section class="sec">
+        <div class="sec__head">
+          <span class="sec__num">01</span>
+          <h2>Where we stand</h2>
+        </div>
+        <div class="stack"><p class="body">FastAPI server, encrypted local memory (SQLite + Fernet), permission gate that blocks any action without explicit approval, rate limiting and request-size caps.</p><p class="body">Language detection for Marathi, Hindi and English. 184 automated tests, all passing.</p><p class="body">External AI dependency: zero. With AI_PROVIDER=none no outbound AI call is made; brain.py holds only the seam, the timeout, the retries and the error scrubbing.</p><div class="callout">Next step: put a local model into that seam. The architecture does not need to change.</div></div>
+      </section>
+      <section class="sec">
+        <div class="sec__head">
+          <span class="sec__num">02</span>
+          <h2>Today versus plan</h2>
+        </div>
+        
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Component</th><th>Status</th><th>ref</th></tr></thead>
+            <tbody><tr><td>FastAPI interface layer</td><td><span class="pill pill--built">built</span></td><td class="ref">main.py</td></tr><tr><td>Encrypted memory, consent required</td><td><span class="pill pill--built">built</span></td><td class="ref">memory.py</td></tr><tr><td>Permission gate for risky actions</td><td><span class="pill pill--built">built</span></td><td class="ref">permissions.py</td></tr><tr><td>Marathi / Hindi / English detection</td><td><span class="pill pill--built">built</span></td><td class="ref">brain.py</td></tr><tr><td>Local model via llama.cpp or Ollama</td><td><span class="pill pill--next">next</span></td><td class="ref">phase 1</td></tr><tr><td>Local voice: speech to text, text to speech</td><td><span class="pill pill--plan">plan</span></td><td class="ref">phase 5</td></tr><tr><td>Local vision: face and body language</td><td><span class="pill pill--plan">plan</span></td><td class="ref">phase 5</td></tr><tr><td>Tazvera dataset and fine-tuned model</td><td><span class="pill pill--plan">plan</span></td><td class="ref">phases 2–3</td></tr><tr><td>Read-only chain intelligence</td><td><span class="pill pill--plan">plan</span></td><td class="ref">phase 6</td></tr><tr><td>Local vector store for memory search</td><td><span class="pill pill--plan">plan</span></td><td class="ref">phase 3</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="sec">
+        <div class="sec__head">
+          <span class="sec__num">03</span>
+          <h2>Target architecture</h2>
+        </div>
+        <div class="cards"><article class="card"><div class="card__label">01 · Interface</div><p>Desktop, mobile and later a robot UI. Microphone and speaker stay local — no audio leaves the device.</p></article><article class="card"><div class="card__label">02 · Intelligence core</div><p>Language and intent classifier, context builder that reads encrypted memory, and the safety guardrail.</p></article><article class="card"><div class="card__label">03 · Model engine</div><p>Phase A runs an open-weight base locally. Phase B is our own fine-tuned Tazvera small model.</p></article><article class="card"><div class="card__label">04 · Chain intelligence</div><p>Read-only node view: logs, block rate, validator status, anomaly alerts. It observes and warns; it never acts.</p></article><article class="card"><div class="card__label">05 · Privacy vault</div><p>Encrypted storage, local vector search, and human approval before any action leaves the system.</p></article></div>
+      </section>
+      <section class="sec">
+        <div class="sec__head">
+          <span class="sec__num">04</span>
+          <h2>Phases</h2>
+        </div>
+        <ol class="timeline"><li class="phase"><div class="phase__mark"></div><div class="phase__body"><h3>Phase 1 · local base</h3><p>Run an open-weight model (Gemma, Qwen or Llama, 2B–4B, GGUF) fully offline through llama.cpp or Ollama, and add a LocalModelProvider to brain.py. Done means chat answers with the network disconnected.</p></div></li><li class="phase"><div class="phase__mark"></div><div class="phase__body"><h3>Phase 2 · our dataset</h3><p>Marathi, Hindi and English conversation data in JSONL, Tazvera chain and wallet question-answer pairs, and refusal examples that teach the model to decline key or signing requests. Consent and source licence recorded for every row.</p></div></li><li class="phase"><div class="phase__mark"></div><div class="phase__body"><h3>Phase 3 · fine-tune and evaluate</h3><p>QLoRA training with Unsloth or PEFT, then evaluation on Marathi and Hindi accuracy, chain knowledge and a hundred percent refusal test. If the numbers drop, the change is not merged.</p></div></li><li class="phase"><div class="phase__mark"></div><div class="phase__body"><h3>Phase 4 · hardware</h3><p>A 16 GB machine for daily inference, and a 24 GB GPU or a rented cloud GPU only for training runs.</p></div></li><li class="phase"><div class="phase__mark"></div><div class="phase__body"><h3>Phase 5 · fully sovereign</h3><p>Our own Devanagari tokenizer, and three specialist models: chat, vision and voice, and chain guard.</p></div></li></ol>
+      </section>
+      <section class="sec">
+        <div class="sec__head">
+          <span class="sec__num">05</span>
+          <h2>Non-negotiable rules</h2>
+        </div>
+        <ul class="rules"><li>The AI never gets independent control over private keys, wallet signing or blockchain consensus.</li><li>Chain intelligence stays read-only: it observes and warns, it never acts.</li><li>Camera and microphone start only with explicit user consent.</li><li>An open-weight model is never presented as ours; its licence is respected and recorded.</li></ul>
+      </section></div><div class="lang" data-lang="hi" lang="hi">
+    <header class="hero">
+      <div class="eyebrow">सॉवरेन AI · कोई बाहरी API नहीं</div>
+      <h1>अपना मॉडल, अपना आर्किटेक्चर</h1>
+      <p class="hero__sub">Tazvera AI अपने खुद के मॉडल और अपने खुद के आर्किटेक्चर पर चलता है। कोई बाहरी AI API key — Gemini, OpenAI या Sarvam — क्रिटिकल पाथ में नहीं है।</p>
+      <div class="hero__lede">
+        <p>इस पेज के तीन हिस्से हैं: रिपॉजिटरी आज कहाँ है, टारगेट आर्किटेक्चर, और वे चरण जो हमें वहाँ तक ले जाते हैं। फैसला तय है: दिमाग लोकल होगा।</p><p>नीचे दी गई हर चीज़ इस तरह लिखी गई है कि किसी यूज़र के सवाल का जवाब देने के लिए किसी बाहरी सर्विस की ज़रूरत न पड़े।</p>
+      </div>
+    </header>
+      <section class="sec">
+        <div class="sec__head">
+          <span class="sec__num">01</span>
+          <h2>आज हम कहाँ हैं</h2>
+        </div>
+        <div class="stack"><p class="body">FastAPI सर्वर, एन्क्रिप्टेड लोकल मेमोरी (SQLite + Fernet), परमिशन गेट जो बिना स्पष्ट मंज़ूरी के किसी भी एक्शन को ब्लॉक करता है, रेट लिमिटिंग और रिक्वेस्ट-साइज़ कैप।</p><p class="body">मराठी, हिंदी और अंग्रेजी के लिए लैंग्वेज डिटेक्शन। 184 ऑटोमेटेड टेस्ट, सभी पास।</p><p class="body">एक्सटर्नल AI डिपेंडेंसी: शून्य। AI_PROVIDER=none के साथ कोई आउटबाउंड AI कॉल नहीं होती; brain.py में केवल सीम, टाइमआउट, रिट्राय और एरर स्क्रबिंग है।</p><div class="callout">अगला कदम: उस सीम में एक लोकल मॉडल डालना। आर्किटेक्चर बदलने की ज़रूरत नहीं है।</div></div>
+      </section>
+      <section class="sec">
+        <div class="sec__head">
+          <span class="sec__num">02</span>
+          <h2>आज क्या है, क्या सिर्फ़ प्लान है</h2>
+        </div>
+        
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>कंपोनेंट</th><th>स्थिति</th><th>ref</th></tr></thead>
+            <tbody><tr><td>FastAPI इंटरफ़ेस लेयर</td><td><span class="pill pill--built">built</span></td><td class="ref">main.py</td></tr><tr><td>एन्क्रिप्टेड मेमोरी, सहमति आवश्यक</td><td><span class="pill pill--built">built</span></td><td class="ref">memory.py</td></tr><tr><td>खतरनाक एक्शन्स के लिए परमिशन गेट</td><td><span class="pill pill--built">built</span></td><td class="ref">permissions.py</td></tr><tr><td>मराठी / हिंदी / अंग्रेजी डिटेक्शन</td><td><span class="pill pill--built">built</span></td><td class="ref">brain.py</td></tr><tr><td>llama.cpp या Ollama से लोकल मॉडल</td><td><span class="pill pill--next">next</span></td><td class="ref">चरण 1</td></tr><tr><td>लोकल वॉयस: स्पीच टू टेक्स्ट, टेक्स्ट टू स्पीच</td><td><span class="pill pill--plan">plan</span></td><td class="ref">चरण 5</td></tr><tr><td>लोकल विज़न: चेहरा और बॉडी लैंग्वेज</td><td><span class="pill pill--plan">plan</span></td><td class="ref">चरण 5</td></tr><tr><td>Tazvera डेटासेट और फाइन-ट्यून्ड मॉडल</td><td><span class="pill pill--plan">plan</span></td><td class="ref">चरण 2–3</td></tr><tr><td>रीड-ओनली चेन इंटेलिजेंस</td><td><span class="pill pill--plan">plan</span></td><td class="ref">चरण 6</td></tr><tr><td>मेमोरी सर्च के लिए लोकल वेक्टर स्टोर</td><td><span class="pill pill--plan">plan</span></td><td class="ref">चरण 3</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="sec">
+        <div class="sec__head">
+          <span class="sec__num">03</span>
+          <h2>टारगेट आर्किटेक्चर</h2>
+        </div>
+        <div class="cards"><article class="card"><div class="card__label">01 · इंटरफ़ेस</div><p>डेस्कटॉप, मोबाइल और बाद में रोबोट UI। माइक्रोफ़ोन और स्पीकर लोकल रहते हैं — कोई ऑडियो डिवाइस से बाहर नहीं जाता।</p></article><article class="card"><div class="card__label">02 · इंटेलिजेंस कोर</div><p>लैंग्वेज और इंटेंट क्लासिफायर, एन्क्रिप्टेड मेमोरी से कॉन्टेक्स्ट बिल्डर, और सेफ्टी गार्डरेल।</p></article><article class="card"><div class="card__label">03 · मॉडल इंजन</div><p>चरण A एक ओपन-वेट बेस लोकली चलाता है। चरण B हमारा खुद का फाइन-ट्यून्ड Tazvera छोटा मॉडल है।</p></article><article class="card"><div class="card__label">04 · चेन इंटेलिजेंस</div><p>रीड-ओनली नोड व्यू: लॉग्स, ब्लॉक रेट, वैलिडेटर स्टेटस, एनोमली अलर्ट। यह देखता और चेतावनी देता है; एक्शन नहीं लेता।</p></article><article class="card"><div class="card__label">05 · प्राइवेसी वॉल्ट</div><p>एन्क्रिप्टेड स्टोरेज, लोकल वेक्टर सर्च, और कोई भी एक्शन सिस्टम से बाहर जाने से पहले इंसानी मंज़ूरी।</p></article></div>
+      </section>
+      <section class="sec">
+        <div class="sec__head">
+          <span class="sec__num">04</span>
+          <h2>चरण</h2>
+        </div>
+        <ol class="timeline"><li class="phase"><div class="phase__mark"></div><div class="phase__body"><h3>चरण 1 · लोकल बेस</h3><p>एक ओपन-वेट मॉडल (Gemma, Qwen या Llama, 2B–4B, GGUF) llama.cpp या Ollama के ज़रिए पूरी तरह ऑफ़लाइन चलाएँ, और brain.py में LocalModelProvider जोड़ें। पूरा तब माना जाएगा जब नेटवर्क बंद होने पर भी चैट जवाब दे।</p></div></li><li class="phase"><div class="phase__mark"></div><div class="phase__body"><h3>चरण 2 · हमारा डेटासेट</h3><p>JSONL में मराठी, हिंदी और अंग्रेजी कन्वर्सेशन डेटा, Tazvera चेन और वॉलेट सवाल-जवाब, और रिफ्यूज़ल उदाहरण जो मॉडल को की या साइनिंग रिक्वेस्ट अस्वीकार करना सिखाते हैं। हर रो के लिए सहमति और सोर्स लाइसेंस दर्ज।</p></div></li><li class="phase"><div class="phase__mark"></div><div class="phase__body"><h3>चरण 3 · फाइन-ट्यून और इवैल्यूएशन</h3><p>Unsloth या PEFT के साथ QLoRA ट्रेनिंग, फिर मराठी और हिंदी सटीकता, चेन नॉलेज और 100% रिफ्यूज़ल टेस्ट पर इवैल्यूएशन। नंबर गिरे तो बदलाव मर्ज नहीं होगा।</p></div></li><li class="phase"><div class="phase__mark"></div><div class="phase__body"><h3>चरण 4 · हार्डवेयर</h3><p>रोज़ के इन्फरेंस के लिए 16 GB मशीन, और सिर्फ़ ट्रेनिंग के लिए 24 GB GPU या रेंटेड क्लाउड GPU।</p></div></li><li class="phase"><div class="phase__mark"></div><div class="phase__body"><h3>चरण 5 · पूरी तरह सॉवरेन</h3><p>अपना देवनागरी टोकनाइज़र, और तीन स्पेशलिस्ट मॉडल: चैट, विज़न और वॉयस, और चेन गार्ड।</p></div></li></ol>
+      </section>
+      <section class="sec">
+        <div class="sec__head">
+          <span class="sec__num">05</span>
+          <h2>गैर-परक्राम्य नियम</h2>
+        </div>
+        <ul class="rules"><li>AI को कभी भी प्राइवेट की, वॉलेट साइनिंग या ब्लॉकचेन कंसेंसस पर स्वतंत्र नियंत्रण नहीं मिलता।</li><li>चेन इंटेलिजेंस रीड-ओनली रहता है: देखता और चेतावनी देता है, एक्शन नहीं लेता।</li><li>कैमरा और माइक्रोफ़ोन केवल स्पष्ट यूज़र सहमति से शुरू होते हैं।</li><li>ओपन-वेट मॉडल को कभी हमारा नहीं बताया जाता; उसका लाइसेंस सम्मानित और दर्ज किया जाता है।</li></ul>
+      </section></div><div class="lang" data-lang="mr" lang="mr">
+    <header class="hero">
+      <div class="eyebrow">स्वतंत्र AI · बाह्य API नाही</div>
+      <h1>स्वतःचे मॉडेल, स्वतःची रचना</h1>
+      <p class="hero__sub">Tazvera AI स्वतःच्या मॉडेलवर आणि स्वतःच्या रचनेवर चालते. कोणत्याही बाह्य AI API Key — Gemini, OpenAI किंवा Sarvam — मुख्य मार्गात नाही.</p>
+      <div class="hero__lede">
+        <p>या पानाचे तीन भाग आहेत: Repository आज कुठे आहे, लक्ष्य Architecture, आणि तिथवर नेणारे टप्पे. निर्णय ठरलेला आहे: मेंदू स्थानिक (local) असेल.</p><p>खालील सर्व काही अशा पद्धतीने लिहिले आहे की वापरकर्त्याला उत्तर देण्यासाठी कोणत्याही बाह्य सेवेची गरज नाही.</p>
+      </div>
+    </header>
+      <section class="sec">
+        <div class="sec__head">
+          <span class="sec__num">01</span>
+          <h2>आज आपण कुठे आहोत</h2>
+        </div>
+        <div class="stack"><p class="body">FastAPI सर्व्हर, एन्क्रिप्टेड स्थानिक Memory (SQLite + Fernet), स्पष्ट मंजुरीशिवाय प्रत्येक कृती थांबवणारा Permission Gate, rate limiting आणि request-size मर्यादा.</p><p class="body">मराठी, हिंदी आणि इंग्रजी भाषा ओळख. 184 स्वयंचलित चाचण्या — सर्व पास.</p><p class="body">बाह्य AI वर अवलंबित्व: शून्य. AI_PROVIDER=none असताना एकही बाह्य AI कॉल होत नाही; brain.py मध्ये फक्त जागा, timeout, पुनःप्रयत्न आणि चूक-साफसफाई आहे.</p><div class="callout">पुढील पाऊल: त्या जागेत स्थानिक मॉडेल बसवणे. Architecture बदलण्याची गरज नाही.</div></div>
+      </section>
+      <section class="sec">
+        <div class="sec__head">
+          <span class="sec__num">02</span>
+          <h2>आज काय आहे, काय फक्त योजना आहे</h2>
+        </div>
+        
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>घटक</th><th>स्थिती</th><th>ref</th></tr></thead>
+            <tbody><tr><td>FastAPI इंटरफेस थर</td><td><span class="pill pill--built">built</span></td><td class="ref">main.py</td></tr><tr><td>एन्क्रिप्टेड Memory, संमती आवश्यक</td><td><span class="pill pill--built">built</span></td><td class="ref">memory.py</td></tr><tr><td>धोकादायक कृत्यांसाठी Permission Gate</td><td><span class="pill pill--built">built</span></td><td class="ref">permissions.py</td></tr><tr><td>मराठी / हिंदी / इंग्रजी ओळख</td><td><span class="pill pill--built">built</span></td><td class="ref">brain.py</td></tr><tr><td>llama.cpp किंवा Ollama द्वारे स्थानिक मॉडेल</td><td><span class="pill pill--next">next</span></td><td class="ref">टप्पा 1</td></tr><tr><td>स्थानिक आवाज: speech to text, text to speech</td><td><span class="pill pill--plan">plan</span></td><td class="ref">टप्पा 5</td></tr><tr><td>स्थानिक दृष्टी: चेहरा व देहबोली</td><td><span class="pill pill--plan">plan</span></td><td class="ref">टप्पा 5</td></tr><tr><td>Tazvera डेटासेट व fine-tuned मॉडेल</td><td><span class="pill pill--plan">plan</span></td><td class="ref">टप्पे 2–3</td></tr><tr><td>फक्त-वाचन Chain Intelligence</td><td><span class="pill pill--plan">plan</span></td><td class="ref">टप्पा 6</td></tr><tr><td>Memory शोधासाठी स्थानिक vector store</td><td><span class="pill pill--plan">plan</span></td><td class="ref">टप्पा 3</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="sec">
+        <div class="sec__head">
+          <span class="sec__num">03</span>
+          <h2>लक्ष्य Architecture</h2>
+        </div>
+        <div class="cards"><article class="card"><div class="card__label">01 · इंटरफेस</div><p>Desktop, Mobile आणि पुढे Robot UI. मायक्रोफोन व स्पीकर स्थानिक राहतात — कोणताही आवाज उपकरणाबाहेर जात नाही.</p></article><article class="card"><div class="card__label">02 · Intelligence Core</div><p>भाषा व हेतू वर्गीकरण, एन्क्रिप्टेड Memory मधून संदर्भ तयार करणे, आणि सुरक्षा गार्डरेल.</p></article><article class="card"><div class="card__label">03 · मॉडेल इंजिन</div><p>टप्पा A मध्ये open-weight पाया स्थानिक चालतो. टप्पा B म्हणजे आपलेच fine-tuned Tazvera लहान मॉडेल.</p></article><article class="card"><div class="card__label">04 · Chain Intelligence</div><p>फक्त-वाचन नोड दृश्य: लॉग्स, ब्लॉक वेग, व्हॅलिडेटर स्थिती, धोक्याच्या सूचना. ते पाहते व सूचना देते; कृती करत नाही.</p></article><article class="card"><div class="card__label">05 · Privacy Vault</div><p>एन्क्रिप्टेड साठवण, स्थानिक vector शोध, आणि कोणतीही कृती बाहेर जाण्यापूर्वी माणसाची मंजुरी.</p></article></div>
+      </section>
+      <section class="sec">
+        <div class="sec__head">
+          <span class="sec__num">04</span>
+          <h2>टप्पे</h2>
+        </div>
+        <ol class="timeline"><li class="phase"><div class="phase__mark"></div><div class="phase__body"><h3>टप्पा 1 · स्थानिक पाया</h3><p>open-weight मॉडेल (Gemma, Qwen किंवा Llama, 2B–4B, GGUF) llama.cpp किंवा Ollama द्वारे पूर्ण ऑफलाइन चालवणे, आणि brain.py मध्ये LocalModelProvider जोडणे. नेटवर्क बंद असतानाही chat उत्तर देत असेल तरच हा टप्पा पूर्ण.</p></div></li><li class="phase"><div class="phase__mark"></div><div class="phase__body"><h3>टप्पा 2 · आपला डेटासेट</h3><p>JSONL मध्ये मराठी, हिंदी व इंग्रजी संभाषण डेटा, Tazvera Chain व Wallet प्रश्नोत्तरे, आणि की किंवा signing मागणी नाकारणारी उदाहरणे. प्रत्येक नोंदीसाठी संमती व स्रोत-परवाना नोंदवला जातो.</p></div></li><li class="phase"><div class="phase__mark"></div><div class="phase__body"><h3>टप्पा 3 · fine-tune व मूल्यांकन</h3><p>Unsloth किंवा PEFT सह QLoRA प्रशिक्षण, नंतर मराठी-हिंदी अचूकता, Chain ज्ञान आणि १००% नकार चाचणी. आकडे खाली आले तर बदल merge होत नाही.</p></div></li><li class="phase"><div class="phase__mark"></div><div class="phase__body"><h3>टप्पा 4 · Hardware</h3><p>दैनंदिन inference साठी 16 GB यंत्र, आणि फक्त प्रशिक्षणासाठी 24 GB GPU किंवा भाड्याचा cloud GPU.</p></div></li><li class="phase"><div class="phase__mark"></div><div class="phase__body"><h3>टप्पा 5 · पूर्ण स्वतंत्र</h3><p>स्वतःचा देवनागरी tokenizer, आणि तीन तज्ञ मॉडेल: chat, vision व voice, आणि chain guard.</p></div></li></ol>
+      </section>
+      <section class="sec">
+        <div class="sec__head">
+          <span class="sec__num">05</span>
+          <h2>अटळ नियम</h2>
+        </div>
+        <ul class="rules"><li>AI ला Private Keys, Wallet Signing किंवा Blockchain Consensus वर कधीही स्वतंत्र नियंत्रण नाही.</li><li>Chain Intelligence फक्त-वाचन: पाहते व सूचना देते, कृती करत नाही.</li><li>Camera व Microphone फक्त वापरकर्त्याच्या स्पष्ट संमतीने सुरू होतात.</li><li>open-weight मॉडेल आपले असे कधीही सांगितले जात नाही; त्याचा परवाना पाळला व नोंदवला जातो.</li></ul>
+      </section></div>
+    <footer>Tazvera AI Companion · docs/roadmap.html · 15 December 2026</footer>
+  </main>
+
+<script>
+  (function () {
+    var KEY = "tazvera-roadmap-lang";
+    var buttons = Array.prototype.slice.call(document.querySelectorAll("[data-set-lang]"));
+    var blocks = Array.prototype.slice.call(document.querySelectorAll(".lang"));
+
+    function apply(lang) {
+      if (!blocks.some(function (b) { return b.dataset.lang === lang; })) lang = "en";
+      blocks.forEach(function (b) { b.classList.toggle("is-active", b.dataset.lang === lang); });
+      buttons.forEach(function (btn) {
+        btn.setAttribute("aria-pressed", String(btn.dataset.setLang === lang));
+      });
+      document.documentElement.setAttribute("lang", lang);
+      try { localStorage.setItem(KEY, lang); } catch (e) {}
+    }
+
+    buttons.forEach(function (btn) {
+      btn.addEventListener("click", function () { apply(btn.dataset.setLang); });
+    });
+
+    var saved = null;
+    try { saved = localStorage.getItem(KEY); } catch (e) {}
+    apply(saved || "en");
+  })();
+</script>
+</body>
+</html>

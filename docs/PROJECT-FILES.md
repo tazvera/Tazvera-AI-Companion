@@ -1,6 +1,6 @@
 # Project File List — Tazvera AI Companion v0.1.0
 
-Total files: **30** · total lines: **3802**
+Total files: **31** · total lines: **4169**
 
 Every file below is part of the delivered project. Files that are not
 needed are not included: no `.git`, no virtualenv, no cache, no real `.env`.
@@ -15,25 +15,26 @@ needed are not included: no `.git`, no virtualenv, no cache, no real `.env`.
 | 6 | `.pytest_cache/README.md` | 8 | unchanged from main |  |
 | 7 | `.pytest_cache/v/cache/lastfailed` | 1 | unchanged from main |  |
 | 8 | `.pytest_cache/v/cache/nodeids` | 186 | unchanged from main |  |
-| 9 | `README.md` | 175 | modified | What the project is, what works, what does not, how to run and test it. |
+| 9 | `README.md` | 176 | modified | What the project is, what works, what does not, how to run and test it. |
 | 10 | `brain.py` | 203 | unchanged from main | AI Brain interface, `BrainError`, default `none` provider and strict provider selection. |
 | 11 | `config.py` | 145 | unchanged from main | `Settings` dataclass and `load_settings()`: env + `.env` parsing, safe defaults, strict booleans, hidden secret. |
-| 12 | `docs/PROJECT-FILES.md` | 55 | unchanged from main | This file list. |
+| 12 | `docs/PROJECT-FILES.md` | 39 | unchanged from main | This file list. |
 | 13 | `docs/SECURITY-ARCHITECTURE.md` | 111 | unchanged from main | Security and privacy requirements plus an implementation-status table. |
-| 14 | `docs/SOVEREIGN_AI_ROADMAP.md` | 106 | new | Self-hosted AI plan: architecture, phases, dataset, hardware, safety rules. |
+| 14 | `docs/SOVEREIGN_AI_ROADMAP.md` | 106 | unchanged from main | Self-hosted AI plan: architecture, phases, dataset, hardware, safety rules. |
 | 15 | `docs/TEST-REPORT.md` | 156 | unchanged from main | Latest test run output and known gaps. |
-| 16 | `main.py` | 464 | unchanged from main | FastAPI app: `create_app()` factory, `/`, `/health`, `/chat`, request validation, language resolution. |
-| 17 | `memory.py` | 191 | unchanged from main | Fernet-encrypted SQLite memory store; consent required, key validated, delete and wipe. |
-| 18 | `permissions.py` | 125 | unchanged from main | Two-step action gate: pending → approve/reject, handler runs once, unregistered types refused. |
-| 19 | `ratelimit.py` | 71 | unchanged from main | In-memory fixed-window rate limiter with pruning; no key is logged or persisted. |
-| 20 | `requirements-dev.txt` | 3 | unchanged from main | Runtime dependencies plus pytest and httpx. |
-| 21 | `requirements.txt` | 5 | unchanged from main | Runtime dependencies with version ranges. |
-| 22 | `test_app_config.py` | 111 | unchanged from main | App/settings integration, explicit-vs-environment precedence, secret-leak tests. |
-| 23 | `test_brain.py` | 163 | unchanged from main | Provider seam tests: fake provider, language passing, 503 path, no detail leak, health state. |
-| 24 | `test_config.py` | 219 | unchanged from main | Settings parsing: defaults, normalisation, boolean values, `.env` precedence, immutability. |
-| 25 | `test_intent.py` | 219 | unchanged from main | Sensitive-intent detection, memory context and prompt builders, approval flow over HTTP. |
-| 26 | `test_main.py` | 213 | unchanged from main | Routes, validation, language handling, health honesty, secret-leak tests. |
-| 27 | `test_memory.py` | 214 | unchanged from main | Key validation, consent, encryption at rest, wrong key, delete/wipe, memory endpoints. |
-| 28 | `test_permissions.py` | 192 | unchanged from main | Gate lifecycle over HTTP, unhandled action types, client-key enforcement. |
-| 29 | `test_ratelimit.py` | 185 | unchanged from main | Limiter unit tests, 429 behaviour, Retry-After, body cap, per-app isolation. |
-| 30 | `test_resilience.py` | 182 | unchanged from main | Secret redaction, retry policy, 503 without leaks, archive language cases. |
+| 16 | `docs/roadmap.html` | 382 | new | Self-contained roadmap page with a language switch (English, Hindi, Marathi). |
+| 17 | `main.py` | 464 | unchanged from main | FastAPI app: `create_app()` factory, `/`, `/health`, `/chat`, request validation, language resolution. |
+| 18 | `memory.py` | 191 | unchanged from main | Fernet-encrypted SQLite memory store; consent required, key validated, delete and wipe. |
+| 19 | `permissions.py` | 125 | unchanged from main | Two-step action gate: pending → approve/reject, handler runs once, unregistered types refused. |
+| 20 | `ratelimit.py` | 71 | unchanged from main | In-memory fixed-window rate limiter with pruning; no key is logged or persisted. |
+| 21 | `requirements-dev.txt` | 3 | unchanged from main | Runtime dependencies plus pytest and httpx. |
+| 22 | `requirements.txt` | 5 | unchanged from main | Runtime dependencies with version ranges. |
+| 23 | `test_app_config.py` | 111 | unchanged from main | App/settings integration, explicit-vs-environment precedence, secret-leak tests. |
+| 24 | `test_brain.py` | 163 | unchanged from main | Provider seam tests: fake provider, language passing, 503 path, no detail leak, health state. |
+| 25 | `test_config.py` | 219 | unchanged from main | Settings parsing: defaults, normalisation, boolean values, `.env` precedence, immutability. |
+| 26 | `test_intent.py` | 219 | unchanged from main | Sensitive-intent detection, memory context and prompt builders, approval flow over HTTP. |
+| 27 | `test_main.py` | 213 | unchanged from main | Routes, validation, language handling, health honesty, secret-leak tests. |
+| 28 | `test_memory.py` | 214 | unchanged from main | Key validation, consent, encryption at rest, wrong key, delete/wipe, memory endpoints. |
+| 29 | `test_permissions.py` | 192 | unchanged from main | Gate lifecycle over HTTP, unhandled action types, client-key enforcement. |
+| 30 | `test_ratelimit.py` | 185 | unchanged from main | Limiter unit tests, 429 behaviour, Retry-After, body cap, per-app isolation. |
+| 31 | `test_resilience.py` | 182 | unchanged from main | Secret redaction, retry policy, 503 without leaks, archive language cases. |
