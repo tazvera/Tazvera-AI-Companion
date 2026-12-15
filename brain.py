@@ -11,6 +11,7 @@ A real provider must:
 - raise ``BrainError`` on failure instead of leaking provider details.
 """
 
+from collections.abc import Iterable
 from typing import Protocol
 
 from config import DEFAULT_AI_TIMEOUT_SECONDS, Settings
@@ -100,12 +101,64 @@ def build_prompt(message: str, language: str, memory_context: str = "") -> str:
     return "\n".join(parts)
 
 
+REDACTED = "***REDACTED***"
+
+# Secrets shorter than this are not scrubbed: replacing a two-character string
+# everywhere would corrupt the message without protecting anything.
+MIN_SECRET_LENGTH = 4
+
+
 class BrainError(Exception):
     """A provider failure that is safe to report as an outage.
 
     The message is for logs only. It is never sent to a client, so a
     provider's raw error text cannot leak through the API.
     """
+
+
+class AIProviderError(BrainError):
+    """A provider failure whose message has already been scrubbed."""
+
+
+def redact_secrets(text: str, secrets: Iterable[str]) -> str:
+    """Replace every occurrence of a known secret with ``***REDACTED***``.
+
+    Provider libraries like to quote the failing request, API key included,
+    inside their error text. Anything that might reach a log or an operator
+    passes through here first.
+    """
+    scrubbed = text
+    for secret in secrets:
+        if secret and len(secret) >= MIN_SECRET_LENGTH:
+            scrubbed = scrubbed.replace(secret, REDACTED)
+    return scrubbed
+
+
+def generate_with_attempts(
+    provider: "BrainProvider",
+    message: str,
+    language: str,
+    context: str = "",
+    attempts: int = 1,
+) -> str | None:
+    """Call the provider, retrying a transient failure.
+
+    Only ``BrainError`` is retried: a programming error must surface on the
+    first attempt instead of being repeated. The last failure is re-raised so
+    the caller still answers with a clear outage.
+    """
+    if attempts < 1:
+        raise ValueError("attempts must be at least 1")
+
+    last_error: BrainError | None = None
+    for _attempt in range(attempts):
+        try:
+            return provider.generate(message, language, context)
+        except BrainError as error:
+            last_error = error
+
+    assert last_error is not None  # loop ran at least once
+    raise last_error
 
 
 class BrainProvider(Protocol):

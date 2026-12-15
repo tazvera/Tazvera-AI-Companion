@@ -27,8 +27,10 @@ Version: 0.1.0
 - Request validation: message length cap (2000 characters), language allow-list, 422 on invalid input
 - Sensitive requests (money, wallets, transfers) create a pending action instead of
   a plain reply: `requires_approval: true` plus the action in `/actions/pending`
+- Provider errors are scrubbed of API keys (`***REDACTED***`) and retried up to
+  `AI_MAX_ATTEMPTS` times before a 503
 - Request body cap (64 KB by default, 413 when exceeded) and a per-client rate limit on `/chat` (100 requests per 60 s, 429 with `Retry-After`)
-- 162 automated tests and a GitHub Actions workflow that runs them on every push and pull request
+- 184 automated tests and a GitHub Actions workflow that runs them on every push and pull request
 
 ### NOT implemented yet — do not assume these work
 
@@ -119,6 +121,7 @@ All configuration comes from environment variables (or a local `.env`).
 | `RATE_LIMIT_WINDOW_SECONDS` | `60` | Length of the rate-limit window |
 | `MAX_REQUEST_BYTES` | `65536` | Largest accepted request body |
 | `AI_TIMEOUT_SECONDS` | `30` | Time budget for one provider call |
+| `AI_MAX_ATTEMPTS` | `3` | Attempts per provider call before an outage |
 | `MEMORY_DB_PATH` | `tazvera_memory.db` | SQLite file for encrypted memories |
 | `MEMORY_ENCRYPTION_KEY` | empty | Fernet key; required when memory is on |
 | `CLIENT_API_KEY` | empty | Shared key for `X-Tazvera-Key`; empty = off |
@@ -149,6 +152,7 @@ Tazvera-AI-Companion/
 ├── test_memory.py                   # Consent, encryption at rest, delete/wipe
 ├── test_permissions.py              # Gate lifecycle, client key enforcement
 ├── test_ratelimit.py                # Limiter, 429 and body-cap tests
+├── test_resilience.py               # Redaction, retries, language regression
 └── docs/
     ├── SECURITY-ARCHITECTURE.md     # Security and privacy requirements
     ├── PROJECT-FILES.md             # Complete file list

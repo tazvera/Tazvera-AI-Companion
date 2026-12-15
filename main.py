@@ -22,6 +22,7 @@ from brain import (
     build_memory_context,
     build_provider,
     detect_sensitive_intent,
+    generate_with_attempts,
 )
 from config import Settings, load_settings
 from memory import (
@@ -318,7 +319,13 @@ def create_app(
             memory_used_count = min(len(entries), MEMORY_CONTEXT_LIMIT)
 
         try:
-            brain_reply = brain.generate(message, language, memory_context)
+            brain_reply = generate_with_attempts(
+                brain,
+                message,
+                language,
+                memory_context,
+                attempts=config.ai_max_attempts,
+            )
         except BrainError:
             # Provider details stay in logs, never in the response.
             raise HTTPException(

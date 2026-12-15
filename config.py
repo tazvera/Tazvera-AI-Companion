@@ -21,6 +21,7 @@ DEFAULT_RATE_LIMIT_REQUESTS = 100
 DEFAULT_RATE_LIMIT_WINDOW_SECONDS = 60
 DEFAULT_MAX_REQUEST_BYTES = 65_536
 DEFAULT_AI_TIMEOUT_SECONDS = 30
+DEFAULT_AI_MAX_ATTEMPTS = 3
 DEFAULT_MEMORY_DB_PATH = "tazvera_memory.db"
 
 
@@ -37,6 +38,7 @@ class Settings:
     rate_limit_window_seconds: int = DEFAULT_RATE_LIMIT_WINDOW_SECONDS
     max_request_bytes: int = DEFAULT_MAX_REQUEST_BYTES
     ai_timeout_seconds: int = DEFAULT_AI_TIMEOUT_SECONDS
+    ai_max_attempts: int = DEFAULT_AI_MAX_ATTEMPTS
     memory_db_path: str = DEFAULT_MEMORY_DB_PATH
     memory_encryption_key: str = field(default="", repr=False)
     client_api_key: str = field(default="", repr=False)
@@ -132,6 +134,10 @@ def load_settings(
         ai_timeout_seconds=_read_positive_int(
             source.get("AI_TIMEOUT_SECONDS", str(DEFAULT_AI_TIMEOUT_SECONDS)),
             "AI_TIMEOUT_SECONDS",
+        ),
+        ai_max_attempts=_read_positive_int(
+            source.get("AI_MAX_ATTEMPTS", str(DEFAULT_AI_MAX_ATTEMPTS)),
+            "AI_MAX_ATTEMPTS",
         ),
         memory_db_path=source.get("MEMORY_DB_PATH", DEFAULT_MEMORY_DB_PATH),
         memory_encryption_key=source.get("MEMORY_ENCRYPTION_KEY", ""),
