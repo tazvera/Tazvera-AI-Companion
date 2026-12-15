@@ -11,12 +11,12 @@ A real provider must:
 - raise ``BrainError`` on failure instead of leaking provider details.
 """
 
-from collections.abc import Iterable
 from typing import Protocol
 
 from config import DEFAULT_AI_TIMEOUT_SECONDS, Settings
 from errors import AIProviderError, BrainError
 from local_provider import LocalModelProvider
+from redact import MIN_SECRET_LENGTH, REDACTED, redact_secrets
 
 SUPPORTED_PROVIDERS = ("none", "local")
 
@@ -103,29 +103,12 @@ def build_prompt(message: str, language: str, memory_context: str = "") -> str:
     return "\n".join(parts)
 
 
-REDACTED = "***REDACTED***"
-
-# Secrets shorter than this are not scrubbed: replacing a two-character string
-# everywhere would corrupt the message without protecting anything.
-MIN_SECRET_LENGTH = 4
+# REDACTED, MIN_SECRET_LENGTH and redact_secrets live in redact.py and are
+# re-exported here so existing imports keep working.
 
 
 # BrainError and AIProviderError live in errors.py so providers can raise
 # them without importing this module (which imports providers).
-
-
-def redact_secrets(text: str, secrets: Iterable[str]) -> str:
-    """Replace every occurrence of a known secret with ``***REDACTED***``.
-
-    Provider libraries like to quote the failing request, API key included,
-    inside their error text. Anything that might reach a log or an operator
-    passes through here first.
-    """
-    scrubbed = text
-    for secret in secrets:
-        if secret and len(secret) >= MIN_SECRET_LENGTH:
-            scrubbed = scrubbed.replace(secret, REDACTED)
-    return scrubbed
 
 
 def generate_with_attempts(
