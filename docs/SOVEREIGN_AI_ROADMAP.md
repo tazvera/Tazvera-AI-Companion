@@ -2,14 +2,14 @@
 
 **निर्णय:** कोणत्याही बाह्य कंपनीच्या (Gemini, OpenAI, Sarvam इ.) API Key वर अवलंबून न राहता स्वतःचे स्वतंत्र Tazvera AI Model, Architecture आणि Intelligence Core उभे करणे.
 
-**आवृत्ती:** 1.0 · **दिनांक:** 15 डिसेंबर 2026 · **स्थिती:** नियोजन (या दस्तऐवजातील टप्पे 2–5 अजून सुरू झालेले नाहीत)
+**आवृत्ती:** 1.1 · **दिनांक:** 15 डिसेंबर 2026 · **स्थिती:** अंमलबजावणी सुरू — टप्पा 1 चा प्राथमिक कोड तयार; प्रत्यक्ष Ollama व Chain node वरची चाचणी बाकी
 
 ---
 
 ## १. सध्याच्या Repository ची तपासणी (Status Check)
 
 - **तयार असलेला पाया:** FastAPI सर्व्हर, Encrypted Local Memory (SQLite + Fernet), Permission Gate (वापरकर्त्याच्या मंजुरीशिवाय कोणतीही कृती न होणे), rate limiting व request-size मर्यादा, आणि मराठी-हिंदी-इंग्रजी भाषा ओळखण्याची प्राथमिक प्रणाली.
-- **आजची स्थिती:** बाह्य AI API वर अवलंबित्व **आधीच शून्य** आहे. `AI_PROVIDER=none` असताना कोणतीही बाह्य सेवा कॉल होत नाही; `brain.py` मध्ये फक्त जागा (interface), timeout, retries आणि चूक-हाताळणी आहे.
+- **आजची स्थिती:** बाह्य AI API वर अवलंबित्व **आधीच शून्य** आहे. `AI_PROVIDER=none` असताना कोणतीही बाह्य सेवा कॉल होत नाही. `AI_PROVIDER=local` दिल्यास `local_provider.py` फक्त loopback वरील Ollama शी बोलतो; timeout, retries, secret scrubbing आणि मॉडेल-इन्स्टॉल तपासणी (`scripts/verify_local_runtime.py`) आहेत.
 - **बदलण्याची गरज असलेला भाग:** त्या जागेत स्थानिक (local) मॉडेल बसवणे — म्हणजे `LocalModelProvider`. Architecture बदलण्याची गरज नाही.
 
 ### आज कोडमध्ये काय आहे आणि काय नाही
@@ -20,11 +20,11 @@
 | Encrypted memory (SQLite + Fernet) | ✅ तयार (`memory.py`), संमतीशिवाय लेखन नाही |
 | Permission Gate (मंजुरीशिवाय कृती नाही) | ✅ तयार (`permissions.py`) |
 | भाषा ओळख (मराठी/हिंदी/इंग्रजी) | ✅ तयार, marker-आधारित |
-| स्थानिक मॉडेल (llama.cpp / Ollama) | ❌ नाही — पुढील टप्पा |
+| स्थानिक मॉडेल (llama.cpp / Ollama) | 🟡 प्राथमिक कोड तयार (`local_provider.py`, `AI_PROVIDER=local`) — प्रत्यक्ष Ollama वर अजून तपासलेले नाही |
 | Local Voice (faster-whisper / Piper) | ❌ नाही |
 | Local Vision (MediaPipe / OpenCV) | ❌ नाही |
-| Tazvera Dataset व fine-tuned SLM | ❌ नाही |
-| Chain Intelligence (read-only) | ❌ नाही |
+| Tazvera Dataset व fine-tuned SLM | 🟡 dataset pipeline तयार (`dataset.py`, ६ seed samples) — प्रशिक्षित मॉडेल नाही |
+| Chain Intelligence (read-only) | 🟡 read-only endpoint तयार (`GET /chain/status`) — प्रत्यक्ष node वर अजून तपासलेले नाही |
 | Local Vector DB (FAISS / Chroma) | ❌ नाही |
 
 ---
@@ -103,4 +103,4 @@
 
 ## ४. पुढील पाऊल
 
-टप्पा १ मधील पहिले काम: `brain.py` मध्ये `LocalModelProvider` जोडणे — स्थानिक Ollama/llama.cpp शी बोलणारा provider, बाह्य API key शिवाय, आणि त्यासाठी चाचण्या. त्यानंतर `/chat` इंटरनेट बंद असतानाही उत्तर देऊ लागेल.
+टप्पा १ मधील पहिले काम पूर्ण झाले आहे: `local_provider.py` आणि `AI_PROVIDER=local`. उरलेले: खऱ्या Ollama वर smoke test (`python scripts/verify_local_runtime.py --model <model> --live-prompt`), आणि त्यानंतर डेटासेटवरचे पहिले fine-tune.
