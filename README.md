@@ -30,7 +30,8 @@ Version: 0.1.0
 - Provider errors are scrubbed of API keys (`***REDACTED***`) and retried up to
   `AI_MAX_ATTEMPTS` times before a 503
 - Request body cap (64 KB by default, 413 when exceeded) and a per-client rate limit on `/chat` (100 requests per 60 s, 429 with `Retry-After`)
-- Roadmap for a fully local, self-hosted brain in `docs/SOVEREIGN_AI_ROADMAP.md`
+- Roadmap for a fully local, self-hosted brain in `docs/SOVEREIGN_AI_ROADMAP.md`,
+  and as a page with an English / Hindi / Marathi switch in `docs/roadmap.html`
 - 184 automated tests and a GitHub Actions workflow that runs them on every push and pull request
 
 ### NOT implemented yet — do not assume these work
