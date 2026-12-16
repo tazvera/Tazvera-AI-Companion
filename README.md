@@ -125,6 +125,7 @@ http://127.0.0.1:8000/docs
 | POST   | `/voice/transcribe` | Local speech to text (needs microphone consent) |
 | POST   | `/voice/speak` | Local text to speech                            |
 | POST   | `/vision/analyze` | Non-identifying presence cue from one frame |
+| POST   | `/vision/movement` | Eye, lip, eyebrow and head movement cues      |
 | POST   | `/vision/sequence` | Presence and attention summary over a burst |
 
 Example:
@@ -194,6 +195,7 @@ Tazvera-AI-Companion/
 ├── local_provider.py                # Ollama on loopback; no cloud, no auto-download
 ├── local_voice.py                   # Consent-gated STT/TTS, local backends only
 ├── local_vision.py                  # Presence and attention cues, no identity
+├── vision_cues.py                   # Eye, lip, eyebrow and head movement cues
 ├── redact.py                        # Secret and token scrubbing for logs
 ├── memory.py                        # Encrypted, consent-gated memory store
 ├── permissions.py                   # Request → approve/reject action gate
@@ -216,6 +218,7 @@ Tazvera-AI-Companion/
 ├── test_language_engine_phase2.py   # Calibration, 20-language eval, code-mixed scoring
 ├── test_request_limits.py           # Per-route body caps, rate limits, frame cap
 ├── test_vision.py                   # Consent, frame limits, burst summary
+├── test_vision_cues.py              # Movement cues, honest unknown states, endpoint
 ├── test_voice.py                    # Consent, WAV limits, transcript language
 ├── test_local_provider.py           # Loopback rules, outages, local model over HTTP
 ├── test_memory.py                   # Consent, encryption at rest, delete/wipe
