@@ -251,3 +251,87 @@ def test_movement_endpoint_rejects_bad_base64():
     )
 
     assert response.status_code == 422
+
+
+# --- iris geometry (Vision Test 2.1) ---------------------------------------
+
+
+from vision_cues import (  # noqa: E402
+    build_observation_from_mediapipe_landmarks,
+    extract_iris_offsets_from_landmarks,
+)
+
+
+class _Pt:
+    def __init__(self, x: float, y: float) -> None:
+        self.x = x
+        self.y = y
+
+
+def _face(offset: float, vertical: float = 0.0):
+    """A 478-point face with each iris moved by ``offset`` inside its own eye."""
+    points = [_Pt(0.5, 0.5) for _ in range(478)]
+    # left eye: outer 0.40, inner 0.48 -> centre 0.44, half width 0.04
+    points[33] = _Pt(0.40, 0.50)
+    points[133] = _Pt(0.48, 0.50)
+    points[159] = _Pt(0.44, 0.47)
+    points[145] = _Pt(0.44, 0.53)
+    # right eye: inner 0.52, outer 0.60 -> centre 0.56, half width 0.04
+    points[362] = _Pt(0.52, 0.50)
+    points[263] = _Pt(0.60, 0.50)
+    points[386] = _Pt(0.56, 0.47)
+    points[374] = _Pt(0.56, 0.53)
+
+    left_iris = _Pt(0.44 + offset * 0.04, 0.50 + vertical * 0.03)
+    right_iris = _Pt(0.56 + offset * 0.04, 0.50 + vertical * 0.03)
+    for index in (468, 469, 470, 471, 472):
+        points[index] = left_iris
+    for index in (473, 474, 475, 476, 477):
+        points[index] = right_iris
+    return points
+
+
+def test_iris_offsets_are_extracted_from_landmarks():
+    horizontal, vertical = extract_iris_offsets_from_landmarks(_face(0.0))
+
+    assert horizontal is not None and vertical is not None
+    assert -1.0 <= horizontal <= 1.0
+    assert -1.0 <= vertical <= 1.0
+
+
+def test_iris_offset_is_negative_when_looking_left():
+    horizontal, _ = extract_iris_offsets_from_landmarks(_face(-0.5))
+
+    assert horizontal < 0
+
+
+def test_iris_offset_is_positive_when_looking_right():
+    horizontal, _ = extract_iris_offsets_from_landmarks(_face(0.5))
+
+    assert horizontal > 0
+
+
+def test_iris_offset_is_vertical_when_looking_up_or_down():
+    _, up = extract_iris_offsets_from_landmarks(_face(0.0, -0.5))
+    _, down = extract_iris_offsets_from_landmarks(_face(0.0, 0.5))
+
+    assert up < 0
+    assert down > 0
+
+
+def test_landmarks_build_an_observation_with_gaze():
+    observation = build_observation_from_mediapipe_landmarks(_face(0.5))
+
+    assert observation.face_detected is True
+    assert observation.iris_horizontal_offset is not None
+
+
+def test_too_few_landmarks_report_no_face():
+    observation = build_observation_from_mediapipe_landmarks([_Pt(0.5, 0.5)] * 10)
+
+    assert observation.face_detected is False
+    assert observation.face_count == 0
+
+
+def test_iris_offsets_are_none_without_enough_landmarks():
+    assert extract_iris_offsets_from_landmarks([_Pt(0.5, 0.5)] * 10) == (None, None)
