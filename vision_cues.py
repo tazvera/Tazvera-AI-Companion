@@ -1,30 +1,26 @@
 """
-Tazvera Sovereign Local Vision Engine — Vision Test 2 (`local_vision.py`).
+Tazvera Sovereign Local Vision Engine — Vision Test 2.1 (`local_vision.py`).
 
-Capabilities:
-1. Preserves backward-compatible face presence analysis (OpenCV Haar fallback or injected detector).
-2. Local landmark-based movement detection (MediaPipe FaceLandmarker / FaceMesh compatible or custom landmark callable):
-   - Eye movement detection (open, blinking/closed, gaze_left, gaze_right, gaze_up, gaze_down, unknown)
-   - Lip movement detection (still, speaking_or_moving, open, unknown)
-   - Eyebrow movement detection (neutral, raised, furrowed, unknown)
-   - Basic head movement detection (centered, turned_left, turned_right, tilted_up, tilted_down, nodded, unknown)
-3. Explicit calibrated confidence score and honest `unknown` state for every movement cue.
-4. Video-frame sequence movement summary (`summarize_sequence` / `analyze_sequence`).
-
-Strict Privacy & Security Rules:
-- Zero cloud APIs or external network calls.
-- Zero face recognition, biometric identity, or face embeddings stored/returned.
-- Zero camera frames persisted to disk (volatile memory only).
-- Mandatory explicit `camera_consent=True`.
-- Never claims attention or emotion without explicit evidence.
+Upgrades in Vision Test 2.1:
+1. Real MediaPipe FaceMesh (`refine_landmarks=True`) Iris Horizontal & Vertical extraction:
+   - Uses left iris landmarks (468..472) within left eye corners (33, 133) and lids (159, 145).
+   - Uses right iris landmarks (473..477) within right eye corners (362, 263) and lids (386, 374).
+   - Computes calibrated signed `iris_horizontal_offset` (-1.0 left .. +1.0 right) and
+     `iris_vertical_offset` (-1.0 up .. +1.0 down) for accurate eye gaze detection.
+2. Exposes `extract_iris_offsets_from_landmarks()` so real MediaPipe landmark geometry is
+   independently verifiable even on headless CI environments.
+3. Preserves Eye, Lip, Eyebrow, and Head movement detection + sequence movement summary.
+4. Enforces strict privacy rules: zero cloud APIs, zero face recognition/embeddings,
+   zero frame persistence, mandatory explicit `camera_consent=True`, and no unsubstantiated
+   attention or emotion claims.
 """
 
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 
 MAX_FRAME_BYTES = 4 * 1024 * 1024  # 4 MB
@@ -90,21 +86,20 @@ class MovementCue:
 @dataclass(frozen=True)
 class FacialLandmarksObservation:
     """
-    Normalized 2D/3D landmark metrics extracted locally in volatile memory.
-    Contains ONLY transient geometric ratios (never biometric face embeddings or identity).
+    Transient normalized geometric ratios extracted in volatile RAM.
+    Never contains biometric identity vectors or face embeddings.
     """
 
     face_detected: bool
     face_count: int = 1
     detection_confidence: float = 0.0
-    # Normalized geometric ratios in [0.0, 1.0] or signed offsets in [-1.0, 1.0]
-    eye_aspect_ratio: Optional[float] = None        # ~0.25-0.35 open, <0.16 closed/blink
+    eye_aspect_ratio: Optional[float] = None
     iris_horizontal_offset: Optional[float] = None  # -1.0 left .. 0.0 center .. +1.0 right
     iris_vertical_offset: Optional[float] = None    # -1.0 up .. 0.0 center .. +1.0 down
-    mouth_aspect_ratio: Optional[float] = None      # <0.08 closed/still, >0.18 open/speaking
-    eyebrow_height_ratio: Optional[float] = None    # ~0.28 neutral, >0.35 raised, <0.22 furrowed
-    head_yaw: Optional[float] = None                # -1.0 left .. 0.0 center .. +1.0 right
-    head_pitch: Optional[float] = None              # -1.0 up .. 0.0 center .. +1.0 down
+    mouth_aspect_ratio: Optional[float] = None
+    eyebrow_height_ratio: Optional[float] = None
+    head_yaw: Optional[float] = None
+    head_pitch: Optional[float] = None
 
 
 @dataclass(frozen=True)
@@ -115,6 +110,8 @@ class VisionFrameAnalysis:
     lip_movement: MovementCue
     eyebrow_movement: MovementCue
     head_movement: MovementCue
+    iris_horizontal_offset: Optional[float]
+    iris_vertical_offset: Optional[float]
     attention_score: Optional[float]
     emotion_claim: Optional[str]
     frame_retained: bool
@@ -129,6 +126,16 @@ class VisionFrameAnalysis:
             "lip_movement": self.lip_movement.to_dict(),
             "eyebrow_movement": self.eyebrow_movement.to_dict(),
             "head_movement": self.head_movement.to_dict(),
+            "iris_horizontal_offset": (
+                round(self.iris_horizontal_offset, 4)
+                if self.iris_horizontal_offset is not None
+                else None
+            ),
+            "iris_vertical_offset": (
+                round(self.iris_vertical_offset, 4)
+                if self.iris_vertical_offset is not None
+                else None
+            ),
             "attention_score": self.attention_score,
             "emotion_claim": self.emotion_claim,
             "frame_retained": self.frame_retained,
@@ -145,35 +152,150 @@ def _bound_conf(val: float) -> float:
     return round(max(0.0, min(0.97, float(val))), 4)
 
 
+def _clamp_signed(val: float) -> float:
+    return round(max(-1.0, min(1.0, float(val))), 4)
+
+
+def extract_iris_offsets_from_landmarks(
+    landmarks: Sequence[Any],
+) -> Tuple[Optional[float], Optional[float]]:
+    """
+    Computes normalized signed `(iris_horizontal_offset, iris_vertical_offset)` from
+    478 MediaPipe FaceMesh (`refine_landmarks=True`) normalized landmark objects (with `.x`, `.y`).
+
+    MediaPipe landmark indices:
+    - Left eye: outer corner=33, inner corner=133, upper lid=159, lower lid=145, iris center=468
+    - Right eye: inner corner=362, outer corner=263, upper lid=386, lower lid=374, iris center=473
+    """
+    if len(landmarks) < 478:
+        return None, None
+
+    def _eye_offsets(
+        left_corner_idx: int,
+        right_corner_idx: int,
+        top_lid_idx: int,
+        bottom_lid_idx: int,
+        iris_center_idx: int,
+    ) -> Tuple[float, float]:
+        lc = landmarks[left_corner_idx]
+        rc = landmarks[right_corner_idx]
+        tl = landmarks[top_lid_idx]
+        bl = landmarks[bottom_lid_idx]
+        ic = landmarks[iris_center_idx]
+
+        eye_mid_x = (lc.x + rc.x) / 2.0
+        half_width = max(abs(rc.x - lc.x) / 2.0, 1e-6)
+        hx = (ic.x - eye_mid_x) / half_width
+
+        eye_mid_y = (tl.y + bl.y) / 2.0
+        half_height = max(abs(bl.y - tl.y) / 2.0, 1e-6)
+        vy = (ic.y - eye_mid_y) / half_height
+
+        return hx, vy
+
+    # Note: In image coordinates, smaller x is viewer's left (subject's right eye corner 33/362)
+    l_hx, l_vy = _eye_offsets(33, 133, 159, 145, 468)
+    r_hx, r_vy = _eye_offsets(362, 263, 386, 374, 473)
+
+    avg_hx = _clamp_signed((l_hx + r_hx) / 2.0)
+    avg_vy = _clamp_signed((l_vy + r_vy) / 2.0)
+    return avg_hx, avg_vy
+
+
+def build_observation_from_mediapipe_landmarks(
+    landmarks: Sequence[Any],
+    face_count: int = 1,
+    detection_confidence: float = 0.88,
+) -> FacialLandmarksObservation:
+    """Converts raw MediaPipe FaceMesh landmarks into transient geometric ratios."""
+    if not landmarks or len(landmarks) < 468:
+        return FacialLandmarksObservation(
+            face_detected=False,
+            face_count=0,
+            detection_confidence=0.0,
+        )
+
+    def dist(i: int, j: int) -> float:
+        return math.hypot(landmarks[i].x - landmarks[j].x, landmarks[i].y - landmarks[j].y)
+
+    left_ear = (dist(160, 144) + dist(158, 153)) / max(2.0 * dist(33, 133), 1e-6)
+    right_ear = (dist(385, 380) + dist(387, 373)) / max(2.0 * dist(362, 263), 1e-6)
+    ear = round((left_ear + right_ear) / 2.0, 4)
+
+    iris_hx, iris_vy = extract_iris_offsets_from_landmarks(landmarks)
+
+    mar = round(dist(13, 14) / max(dist(78, 308), 1e-6), 4)
+    brow_h = round(
+        ((landmarks[159].y - landmarks[105].y) + (landmarks[386].y - landmarks[334].y))
+        / max(2.0 * dist(33, 263), 1e-6),
+        4,
+    )
+
+    eye_mid_x = (landmarks[33].x + landmarks[263].x) / 2.0
+    eye_span = max(abs(landmarks[263].x - landmarks[33].x), 1e-6)
+    yaw = _clamp_signed((landmarks[1].x - eye_mid_x) / (eye_span * 0.5))
+
+    eye_mid_y = (landmarks[33].y + landmarks[263].y) / 2.0
+    chin_y = landmarks[152].y
+    face_h = max(abs(chin_y - eye_mid_y), 1e-6)
+    pitch = _clamp_signed(((landmarks[1].y - eye_mid_y) / face_h - 0.42) * 2.5)
+
+    return FacialLandmarksObservation(
+        face_detected=True,
+        face_count=max(1, int(face_count)),
+        detection_confidence=detection_confidence,
+        eye_aspect_ratio=ear,
+        iris_horizontal_offset=iris_hx,
+        iris_vertical_offset=iris_vy,
+        mouth_aspect_ratio=mar,
+        eyebrow_height_ratio=brow_h,
+        head_yaw=yaw,
+        head_pitch=pitch,
+    )
+
+
 def classify_eye_movement(obs: FacialLandmarksObservation) -> MovementCue:
-    if not obs.face_detected or obs.eye_aspect_ratio is None:
+    """
+    Classifies eye state & gaze direction from EAR and Iris horizontal/vertical offsets.
+    Returns `unknown` if face is absent or neither EAR nor iris offsets are available.
+    """
+    if not obs.face_detected:
         return _unknown_cue()
 
-    base_conf = obs.detection_confidence if obs.detection_confidence > 0 else 0.82
-    ear = obs.eye_aspect_ratio
-    if ear < 0.16:
+    has_ear = obs.eye_aspect_ratio is not None
+    has_iris = (
+        obs.iris_horizontal_offset is not None or obs.iris_vertical_offset is not None
+    )
+    if not has_ear and not has_iris:
+        return _unknown_cue()
+
+    base_conf = obs.detection_confidence if obs.detection_confidence > 0 else 0.84
+
+    if has_ear and obs.eye_aspect_ratio < 0.16:
         return MovementCue(
             state=EyeMovementState.BLINK_OR_CLOSED.value,
             confidence=_bound_conf(base_conf * 0.94),
             evidence_available=True,
         )
 
-    hx = obs.iris_horizontal_offset or 0.0
-    vy = obs.iris_vertical_offset or 0.0
-    if abs(hx) >= abs(vy) and abs(hx) >= 0.25:
-        state = EyeMovementState.GAZE_LEFT if hx < 0 else EyeMovementState.GAZE_RIGHT
-        return MovementCue(
-            state=state.value,
-            confidence=_bound_conf(base_conf * (0.78 + min(0.18, abs(hx) * 0.25))),
-            evidence_available=True,
-        )
-    if abs(vy) >= 0.25:
-        state = EyeMovementState.GAZE_UP if vy < 0 else EyeMovementState.GAZE_DOWN
-        return MovementCue(
-            state=state.value,
-            confidence=_bound_conf(base_conf * (0.78 + min(0.18, abs(vy) * 0.25))),
-            evidence_available=True,
-        )
+    if has_iris:
+        hx = obs.iris_horizontal_offset or 0.0
+        vy = obs.iris_vertical_offset or 0.0
+        gaze_threshold = 0.22
+        if abs(hx) >= abs(vy) and abs(hx) >= gaze_threshold:
+            state = EyeMovementState.GAZE_LEFT if hx < 0 else EyeMovementState.GAZE_RIGHT
+            return MovementCue(
+                state=state.value,
+                confidence=_bound_conf(base_conf * (0.80 + min(0.16, abs(hx) * 0.24))),
+                evidence_available=True,
+            )
+        if abs(vy) >= gaze_threshold:
+            state = EyeMovementState.GAZE_UP if vy < 0 else EyeMovementState.GAZE_DOWN
+            return MovementCue(
+                state=state.value,
+                confidence=_bound_conf(base_conf * (0.80 + min(0.16, abs(vy) * 0.24))),
+                evidence_available=True,
+            )
 
     return MovementCue(
         state=EyeMovementState.OPEN_STEADY.value,
@@ -303,10 +425,12 @@ def classify_head_movement(
     )
 
 
-def _extract_mediapipe_landmarks(frame_bytes: bytes) -> Optional[Tuple[FacialLandmarksObservation, str]]:
+def _extract_mediapipe_landmarks(
+    frame_bytes: bytes,
+) -> Optional[Tuple[FacialLandmarksObservation, str]]:
     """
-    Attempts local MediaPipe FaceMesh extraction if `mediapipe` and `cv2`/`numpy` are installed.
-    Processes strictly in volatile RAM and discards all frame buffers immediately.
+    Extracts real 478-point MediaPipe FaceMesh landmarks (including Iris landmarks 468 & 473)
+    in volatile RAM and immediately releases frame buffers.
     """
     try:
         import cv2  # type: ignore
@@ -340,51 +464,15 @@ def _extract_mediapipe_landmarks(frame_bytes: bytes) -> Optional[Tuple[FacialLan
         )
 
     lm = results.multi_face_landmarks[0].landmark
-
-    def dist(i: int, j: int) -> float:
-        return math.hypot(lm[i].x - lm[j].x, lm[i].y - lm[j].y)
-
-    # Left eye EAR (33, 160, 158, 133, 153, 144) & Right eye EAR (362, 385, 387, 263, 373, 380)
-    left_ear = (dist(160, 144) + dist(158, 153)) / max(2.0 * dist(33, 133), 1e-6)
-    right_ear = (dist(385, 380) + dist(387, 373)) / max(2.0 * dist(362, 263), 1e-6)
-    ear = (left_ear + right_ear) / 2.0
-
-    # Mouth Aspect Ratio (upper inner lip 13, lower inner lip 14, corners 78 & 308)
-    mar = dist(13, 14) / max(dist(78, 308), 1e-6)
-
-    # Eyebrow elevation relative to eye width
-    brow_h = ((lm[159].y - lm[105].y) + (lm[386].y - lm[334].y)) / max(2.0 * dist(33, 263), 1e-6)
-
-    # Approximate head yaw & pitch from nose tip (1) relative to cheek/eye bounds
-    eye_mid_x = (lm[33].x + lm[263].x) / 2.0
-    eye_span = max(abs(lm[263].x - lm[33].x), 1e-6)
-    yaw = max(-1.0, min(1.0, (lm[1].x - eye_mid_x) / (eye_span * 0.5)))
-
-    eye_mid_y = (lm[33].y + lm[263].y) / 2.0
-    chin_y = lm[152].y
-    face_h = max(abs(chin_y - eye_mid_y), 1e-6)
-    pitch = max(-1.0, min(1.0, ((lm[1].y - eye_mid_y) / face_h - 0.42) * 2.5))
-
-    return (
-        FacialLandmarksObservation(
-            face_detected=True,
-            face_count=len(results.multi_face_landmarks),
-            detection_confidence=0.88,
-            eye_aspect_ratio=ear,
-            mouth_aspect_ratio=mar,
-            eyebrow_height_ratio=brow_h,
-            head_yaw=yaw,
-            head_pitch=pitch,
-        ),
-        "mediapipe_facemesh_local",
+    obs = build_observation_from_mediapipe_landmarks(
+        landmarks=lm,
+        face_count=len(results.multi_face_landmarks),
+        detection_confidence=0.88,
     )
+    return obs, "mediapipe_facemesh_local"
 
 
 def _extract_opencv_haar_fallback(frame_bytes: bytes) -> Tuple[FacialLandmarksObservation, str]:
-    """
-    Fallback when MediaPipe is not installed: checks face presence via OpenCV Haar.
-    Honest rule: Haar only detects face presence, so eye/lip/eyebrow/head movements remain `unknown`!
-    """
     try:
         import cv2  # type: ignore
         import numpy as np  # type: ignore
@@ -408,18 +496,13 @@ def _extract_opencv_haar_fallback(frame_bytes: bytes) -> Tuple[FacialLandmarksOb
             face_detected=count > 0,
             face_count=count,
             detection_confidence=0.75 if count > 0 else 0.0,
-            # No landmark ratios available in Haar -> all movement cues remain explicitly `unknown`
         ),
         "opencv_haar_presence_only",
     )
 
 
 class LocalVisionEngine:
-    """
-    Privacy-first local facial movement analyzer.
-    Supports injecting a custom landmark detector callable for deterministic testing,
-    or automatically uses local MediaPipe FaceMesh -> OpenCV Haar fallback.
-    """
+    """Privacy-first local facial movement & iris gaze analyzer."""
 
     def __init__(
         self,
@@ -453,7 +536,6 @@ class LocalVisionEngine:
         camera_consent: bool = False,
         previous_observation: Optional[FacialLandmarksObservation] = None,
     ) -> Tuple[VisionFrameAnalysis, FacialLandmarksObservation]:
-        """Analyzes a single frame ephemerally when `camera_consent=True`."""
         if camera_consent is not True:
             raise CameraConsentError(
                 "Explicit user camera consent is required before analyzing camera frames."
@@ -465,7 +547,6 @@ class LocalVisionEngine:
         eyebrow = classify_eyebrow_movement(obs, previous_observation)
         head = classify_head_movement(obs, previous_observation)
 
-        # Strict rule: NEVER claim attention or emotion without explicit evidence
         analysis = VisionFrameAnalysis(
             face_detected=obs.face_detected,
             face_count=obs.face_count,
@@ -473,6 +554,8 @@ class LocalVisionEngine:
             lip_movement=lip,
             eyebrow_movement=eyebrow,
             head_movement=head,
+            iris_horizontal_offset=obs.iris_horizontal_offset,
+            iris_vertical_offset=obs.iris_vertical_offset,
             attention_score=None,
             emotion_claim=None,
             frame_retained=False,
@@ -486,9 +569,6 @@ class LocalVisionEngine:
         frames: Sequence[bytes],
         camera_consent: bool = False,
     ) -> Dict[str, Any]:
-        """
-        Analyzes a short burst of video frames and produces a structured movement summary.
-        """
         if camera_consent is not True:
             raise CameraConsentError(
                 "Explicit user camera consent is required before analyzing a frame sequence."
