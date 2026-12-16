@@ -201,6 +201,7 @@ Tazvera-AI-Companion/
 ├── permissions.py                   # Request → approve/reject action gate
 ├── ratelimit.py                     # In-memory fixed-window rate limiter
 ├── requirements-dev.txt             # Runtime + test dependencies
+├── requirements-vision.txt          # Optional: OpenCV + MediaPipe for real cameras
 ├── scripts/
     └── verify_local_runtime.py      # Safe local runtime check (no downloads)
 ├── training/
