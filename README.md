@@ -120,6 +120,7 @@ http://127.0.0.1:8000/docs
 | GET    | `/actions/pending` | List actions waiting for approval            |
 | POST   | `/actions/{id}/approve` | Run an approved action once            |
 | POST   | `/actions/{id}/reject` | Refuse an action                        |
+| GET    | `/brain/status` | Is a real model reachable, and is it installed? |
 | GET    | `/chain/status` | Read-only local chain node status               |
 | POST   | `/voice/transcribe` | Local speech to text (needs microphone consent) |
 | POST   | `/voice/speak` | Local text to speech                            |

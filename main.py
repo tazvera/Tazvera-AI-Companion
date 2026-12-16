@@ -675,6 +675,45 @@ def create_app(
         except PermissionDeniedError as error:
             raise HTTPException(status_code=403, detail=str(error)) from None
 
+    @application.get(
+        "/brain/status",
+        dependencies=[Depends(require_client_key)],
+    )
+    def brain_status() -> dict[str, Any]:
+        """Say whether a real model is reachable, without asking a question.
+
+        For a local provider this asks the runtime which models it has, so a
+        caller can tell "not configured", "runtime down" and "model missing"
+        apart from a browser, with no terminal.
+        """
+        status: dict[str, Any] = {
+            "provider": brain.name,
+            "configured_model": getattr(brain, "model", None),
+            "base_url": getattr(brain, "base_url", None),
+            "connected": brain.name != "none",
+        }
+
+        check = getattr(brain, "check_runtime_health", None)
+        if check is None:
+            return status
+
+        try:
+            health = check()
+        except BrainError:
+            raise HTTPException(
+                status_code=503,
+                detail="The local model runtime is unreachable.",
+            ) from None
+
+        status.update(
+            {
+                "reachable": health["reachable"],
+                "model_installed": health["model_installed"],
+                "installed_models": health["installed_models"],
+            }
+        )
+        return status
+
     @application.post(
         "/voice/transcribe",
         dependencies=[Depends(require_client_key)],

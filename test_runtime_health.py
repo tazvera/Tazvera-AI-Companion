@@ -219,3 +219,80 @@ def test_script_rejects_a_cloud_url(capsys):
 
     assert script.run_verification("https://api.openai.com", "gemma2:2b", 5, False) == 2
     assert "CONFIG ERROR" in capsys.readouterr().out
+
+
+# --- /brain/status ---------------------------------------------------------
+
+
+def test_brain_status_says_none_when_no_provider_is_configured():
+    from fastapi.testclient import TestClient
+
+    from config import Settings
+    from main import create_app
+
+    body = TestClient(create_app(Settings())).get("/brain/status").json()
+
+    assert body["provider"] == "none"
+    assert body["connected"] is False
+
+
+def test_brain_status_reports_the_local_model(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from config import Settings
+    from main import create_app
+
+    monkeypatch.setattr(
+        local_provider.urllib.request,
+        "urlopen",
+        lambda request, timeout=None: FakeResponse(
+            {"models": [{"name": "qwen2.5:0.5b"}]}
+        ),
+    )
+    settings = Settings(ai_provider="local", ai_model="qwen2.5:0.5b")
+
+    body = TestClient(create_app(settings)).get("/brain/status").json()
+
+    assert body["provider"] == "local"
+    assert body["connected"] is True
+    assert body["model_installed"] is True
+    assert body["installed_models"] == ["qwen2.5:0.5b"]
+
+
+def test_brain_status_is_503_when_the_runtime_is_down(monkeypatch):
+    import urllib.error
+
+    from fastapi.testclient import TestClient
+
+    from config import Settings
+    from main import create_app
+
+    def fake_urlopen(request, timeout=None):
+        raise urllib.error.URLError("refused")
+
+    monkeypatch.setattr(local_provider.urllib.request, "urlopen", fake_urlopen)
+    settings = Settings(ai_provider="local", ai_model="qwen2.5:0.5b")
+
+    response = TestClient(create_app(settings)).get("/brain/status")
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == "The local model runtime is unreachable."
+
+
+def test_brain_status_reports_a_missing_model(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from config import Settings
+    from main import create_app
+
+    monkeypatch.setattr(
+        local_provider.urllib.request,
+        "urlopen",
+        lambda request, timeout=None: FakeResponse({"models": [{"name": "other:1b"}]}),
+    )
+    settings = Settings(ai_provider="local", ai_model="qwen2.5:0.5b")
+
+    body = TestClient(create_app(settings)).get("/brain/status").json()
+
+    assert body["reachable"] is True
+    assert body["model_installed"] is False
