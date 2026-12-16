@@ -1,0 +1,10 @@
+# Optional: real camera support for /vision/*.
+# Not needed for the API to run — without these the vision routes answer 503
+# unless a detector is injected, which is how the tests run.
+#
+#   pip install -r requirements-vision.txt
+#
+# Both are local-only libraries. Neither sends a frame anywhere.
+
+opencv-python-headless>=4.9,<5
+mediapipe>=0.10,<1
