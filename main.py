@@ -36,6 +36,11 @@ from local_vision import (
     LocalVisionAnalyzer,
     VisionRuntimeUnavailableError,
 )
+from vision_cues import (
+    CameraConsentError as MovementConsentError,
+    LocalVisionEngine,
+    VisionUnavailableError,
+)
 from local_voice import (
     AudioInputValidationError,
     LocalVoiceEngine,
@@ -251,6 +256,7 @@ def create_app(
     permissions: PermissionGate | None = None,
     voice: LocalVoiceEngine | None = None,
     vision: LocalVisionAnalyzer | None = None,
+    movement: LocalVisionEngine | None = None,
 ) -> FastAPI:
     """Build the FastAPI application.
 
@@ -289,6 +295,12 @@ def create_app(
         max_frame_bytes=config.vision_max_bytes
     )
     application.state.vision = vision_analyzer
+
+    movement_engine = movement or LocalVisionEngine(
+        max_frame_bytes=config.vision_max_bytes,
+        max_sequence_frames=config.vision_max_sequence_frames,
+    )
+    application.state.movement = movement_engine
 
     chain_monitor = TazveraChainMonitor(rpc_url=config.chain_rpc_url)
     application.state.chain_monitor = chain_monitor
@@ -815,6 +827,47 @@ def create_app(
             "biometric_identity_stored": result.biometric_identity_stored,
             "backend": result.backend,
         }
+
+    @application.post(
+        "/vision/movement",
+        dependencies=[Depends(require_client_key)],
+    )
+    def vision_movement(request: VisionFrameRequest) -> dict[str, Any]:
+        """Eye, lip, eyebrow and head movement cues from one frame.
+
+        Every cue can be ``unknown``: that is the honest answer when the
+        landmarks are not good enough. No emotion is claimed and no identity is
+        stored.
+        """
+        if not config.vision_enabled:
+            raise HTTPException(
+                status_code=503,
+                detail="Vision is disabled. Set VISION_ENABLED=true to enable it.",
+            )
+
+        try:
+            frame = base64.b64decode(request.frame_base64, validate=True)
+        except (binascii.Error, ValueError):
+            raise HTTPException(
+                status_code=422, detail="frame_base64 is not valid base64."
+            ) from None
+
+        try:
+            analysis, _observation = movement_engine.analyze_frame(
+                frame_bytes=frame, camera_consent=request.camera_consent
+            )
+        except MovementConsentError:
+            raise HTTPException(
+                status_code=403, detail="Explicit camera consent is required."
+            ) from None
+        except VisionUnavailableError:
+            raise HTTPException(
+                status_code=503, detail="No local vision runtime is available."
+            ) from None
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+
+        return analysis.to_dict()
 
     @application.post(
         "/vision/sequence",
