@@ -56,3 +56,33 @@ def test_the_root_endpoint_still_returns_json():
     body = client().get("/").json()
 
     assert body["project"] == "Tazvera AI Companion"
+
+
+# --- memories panel --------------------------------------------------------
+
+
+def test_the_page_has_a_memory_panel():
+    body = client().get("/ui").text
+
+    assert 'id="memPanel"' in body
+    assert "Memories on this machine" in body
+
+
+def test_the_panel_reads_and_deletes_through_the_api():
+    body = client().get("/ui").text
+
+    assert 'fetch("/memory")' in body
+    assert 'method: "DELETE"' in body
+
+
+def test_the_panel_explains_when_memory_is_unavailable():
+    body = client().get("/ui").text
+
+    assert "Memory is not available." in body
+    assert "Nothing stored yet." in body
+
+
+def test_the_panel_only_loads_when_opened():
+    body = client().get("/ui").text
+
+    assert 'memPanel.addEventListener("toggle"' in body
