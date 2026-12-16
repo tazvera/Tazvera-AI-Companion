@@ -86,3 +86,27 @@ def test_the_panel_only_loads_when_opened():
     body = client().get("/ui").text
 
     assert 'memPanel.addEventListener("toggle"' in body
+
+
+# --- approvals panel -------------------------------------------------------
+
+
+def test_the_page_has_an_approval_panel():
+    body = client().get("/ui").text
+
+    assert 'id="actPanel"' in body
+    assert "Waiting for your approval" in body
+
+
+def test_the_panel_reads_pending_actions_and_can_resolve_them():
+    body = client().get("/ui").text
+
+    assert 'fetch("/actions/pending")' in body
+    # the URL is assembled from the id and the verb, so check both parts
+    assert '"/actions/" + encodeURIComponent(id) + "/" + verb' in body
+    assert 'act(item.action_id, "approve")' in body
+    assert 'act(item.action_id, "reject")' in body
+
+
+def test_the_panel_says_when_nothing_is_waiting():
+    assert "Nothing is waiting." in client().get("/ui").text

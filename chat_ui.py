@@ -59,6 +59,7 @@ CHAT_PAGE = """<!DOCTYPE html>
   .mem { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; font-size: 14px; }
   .mem small { color: var(--dim); font-size: 11.5px; display: block; margin-top: 2px; }
   .mem button { min-width: 0; padding: 5px 10px; font-size: 12.5px; background: transparent; color: var(--warn); border-color: var(--line); }
+  .mem .row button:first-child { background: var(--accent); color: #f7fffd; border-color: var(--accent); }
   .empty { color: var(--dim); font-size: 13.5px; }
   .check input { accent-color: var(--accent); }
 </style>
@@ -70,6 +71,12 @@ CHAT_PAGE = """<!DOCTYPE html>
   </header>
   <main>
     <div id="log" aria-live="polite"></div>
+    <details class="panel" id="actPanel">
+      <summary>Waiting for your approval</summary>
+      <div class="panel__body">
+        <div id="actList" class="empty">Open to load.</div>
+      </div>
+    </details>
     <details class="panel" id="memPanel">
       <summary>Memories on this machine</summary>
       <div class="panel__body">
@@ -153,6 +160,81 @@ CHAT_PAGE = """<!DOCTYPE html>
 
   memPanel.addEventListener("toggle", function () {
     if (memPanel.open) loadMemories();
+  });
+
+  var actPanel = document.getElementById("actPanel");
+  var actList = document.getElementById("actList");
+
+  function act(id, verb) {
+    return fetch("/actions/" + encodeURIComponent(id) + "/" + verb, { method: "POST" })
+      .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, b: b }; }); })
+      .then(function (result) {
+        if (!result.ok) {
+          actList.className = "empty";
+          actList.textContent = typeof result.b.detail === "string"
+            ? result.b.detail
+            : "That action could not be " + verb + "d.";
+          return;
+        }
+        loadActions();
+      });
+  }
+
+  function loadActions() {
+    actList.className = "";
+    actList.textContent = "Loading…";
+    fetch("/actions/pending")
+      .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, b: b }; }); })
+      .then(function (result) {
+        if (!result.ok) {
+          actList.className = "empty";
+          actList.textContent = "Could not reach the API.";
+          return;
+        }
+        if (!result.b.length) {
+          actList.className = "empty";
+          actList.textContent = "Nothing is waiting.";
+          return;
+        }
+        actList.textContent = "";
+        result.b.forEach(function (item) {
+          var row = document.createElement("div");
+          row.className = "mem";
+          var left = document.createElement("div");
+          var title = document.createElement("div");
+          title.textContent = item.description;
+          var meta = document.createElement("small");
+          meta.textContent = item.action_type;
+          left.appendChild(title);
+          left.appendChild(meta);
+
+          var buttons = document.createElement("div");
+          buttons.className = "row";
+          var yes = document.createElement("button");
+          yes.type = "button";
+          yes.textContent = "Approve";
+          yes.addEventListener("click", function () { act(item.action_id, "approve"); });
+          var no = document.createElement("button");
+          no.type = "button";
+          no.className = "ghost";
+          no.textContent = "Reject";
+          no.addEventListener("click", function () { act(item.action_id, "reject"); });
+          buttons.appendChild(yes);
+          buttons.appendChild(no);
+
+          row.appendChild(left);
+          row.appendChild(buttons);
+          actList.appendChild(row);
+        });
+      })
+      .catch(function () {
+        actList.className = "empty";
+        actList.textContent = "Could not reach the API.";
+      });
+  }
+
+  actPanel.addEventListener("toggle", function () {
+    if (actPanel.open) loadActions();
   });
 
   function bubble(text, cls, meta) {
