@@ -1,0 +1,154 @@
+"""A one-page chat window for the local API.
+
+Swagger is fine for checking an endpoint, but not for talking to a companion.
+This page is served by the app itself: no build step, no CDN, no external
+asset, and it only ever calls the API on the same origin.
+"""
+
+CHAT_PAGE = """<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tazvera AI Companion</title>
+<style>
+  :root {
+    --bg: #f6f4ef;
+    --surface: #ffffff;
+    --line: #ddd8cd;
+    --text: #1d2430;
+    --dim: #6d7787;
+    --accent: #0f766e;
+    --warn: #9a3412;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", "Noto Sans Devanagari", system-ui, sans-serif;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  header { width: 100%; max-width: 720px; padding: 22px 18px 10px; }
+  h1 { font-size: 19px; margin: 0 0 4px; font-weight: 600; }
+  .sub { font-size: 13px; color: var(--dim); }
+  main { width: 100%; max-width: 720px; flex: 1; padding: 8px 18px 18px; display: flex; flex-direction: column; gap: 12px; }
+  #log { flex: 1; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding: 4px 0; min-height: 240px; }
+  .msg { padding: 11px 14px; border-radius: 12px; max-width: 88%; white-space: pre-wrap; line-height: 1.5; font-size: 15px; }
+  .me { align-self: flex-end; background: var(--accent); color: #f7fffd; }
+  .bot { align-self: flex-start; background: var(--surface); border: 1px solid var(--line); }
+  .meta { font-size: 11.5px; color: var(--dim); margin-top: 6px; letter-spacing: .02em; }
+  form { display: flex; gap: 8px; align-items: flex-end; }
+  textarea {
+    flex: 1; resize: none; min-height: 48px; max-height: 140px; padding: 12px;
+    font: inherit; font-size: 15px; color: var(--text); background: var(--surface);
+    border: 1px solid var(--line); border-radius: 10px;
+  }
+  textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  select, button {
+    font: inherit; font-size: 14px; padding: 11px 12px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--text);
+  }
+  button { background: var(--accent); color: #f7fffd; border-color: var(--accent); cursor: pointer; min-width: 92px; }
+  button:disabled { opacity: .55; cursor: default; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .err { color: var(--warn); font-size: 13px; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Tazvera AI Companion</h1>
+    <div class="sub">Runs on this machine. Nothing leaves it.</div>
+  </header>
+  <main>
+    <div id="log" aria-live="polite"></div>
+    <form id="f">
+      <textarea id="m" placeholder="तुमचा संदेश लिहा…" rows="1" required></textarea>
+      <div class="row">
+        <select id="lang" aria-label="Language">
+          <option value="auto">Auto</option>
+          <option value="mr">मराठी</option>
+          <option value="hi">हिंदी</option>
+          <option value="en">English</option>
+        </select>
+        <button id="send" type="submit">Send</button>
+      </div>
+    </form>
+    <div class="err" id="err"></div>
+  </main>
+<script>
+  var log = document.getElementById("log");
+  var form = document.getElementById("f");
+  var input = document.getElementById("m");
+  var lang = document.getElementById("lang");
+  var send = document.getElementById("send");
+  var err = document.getElementById("err");
+
+  function bubble(text, cls, meta) {
+    var div = document.createElement("div");
+    div.className = "msg " + cls;
+    div.textContent = text;
+    if (meta) {
+      var m = document.createElement("div");
+      m.className = "meta";
+      m.textContent = meta;
+      div.appendChild(m);
+    }
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var text = input.value.trim();
+    if (!text) return;
+
+    err.textContent = "";
+    bubble(text, "me", null);
+    input.value = "";
+    send.disabled = true;
+
+    fetch("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: text, language: lang.value })
+    })
+      .then(function (response) {
+        return response.json().then(function (body) {
+          return { ok: response.ok, status: response.status, body: body };
+        });
+      })
+      .then(function (result) {
+        if (!result.ok) {
+          var detail = result.body && result.body.detail;
+          err.textContent = typeof detail === "string" ? detail : "HTTP " + result.status;
+          return;
+        }
+        var body = result.body;
+        var meta = [body.status, body.language];
+        if (body.detected_primary_language) meta.push(body.detected_primary_language);
+        if (typeof body.language_confidence === "number" && body.language_confidence) {
+          meta.push("confidence " + body.language_confidence);
+        }
+        if (body.requires_approval) meta.push("needs approval");
+        bubble(body.reply, "bot", meta.join(" · "));
+      })
+      .catch(function () {
+        err.textContent = "The API did not answer. Is uvicorn still running?";
+      })
+      .then(function () {
+        send.disabled = false;
+        input.focus();
+      });
+  });
+
+  input.addEventListener("keydown", function (event) {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      form.requestSubmit();
+    }
+  });
+
+  input.focus();
+</script>
+</body>
+</html>
+"""

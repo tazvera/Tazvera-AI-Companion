@@ -1,0 +1,58 @@
+from fastapi.testclient import TestClient
+
+from config import Settings
+from main import create_app
+
+
+def client() -> TestClient:
+    return TestClient(create_app(Settings()))
+
+
+def test_the_page_is_served_as_html():
+    response = client().get("/ui")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/html")
+
+
+def test_the_page_talks_to_the_chat_endpoint():
+    body = client().get("/ui").text
+
+    assert 'fetch("/chat"' in body
+    assert "Tazvera AI Companion" in body
+
+
+def test_the_page_offers_all_three_languages():
+    body = client().get("/ui").text
+
+    for value in ('value="auto"', 'value="mr"', 'value="hi"', 'value="en"'):
+        assert value in body
+
+
+def test_the_page_loads_nothing_from_the_internet():
+    body = client().get("/ui").text
+
+    assert "http://" not in body
+    assert "https://" not in body
+    assert "<script src" not in body
+    assert "<link" not in body
+
+
+def test_the_page_shows_a_failed_request_instead_of_failing_silently():
+    body = client().get("/ui").text
+
+    assert "did not answer" in body
+    assert "err.textContent" in body
+
+
+def test_the_page_does_not_need_the_client_key():
+    page = TestClient(create_app(Settings(client_api_key="s3cret")))
+
+    assert page.get("/ui").status_code == 200
+    assert page.post("/chat", json={"message": "hello"}).status_code == 401
+
+
+def test_the_root_endpoint_still_returns_json():
+    body = client().get("/").json()
+
+    assert body["project"] == "Tazvera AI Companion"
