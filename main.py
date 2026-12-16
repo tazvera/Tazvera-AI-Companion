@@ -24,9 +24,10 @@ from dataclasses import asdict
 from typing import Any, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
+from chat_ui import CHAT_PAGE
 from chain_intelligence import ChainNodeUnavailableError, TazveraChainMonitor
 from language_engine.detector import detect_universal_language
 from language_engine.brain_bridge import build_brain_language_context
@@ -400,6 +401,11 @@ def create_app(
                 )
 
         return await call_next(request)
+
+    @application.get("/ui", response_class=HTMLResponse, include_in_schema=False)
+    def chat_page() -> str:
+        """A minimal chat window, so talking to the companion does not need Swagger."""
+        return CHAT_PAGE
 
     @application.get("/")
     def home() -> dict[str, str]:

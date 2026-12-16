@@ -120,6 +120,7 @@ http://127.0.0.1:8000/docs
 | GET    | `/actions/pending` | List actions waiting for approval            |
 | POST   | `/actions/{id}/approve` | Run an approved action once            |
 | POST   | `/actions/{id}/reject` | Refuse an action                        |
+| GET    | `/ui`     | Minimal chat window, no Swagger needed          |
 | GET    | `/brain/status` | Is a real model reachable, and is it installed? |
 | GET    | `/chain/status` | Read-only local chain node status               |
 | POST   | `/voice/transcribe` | Local speech to text (needs microphone consent) |
@@ -183,6 +184,7 @@ Tazvera-AI-Companion/
 ├── requirements.txt                 # Runtime dependencies
 ├── brain.py                         # AI Brain interface + provider selection
 ├── chain_intelligence.py            # Read-only, loopback-only chain monitor
+├── chat_ui.py                       # The /ui chat page, no build step
 ├── language_engine/                 # Script segmentation, lexicons, confidence
     ├── detector.py                  # detect_universal_language()
     ├── models.py                    # Detection result contracts
@@ -212,6 +214,7 @@ Tazvera-AI-Companion/
 ├── test_config.py                   # Settings parsing and precedence tests
 ├── test_main.py                     # Route, validation and language tests
 ├── test_brain.py                    # Provider seam, fake provider, 503 path
+├── test_chat_ui.py                  # Page is served, offline, calls /chat
 ├── test_chain.py                    # Loopback rules, method allow-list, 503
 ├── test_dataset.py                  # Language, secret and dedup rules
 ├── test_intent.py                   # Sensitive-intent gate, memory context, prompts
