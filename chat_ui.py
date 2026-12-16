@@ -51,6 +51,8 @@ CHAT_PAGE = """<!DOCTYPE html>
   button:disabled { opacity: .55; cursor: default; }
   .row { display: flex; gap: 8px; align-items: center; }
   .err { color: var(--warn); font-size: 13px; }
+  .check { display: inline-flex; gap: 6px; align-items: center; font-size: 13.5px; color: var(--dim); white-space: nowrap; }
+  .check input { accent-color: var(--accent); }
 </style>
 </head>
 <body>
@@ -63,6 +65,9 @@ CHAT_PAGE = """<!DOCTYPE html>
     <form id="f">
       <textarea id="m" placeholder="तुमचा संदेश लिहा…" rows="1" required></textarea>
       <div class="row">
+        <label class="check" title="Store this message in encrypted memory on this machine">
+          <input type="checkbox" id="remember"> Remember
+        </label>
         <select id="lang" aria-label="Language">
           <option value="auto">Auto</option>
           <option value="mr">मराठी</option>
@@ -81,6 +86,7 @@ CHAT_PAGE = """<!DOCTYPE html>
   var lang = document.getElementById("lang");
   var send = document.getElementById("send");
   var err = document.getElementById("err");
+  var remember = document.getElementById("remember");
 
   function bubble(text, cls, meta) {
     var div = document.createElement("div");
@@ -109,7 +115,11 @@ CHAT_PAGE = """<!DOCTYPE html>
     fetch("/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: text, language: lang.value })
+      body: JSON.stringify({
+        message: text,
+        language: lang.value,
+        remember: remember.checked
+      })
     })
       .then(function (response) {
         return response.json().then(function (body) {
@@ -129,6 +139,7 @@ CHAT_PAGE = """<!DOCTYPE html>
           meta.push("confidence " + body.language_confidence);
         }
         if (body.requires_approval) meta.push("needs approval");
+        if (body.memory_saved) meta.push("remembered");
         bubble(body.reply, "bot", meta.join(" · "));
       })
       .catch(function () {
