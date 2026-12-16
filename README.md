@@ -47,8 +47,8 @@ Version: 0.1.0
   unverified. Any other provider name stops startup.
 - **Language detection.** `language="auto"` uses a placeholder script check (Devanagari → Marathi, else English). Hindi and Marathi share a script, so Hindi input currently gets the Marathi reply.
 - **Memory.** Encrypted, consent-gated storage with list/delete/wipe. `/chat`
-  feeds the most recent approved memories into the prompt, but only when a real
-  provider exists — the `none` provider never reads them.
+  feeds the most recent approved memories into the prompt, and `remember: true`
+  on a chat request stores that turn. Nothing is stored without it.
 - **Voice.** Speech to text and text to speech exist and are consent-gated, but
   need a local backend (`faster-whisper` or `piper`); without one the API answers
   503. No audio was processed in this environment.
@@ -111,7 +111,7 @@ http://127.0.0.1:8000/docs
 | ------ | --------- | ---------------------------------------------------- |
 | GET    | `/`       | Project name, version, status                        |
 | GET    | `/health` | Health, `brain` state, provider, memory/voice flags  |
-| POST   | `/chat`   | Placeholder reply; validates input and language      |
+| POST   | `/chat`   | Reply; `remember: true` stores the turn in memory    |
 | POST   | `/memory` | Store one encrypted memory (needs `user_consent`)    |
 | GET    | `/memory` | List your decrypted memories                         |
 | DELETE | `/memory/{id}` | Delete one memory                               |

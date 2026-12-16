@@ -126,11 +126,13 @@ class ChatRequest(BaseModel):
 
     ``message`` is required and capped at MAX_MESSAGE_LENGTH characters;
     ``language`` accepts only the supported values, so an unknown language
-    is rejected with 422 instead of being echoed back.
+    is rejected with 422 instead of being echoed back. ``remember`` is the
+    per-message consent to store this turn in encrypted memory.
     """
 
     message: str = Field(..., max_length=MAX_MESSAGE_LENGTH)
     language: Language = "auto"
+    remember: bool = False
 
 
 class ChatResponse(BaseModel):
@@ -140,6 +142,7 @@ class ChatResponse(BaseModel):
     requires_approval: bool = False
     pending_action: ActionRequest | None = None
     memory_used_count: int = 0
+    memory_saved: bool = False
     # Phase 5: surface Universal Language Engine metadata honestly.
     # Only mr / hi / en are used for actual reply text today; other detected
     # languages are reported but mapped to a supported reply language.
@@ -568,6 +571,20 @@ def create_app(
             reply += APPROVAL_NOTICES.get(language, APPROVAL_NOTICES["en"])
             status = "approval_required"
 
+        memory_saved = False
+        if request.remember and memory_store is not None:
+            try:
+                memory_store.save_memory(
+                    content=message,
+                    category="conversation",
+                    language=language,
+                    user_consent=True,
+                )
+                memory_saved = True
+            except (PrivacyConsentError, ValueError, MemoryKeyError):
+                # A failed save must not swallow the reply the user is waiting for.
+                memory_saved = False
+
         return ChatResponse(
             reply=reply,
             language=language,
@@ -575,6 +592,7 @@ def create_app(
             requires_approval=pending_action is not None,
             pending_action=pending_action,
             memory_used_count=memory_used_count,
+            memory_saved=memory_saved,
             language_confidence=(
                 detection.confidence if detection is not None else 1.0
             ),
