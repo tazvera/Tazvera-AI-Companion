@@ -52,6 +52,14 @@ CHAT_PAGE = """<!DOCTYPE html>
   .row { display: flex; gap: 8px; align-items: center; }
   .err { color: var(--warn); font-size: 13px; }
   .check { display: inline-flex; gap: 6px; align-items: center; font-size: 13.5px; color: var(--dim); white-space: nowrap; }
+  .panel { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+  .panel summary { cursor: pointer; padding: 10px 13px; font-size: 13.5px; color: var(--dim); }
+  .panel[open] summary { border-bottom: 1px solid var(--line); }
+  .panel__body { padding: 10px 13px 13px; display: grid; gap: 8px; }
+  .mem { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; font-size: 14px; }
+  .mem small { color: var(--dim); font-size: 11.5px; display: block; margin-top: 2px; }
+  .mem button { min-width: 0; padding: 5px 10px; font-size: 12.5px; background: transparent; color: var(--warn); border-color: var(--line); }
+  .empty { color: var(--dim); font-size: 13.5px; }
   .check input { accent-color: var(--accent); }
 </style>
 </head>
@@ -62,6 +70,12 @@ CHAT_PAGE = """<!DOCTYPE html>
   </header>
   <main>
     <div id="log" aria-live="polite"></div>
+    <details class="panel" id="memPanel">
+      <summary>Memories on this machine</summary>
+      <div class="panel__body">
+        <div id="memList" class="empty">Open to load.</div>
+      </div>
+    </details>
     <form id="f">
       <textarea id="m" placeholder="तुमचा संदेश लिहा…" rows="1" required></textarea>
       <div class="row">
@@ -87,6 +101,59 @@ CHAT_PAGE = """<!DOCTYPE html>
   var send = document.getElementById("send");
   var err = document.getElementById("err");
   var remember = document.getElementById("remember");
+  var memPanel = document.getElementById("memPanel");
+  var memList = document.getElementById("memList");
+
+  function loadMemories() {
+    memList.className = "";
+    memList.textContent = "Loading…";
+    fetch("/memory")
+      .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, b: b }; }); })
+      .then(function (result) {
+        if (!result.ok) {
+          memList.className = "empty";
+          memList.textContent = typeof result.b.detail === "string"
+            ? result.b.detail
+            : "Memory is not available.";
+          return;
+        }
+        if (!result.b.length) {
+          memList.className = "empty";
+          memList.textContent = "Nothing stored yet.";
+          return;
+        }
+        memList.textContent = "";
+        result.b.forEach(function (entry) {
+          var row = document.createElement("div");
+          row.className = "mem";
+          var left = document.createElement("div");
+          var text = document.createElement("div");
+          text.textContent = entry.content;
+          var meta = document.createElement("small");
+          meta.textContent = entry.category + " · " + entry.language;
+          left.appendChild(text);
+          left.appendChild(meta);
+          var del = document.createElement("button");
+          del.type = "button";
+          del.textContent = "Delete";
+          del.addEventListener("click", function () {
+            fetch("/memory/" + encodeURIComponent(entry.id), { method: "DELETE" })
+              .then(function () { loadMemories(); });
+          });
+          row.appendChild(left);
+          row.appendChild(del);
+          memList.appendChild(row);
+        });
+      })
+      .catch(function () {
+        memList.className = "empty";
+        memList.textContent = "Could not reach the API.";
+      });
+  }
+
+  memPanel.addEventListener("toggle", function () {
+    if (memPanel.open) loadMemories();
+  });
 
   function bubble(text, cls, meta) {
     var div = document.createElement("div");
