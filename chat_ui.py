@@ -75,6 +75,7 @@ CHAT_PAGE = """<!DOCTYPE html>
   </header>
   <main>
     <div id="log" aria-live="polite"></div>
+  <button type="button" id="clear-chat" class="ghost">Clear conversation</button>
     <details class="panel" id="actPanel">
       <summary>Waiting for your approval</summary>
       <div class="panel__body">
@@ -295,6 +296,33 @@ CHAT_PAGE = """<!DOCTYPE html>
     if (actPanel.open) loadActions();
   });
 
+  var STORE_KEY = "tazvera.chat.v1";
+  var MAX_SAVED = 40;
+
+  function savedTurns() {
+    try {
+      var raw = window.localStorage.getItem(STORE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function remember(role, text, meta) {
+    var turns = savedTurns();
+    turns.push({ role: role, text: text, meta: meta || "" });
+    if (turns.length > MAX_SAVED) turns = turns.slice(turns.length - MAX_SAVED);
+    try {
+      window.localStorage.setItem(STORE_KEY, JSON.stringify(turns));
+    } catch (e) {
+      /* a full or blocked store must not break the chat */
+    }
+  }
+
+  function clearSaved() {
+    try { window.localStorage.removeItem(STORE_KEY); } catch (e) {}
+  }
+
   function bubble(text, cls, meta) {
     var div = document.createElement("div");
     div.className = "msg " + cls;
@@ -309,6 +337,15 @@ CHAT_PAGE = """<!DOCTYPE html>
     log.scrollTop = log.scrollHeight;
   }
 
+  savedTurns().forEach(function (turn) {
+    bubble(turn.text, turn.role, turn.meta);
+  });
+
+  document.getElementById("clear-chat").addEventListener("click", function () {
+    clearSaved();
+    log.textContent = "";
+  });
+
   form.addEventListener("submit", function (event) {
     event.preventDefault();
     var text = input.value.trim();
@@ -316,6 +353,7 @@ CHAT_PAGE = """<!DOCTYPE html>
 
     err.textContent = "";
     bubble(text, "me", null);
+    remember("me", text, "");
     input.value = "";
     send.disabled = true;
 
@@ -351,6 +389,7 @@ CHAT_PAGE = """<!DOCTYPE html>
         if (body.persona) meta.push(body.persona);
         if (body.language_mismatch) meta.push("answer came in another language");
         bubble(body.reply, "bot", meta.join(" · "));
+        remember("bot", body.reply, meta.join(" · "));
       })
       .catch(function () {
         err.textContent = "The API did not answer. Is uvicorn still running?";
