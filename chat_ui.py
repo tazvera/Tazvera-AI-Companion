@@ -346,6 +346,7 @@ CHAT_PAGE = """<!DOCTYPE html>
         if (body.requires_approval) meta.push("needs approval");
         if (body.memory_saved) meta.push("remembered");
         if (body.persona) meta.push(body.persona);
+        if (body.language_mismatch) meta.push("answer came in another language");
         bubble(body.reply, "bot", meta.join(" · "));
       })
       .catch(function () {
