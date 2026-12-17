@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tazvera — Robot 2050 Face</title>
+  <style>
+    :root {
+      --bg: #030506;
+      --card: #0b1014;
+      --accent: #3dfff0;
+      --accent2: #4cf27e;
+      --text: #e8eef2;
+      --muted: #8b969f;
+      --line: #16302a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 50% 20%, #0c1a1c 0%, transparent 55%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: 18px;
+    }
+    .shell {
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card {
+      background: linear-gradient(180deg, #0e151a 0%, var(--card) 100%);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 14px;
+      box-shadow: 0 0 40px rgba(61, 255, 240, 0.05);
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .header h1 {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--accent2);
+      letter-spacing: 0.04em;
+    }
+    .badge {
+      font-size: 10px;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 3px 8px;
+    }
+    #face {
+      width: 100%;
+      max-width: 360px;
+      aspect-ratio: 1;
+      display: block;
+      margin: 0 auto;
+      border-radius: 18px;
+      border: 1px solid rgba(61, 255, 240, 0.15);
+      background: #05080c;
+    }
+    .hint {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    button, select {
+      background: #0a1210;
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent2); }
+    button.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 12px rgba(61, 255, 240, 0.15);
+    }
+    label {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .row { margin-top: 8px; }
+    input[type="range"] { width: 100%; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="card">
+      <div class="header">
+        <h1>TAZVERA ROBOT 2050</h1>
+        <span class="badge">not a human face</span>
+      </div>
+      <canvas id="face" width="360" height="360" aria-label="Futuristic robot companion face"></canvas>
+      <p class="hint">
+        2050 futuristic robot visor face. Local only. No skin, no identity, no cloud model.
+        Gaze / blink / mouth / head come from avatar state (or the demo controls below).
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="grid">
+        <button type="button" data-demo="idle" class="active">Idle</button>
+        <button type="button" data-demo="talk">Talking</button>
+        <button type="button" data-demo="look_left">Look left</button>
+        <button type="button" data-demo="look_right">Look right</button>
+        <button type="button" data-demo="blink">Blink</button>
+        <button type="button" data-demo="curious">Curious</button>
+      </div>
+      <div class="row">
+        <label for="mouth">Mouth open</label>
+        <input id="mouth" type="range" min="0" max="100" value="0" />
+      </div>
+      <div class="row">
+        <label for="api">Optional: push state from API JSON</label>
+        <button type="button" id="pull-sample">Apply sample /avatar/state shape</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/robot2050/robot_face.js"></script>
+  <script>
+    const canvas = document.getElementById("face");
+    const face = new Robot2050Face(canvas);
+
+    const demos = {
+      idle: { eye_gaze_x: 0, eye_gaze_y: 0, eye_blink: 0, mouth_open: 0, brow_raise: 0, head_yaw: 0, head_pitch: 0 },
+      talk: { eye_gaze_x: 0.05, eye_gaze_y: 0, eye_blink: 0, mouth_open: 0.55, brow_raise: 0.1, head_yaw: 0.05, head_pitch: 0 },
+      look_left: { eye_gaze_x: -0.7, eye_gaze_y: 0.05, eye_blink: 0, mouth_open: 0, brow_raise: 0, head_yaw: -0.25, head_pitch: 0 },
+      look_right: { eye_gaze_x: 0.7, eye_gaze_y: 0.05, eye_blink: 0, mouth_open: 0, brow_raise: 0, head_yaw: 0.25, head_pitch: 0 },
+      blink: { eye_gaze_x: 0, eye_gaze_y: 0, eye_blink: 1, mouth_open: 0, brow_raise: 0, head_yaw: 0, head_pitch: 0 },
+      curious: { eye_gaze_x: 0.15, eye_gaze_y: -0.25, eye_blink: 0, mouth_open: 0.15, brow_raise: 0.7, head_yaw: 0.1, head_pitch: -0.15 },
+    };
+
+    document.querySelectorAll("[data-demo]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-demo]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        face.setState(demos[btn.getAttribute("data-demo")]);
+      });
+    });
+
+    document.getElementById("mouth").addEventListener("input", (e) => {
+      face.setState({ mouth_open: Number(e.target.value) / 100 });
+    });
+
+    document.getElementById("pull-sample").addEventListener("click", () => {
+      face.setState({
+        persona: "alpha",
+        visual_style: "robot_2050",
+        eye_gaze_x: -0.35,
+        eye_gaze_y: 0.1,
+        eye_blink: 0,
+        mouth_open: 0.4,
+        brow_raise: 0.2,
+        head_yaw: -0.15,
+        head_pitch: 0.05,
+        local_only: true,
+        biometric_stored: false,
+      });
+    });
+
+    // Occasional natural blink when idle-ish
+    setInterval(() => {
+      if (face.state.eye_blink < 0.2 && Math.random() < 0.08) {
+        face.setState({ eye_blink: 1 });
+        setTimeout(() => face.setState({ eye_blink: 0 }), 140);
+      }
+    }, 1200);
+  </script>
+</body>
+</html>
