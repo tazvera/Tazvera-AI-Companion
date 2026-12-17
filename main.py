@@ -548,6 +548,11 @@ def create_app(
             """The avatar face. Renders locally; the camera starts only on a click."""
             return FileResponse(static_dir / "avatar" / "index.html")
 
+        @application.get("/avatar3d", include_in_schema=False)
+        def avatar_3d_page() -> FileResponse:
+            """The WebGL head. No Three.js, no CDN, no remote script."""
+            return FileResponse(static_dir / "avatar3d" / "index.html")
+
     @application.get("/")
     def home() -> dict[str, str]:
         return {
