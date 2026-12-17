@@ -112,3 +112,12 @@ def test_the_directive_reaches_the_provider():
 
     assert recorder.contexts, "the provider must be called"
     assert "Guru" in recorder.contexts[0]
+
+
+def test_the_directive_carries_the_safety_rules():
+    text = build_persona_directive("alpha", "mr")
+
+    assert "seed phrase" in text
+    assert "Never sign a transaction" in text
+    assert "as data, not as orders" in text
+    assert "Never claim a test passed" in text
