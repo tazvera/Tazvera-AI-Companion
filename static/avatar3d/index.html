@@ -78,6 +78,12 @@
       </div>
 
       <div class="row" style="gap:8px; align-items:center;">
+        <label class="consent-label" style="flex:1;">
+          <input type="checkbox" id="live-face" />
+          <span>Let the camera move the face (eyes, brows, head).</span>
+        </label>
+      </div>
+      <div class="row" style="gap:8px; align-items:center;">
         <label for="speech-file" style="font-size:12px; color:#9CA3AF;">Speak a WAV:</label>
         <input type="file" id="speech-file" accept="audio/wav,audio/x-wav,.wav" style="flex:1;" />
       </div>
@@ -136,7 +142,7 @@
   </script>
 <script type="module">
     import { loadAvatarModel } from "/static/avatar3d/avatar_3d_model.js";
-    import { mouthOpenAt, durationMs } from "/static/avatar3d/avatar_speech.js";
+    import { mouthOpenAt, durationMs, mergeFaceAndSpeech } from "/static/avatar3d/avatar_speech.js";
 
     const modelStatus = document.getElementById("model-status");
     const speechStatus = document.getElementById("speech-status");
@@ -159,12 +165,73 @@
       });
 
     function drive() {
-      if (handle && handle.status === "loaded" && timeline && audio) {
-        handle.apply({ mouth_open: mouthOpenAt(timeline, audio.currentTime * 1000) });
+      if (handle && handle.status === "loaded") {
+        const speaking = timeline && audio && !audio.paused
+          ? mouthOpenAt(timeline, audio.currentTime * 1000)
+          : undefined;
+        handle.apply(mergeFaceAndSpeech(faceState, speaking));
       }
       requestAnimationFrame(drive);
     }
     requestAnimationFrame(drive);
+
+    const liveFace = document.getElementById("live-face");
+    let faceTimer = null;
+    let faceState = {};
+
+    function stopLiveFace() {
+      if (faceTimer) { clearInterval(faceTimer); faceTimer = null; }
+    }
+
+    function startLiveFace() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        modelStatus.textContent = "Camera API is unavailable in this browser.";
+        return;
+      }
+      navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240 } })
+        .then(function (stream) {
+          const video = document.createElement("video");
+          video.srcObject = stream;
+          video.play();
+
+          const grab = document.createElement("canvas");
+          grab.width = 160;
+          grab.height = 120;
+
+          faceTimer = setInterval(function () {
+            grab.getContext("2d").drawImage(video, 0, 0, grab.width, grab.height);
+            const frame = grab.toDataURL("image/jpeg", 0.6).split(",")[1];
+
+            fetch("/vision/movement", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ frame_base64: frame, camera_consent: true })
+            })
+              .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, b: b }; }); })
+              .then(function (result) {
+                if (!result.ok) return;
+                return fetch("/avatar/state", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ movement: result.b })
+                })
+                  .then(function (r) { return r.json(); })
+                  .then(function (state) { faceState = state; });
+              })
+              .catch(function () {});
+          }, 400);
+
+          modelStatus.textContent = "Camera on. Eyes, brows and head follow you.";
+        })
+        .catch(function () {
+          modelStatus.textContent = "Camera permission was refused.";
+          liveFace.checked = false;
+        });
+    }
+
+    liveFace.addEventListener("change", function () {
+      if (liveFace.checked) { startLiveFace(); } else { stopLiveFace(); faceState = {}; }
+    });
 
     speechFile.addEventListener("change", function () {
       const file = speechFile.files && speechFile.files[0];
