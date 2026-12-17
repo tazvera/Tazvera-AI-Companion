@@ -1,5 +1,7 @@
 import base64
 
+import pytest
+
 from fastapi.testclient import TestClient
 
 from avatar import PERSONA_PROFILES, map_movement_to_avatar_state, select_adaptive_persona
@@ -72,10 +74,12 @@ def test_an_unknown_persona_falls_back_to_the_neutral_one():
     assert select_adaptive_persona({}, user_choice="auto") == "alpha"
 
 
-def test_gaze_is_clamped_to_the_unit_range():
-    state = map_movement_to_avatar_state({"iris_horizontal_offset": 5.0})
+def test_gaze_outside_the_unit_range_is_refused():
+    """The mapping validates as well as the API: it no longer clamps quietly."""
+    with pytest.raises(ValueError):
+        map_movement_to_avatar_state({"iris_horizontal_offset": 5.0})
 
-    assert state.eye_gaze_x == 1.0
+    assert map_movement_to_avatar_state({"iris_horizontal_offset": 0.4}).eye_gaze_x == 0.4
 
 
 # --- endpoint --------------------------------------------------------------
@@ -146,3 +150,17 @@ def test_the_endpoint_respects_the_client_key():
     locked = TestClient(create_app(Settings(client_api_key="s3cret")))
 
     assert locked.post("/avatar/state", json={"movement": SAMPLE}).status_code == 401
+
+
+def test_a_false_offset_is_refused_not_treated_as_zero():
+    """Regression: ``value or 0.0`` silently turned False into a neutral gaze."""
+    with pytest.raises(ValueError):
+        map_movement_to_avatar_state({"iris_horizontal_offset": False})
+
+
+def test_an_absent_cue_is_unknown_not_invalid():
+    """A missing cue means "not measured"; only a present, bad one is an error."""
+    state = map_movement_to_avatar_state({"eye_movement": {"state": "gaze_left"}})
+
+    assert state.mouth_open == 0.0
+    assert state.eye_gaze_x == 0.0

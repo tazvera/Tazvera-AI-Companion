@@ -11,6 +11,7 @@ the avatar looks, not what the companion knows.
 
 from __future__ import annotations
 
+import math
 from dataclasses import asdict, dataclass
 from typing import Any, Dict, Mapping
 
@@ -41,7 +42,78 @@ class AvatarRenderState:
         return asdict(self)
 
 
+SUPPORTED_PERSONAS = tuple(PERSONA_PROFILES)
+
+ALLOWED_EYE_STATES = frozenset(
+    {
+        "open_steady", "blink_or_closed", "gaze_left", "gaze_right",
+        "gaze_up", "gaze_down", "unknown",
+    }
+)
+ALLOWED_LIP_STATES = frozenset({"still", "speaking_or_moving", "open", "unknown"})
+ALLOWED_EYEBROW_STATES = frozenset({"neutral", "raised", "furrowed", "unknown"})
+ALLOWED_HEAD_STATES = frozenset(
+    {
+        "centered", "turned_left", "turned_right", "tilted_up", "tilted_down",
+        "moving", "unknown",
+    }
+)
+
 DEFAULT_PERSONA = "alpha"
+
+
+def validate_persona(value: Any) -> str:
+    """Return a supported persona, or raise.
+
+    ``auto`` is a request meaning "no choice", not a persona, so it is refused
+    here; the caller resolves it to the default before asking for a look.
+    """
+    if not isinstance(value, str):
+        raise ValueError("persona must be a string.")
+
+    choice = value.strip().lower()
+
+    if choice not in SUPPORTED_PERSONAS:
+        raise ValueError(
+            f"persona must be one of {', '.join(SUPPORTED_PERSONAS)}."
+        )
+
+    return choice
+
+
+def _check_number(value: Any, low: float, high: float, name: str) -> float:
+    """A real, finite number in range. Bools, strings, NaN and inf are refused."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{name} must be a number.")
+
+    if math.isnan(value) or math.isinf(value):
+        raise ValueError(f"{name} must be finite.")
+
+    if not low <= value <= high:
+        raise ValueError(f"{name} must be between {low} and {high}.")
+
+    return float(value)
+
+
+def _check_cue(payload: Mapping[str, Any], field: str, allowed: frozenset[str]) -> str:
+    """Validate one cue if present; a missing cue means "unknown", not invalid."""
+    cue = payload.get(field)
+
+    if cue is None:
+        return "unknown"
+
+    if not isinstance(cue, Mapping):
+        raise ValueError(f"{field} must be an object.")
+
+    state = cue.get("state", "unknown")
+
+    if state not in allowed:
+        raise ValueError(f"{field}.state is not a known state.")
+
+    if "confidence" in cue:
+        _check_number(cue["confidence"], 0.0, 1.0, f"{field}.confidence")
+
+    return state
 
 
 def select_adaptive_persona(
@@ -64,16 +136,32 @@ def select_adaptive_persona(
 
 def map_movement_to_avatar_state(
     movement_payload: Mapping[str, Any],
-    user_choice: str = "auto",
+    user_choice: str | None = None,
+    persona: str | None = None,
 ) -> AvatarRenderState:
-    persona = select_adaptive_persona(movement_payload, user_choice=user_choice)
-    eye_state = (movement_payload.get("eye_movement") or {}).get("state", "unknown")
-    lip_state = (movement_payload.get("lip_movement") or {}).get("state", "unknown")
-    brow_state = (movement_payload.get("eyebrow_movement") or {}).get("state", "unknown")
-    head_state = (movement_payload.get("head_movement") or {}).get("state", "unknown")
+    """Map validated cues to avatar parameters.
 
-    hx = float(movement_payload.get("iris_horizontal_offset") or 0.0)
-    vy = float(movement_payload.get("iris_vertical_offset") or 0.0)
+    ``persona`` is the newer spelling; ``user_choice`` is kept so existing
+    callers keep working. Bad input raises ``ValueError`` here as well as at
+    the API boundary, because this function is public too.
+    """
+    if movement_payload is None or not isinstance(movement_payload, Mapping):
+        raise ValueError("movement must be an object.")
+
+    choice = persona if persona is not None else (user_choice or "auto")
+    persona_id = select_adaptive_persona(movement_payload, user_choice=choice)
+
+    eye_state = _check_cue(movement_payload, "eye_movement", ALLOWED_EYE_STATES)
+    lip_state = _check_cue(movement_payload, "lip_movement", ALLOWED_LIP_STATES)
+    brow_state = _check_cue(movement_payload, "eyebrow_movement", ALLOWED_EYEBROW_STATES)
+    head_state = _check_cue(movement_payload, "head_movement", ALLOWED_HEAD_STATES)
+
+    # An absent offset means "not measured"; anything present is validated.
+    # (``value or 0.0`` would have swallowed False and 0.0 alike.)
+    raw_h = movement_payload.get("iris_horizontal_offset")
+    raw_v = movement_payload.get("iris_vertical_offset")
+    hx = 0.0 if raw_h is None else _check_number(raw_h, -1.0, 1.0, "iris_horizontal_offset")
+    vy = 0.0 if raw_v is None else _check_number(raw_v, -1.0, 1.0, "iris_vertical_offset")
     blink = 1.0 if eye_state == "blink_or_closed" else 0.0
 
     mouth_open = 0.0
@@ -92,7 +180,7 @@ def map_movement_to_avatar_state(
     head_pitch = -0.3 if head_state == "tilted_up" else (0.3 if head_state == "tilted_down" else 0.0)
 
     return AvatarRenderState(
-        persona=persona,
+        persona=persona_id,
         eye_gaze_x=round(max(-1.0, min(1.0, hx)), 4),
         eye_gaze_y=round(max(-1.0, min(1.0, vy)), 4),
         eye_blink=blink,
