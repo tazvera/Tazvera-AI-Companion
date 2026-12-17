@@ -110,3 +110,20 @@ def test_the_panel_reads_pending_actions_and_can_resolve_them():
 
 def test_the_panel_says_when_nothing_is_waiting():
     assert "Nothing is waiting." in client().get("/ui").text
+
+
+# --- persona selector ------------------------------------------------------
+
+
+def test_the_page_offers_every_persona():
+    body = client().get("/ui").text
+
+    for key in ("alpha", "beta", "gamma", "delta"):
+        assert f'value="{key}"' in body
+
+
+def test_the_page_sends_the_chosen_persona():
+    body = client().get("/ui").text
+
+    assert "persona: persona.value" in body
+    assert "body.persona" in body

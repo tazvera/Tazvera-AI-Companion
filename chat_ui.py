@@ -91,6 +91,12 @@ CHAT_PAGE = """<!DOCTYPE html>
         <label class="check" title="Store this message in encrypted memory on this machine">
           <input type="checkbox" id="remember"> Remember
         </label>
+        <select id="persona" aria-label="Persona" title="How the companion speaks">
+          <option value="alpha">Bhau</option>
+          <option value="beta">Tai</option>
+          <option value="gamma">Guru</option>
+          <option value="delta">Mitra</option>
+        </select>
         <select id="lang" aria-label="Language">
           <option value="auto">Auto</option>
           <option value="mr">मराठी</option>
@@ -107,6 +113,7 @@ CHAT_PAGE = """<!DOCTYPE html>
   var form = document.getElementById("f");
   var input = document.getElementById("m");
   var lang = document.getElementById("lang");
+  var persona = document.getElementById("persona");
   var send = document.getElementById("send");
   var err = document.getElementById("err");
   var remember = document.getElementById("remember");
@@ -269,7 +276,8 @@ CHAT_PAGE = """<!DOCTYPE html>
       body: JSON.stringify({
         message: text,
         language: lang.value,
-        remember: remember.checked
+        remember: remember.checked,
+        persona: persona.value
       })
     })
       .then(function (response) {
@@ -291,6 +299,7 @@ CHAT_PAGE = """<!DOCTYPE html>
         }
         if (body.requires_approval) meta.push("needs approval");
         if (body.memory_saved) meta.push("remembered");
+        if (body.persona) meta.push(body.persona);
         bubble(body.reply, "bot", meta.join(" · "));
       })
       .catch(function () {

@@ -37,7 +37,7 @@ Version: 0.1.0
 - Path-aware request body caps (64 KB default; Voice/Vision routes use their configured higher limits) and a per-client rate limit on `/chat` (100 requests per 60 s, 429 with `Retry-After`)
 - Roadmap for a fully local, self-hosted brain in `docs/SOVEREIGN_AI_ROADMAP.md`,
   and as a page with an English / Hindi / Marathi switch in `docs/roadmap.html`
-- 657 automated tests and a GitHub Actions workflow that runs them on every push and pull request
+- 659 automated tests and a GitHub Actions workflow that runs them on every push and pull request
 
 ### NOT implemented yet — do not assume these work
 
@@ -124,7 +124,7 @@ http://127.0.0.1:8000/docs
 | GET    | `/device/commands` | Commands a device may act on now        |
 | POST   | `/device/commands/{id}/deliver` | Hand a command over once   |
 | DELETE | `/device/commands` | Forget every queued command             |
-| GET    | `/ui`     | Chat window, stored memories, and pending approvals |
+| GET    | `/ui`     | Chat window with persona, memories and approvals |
 | GET    | `/avatar` | Animated face that renders the movement cues  |
 | GET    | `/avatar3d` | WebGL head; local .glb/.vrm, live face cues, speaks and lip-syncs |
 | GET    | `/brain/status` | Is a real model reachable, and is it installed? |
