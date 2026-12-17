@@ -76,3 +76,46 @@ console.log(JSON.stringify({
     assert out["after"] == 0
     assert out["empty"] == 0
     assert out["duration"] == 120
+
+
+# --- live face + speech ----------------------------------------------------
+
+
+def test_the_page_has_a_live_face_toggle():
+    body = (STATIC / "index.html").read_text(encoding="utf-8")
+
+    assert 'id="live-face"' in body
+    assert "startLiveFace" in body
+    assert '"/vision/movement"' in body
+    assert '"/avatar/state"' in body
+
+
+def test_the_camera_tracks_are_stopped_when_switched_off():
+    body = (STATIC / "index.html").read_text(encoding="utf-8")
+
+    assert "clearInterval(faceTimer)" in body
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_speech_wins_the_mouth_and_the_camera_keeps_the_rest():
+    script = """
+import { mergeFaceAndSpeech } from './static/avatar3d/avatar_speech.js';
+const face = { eye_gaze_x: 0.4, brow_raise: 0.3, mouth_open: 0.9, head_yaw: 0.2 };
+console.log(JSON.stringify({
+  speaking: mergeFaceAndSpeech(face, 0.2),
+  silent: mergeFaceAndSpeech(face, undefined),
+  clamped: mergeFaceAndSpeech(face, 5)
+}));
+"""
+    result = subprocess.run(
+        ["node", "--input-type=module", "-e", script],
+        capture_output=True, text=True, cwd=str(ROOT),
+    )
+    assert result.returncode == 0, result.stderr
+    out = json.loads(result.stdout)
+
+    assert out["speaking"]["mouth_open"] == pytest.approx(0.2)
+    assert out["speaking"]["eye_gaze_x"] == pytest.approx(0.4)
+    assert out["speaking"]["brow_raise"] == pytest.approx(0.3)
+    assert out["silent"]["mouth_open"] == pytest.approx(0.9)
+    assert out["clamped"]["mouth_open"] == 1.0

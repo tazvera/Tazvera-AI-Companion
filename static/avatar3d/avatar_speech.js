@@ -36,3 +36,18 @@ export function stateAt(timeline, timeMs, baseState) {
   state.mouth_open = mouthOpenAt(timeline, timeMs);
   return state;
 }
+
+/**
+ * Combine the face the camera sees with the mouth that is speaking.
+ *
+ * The camera is a poor judge of a mouth that is already talking, so when there
+ * is a speech timeline the audio wins on mouth_open and the camera keeps the
+ * eyes, brows and head.
+ */
+export function mergeFaceAndSpeech(faceState, speechMouthOpen) {
+  const merged = Object.assign({}, faceState || {});
+  if (typeof speechMouthOpen === "number" && Number.isFinite(speechMouthOpen)) {
+    merged.mouth_open = Math.max(0, Math.min(1, speechMouthOpen));
+  }
+  return merged;
+}
