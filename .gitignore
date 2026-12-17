@@ -21,3 +21,7 @@ venv/
 # OS files
 .DS_Store
 Thumbs.db
+
+# The avatar model is the user's own file; it is not committed.
+static/avatar3d/models/*.vrm
+static/avatar3d/models/*.glb

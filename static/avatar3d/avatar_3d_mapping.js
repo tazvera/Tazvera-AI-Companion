@@ -17,6 +17,13 @@ export const MODEL_PATHS = [
 const ARKIT_FOR_BROW_UP = ["browInnerUp", "browOuterUpLeft", "browOuterUpRight"];
 const ARKIT_FOR_BROW_DOWN = ["browDownLeft", "browDownRight"];
 
+// VRoid Studio (and most VRM avatars) use their own names instead of ARKit's.
+// Both are written when both exist, so one mapping serves either model.
+const VROID_FOR_BLINK = ["Fcl_EYE_Close", "Fcl_EYE_Close_L", "Fcl_EYE_Close_R"];
+const VROID_FOR_MOUTH = "Fcl_MTH_A";
+const VROID_FOR_BROW_UP = "Fcl_BRW_Fun";
+const VROID_FOR_BROW_DOWN = "Fcl_BRW_Angry";
+
 function clamp(value, low, high, fallback) {
   const number = Number(value);
   if (value === undefined || value === null || !Number.isFinite(number)) {
@@ -55,10 +62,15 @@ export function mapStateToModel(state, available) {
   set("eyeBlinkRight", blink);
   set("jawOpen", mouth);
 
+  VROID_FOR_BLINK.forEach(function (name) { set(name, blink); });
+  set(VROID_FOR_MOUTH, mouth);
+
   if (brow >= 0) {
     ARKIT_FOR_BROW_UP.forEach(function (name) { set(name, brow); });
+    set(VROID_FOR_BROW_UP, brow);
   } else {
     ARKIT_FOR_BROW_DOWN.forEach(function (name) { set(name, -brow); });
+    set(VROID_FOR_BROW_DOWN, -brow);
   }
 
   // Looking right moves the left iris out and the right iris in.
