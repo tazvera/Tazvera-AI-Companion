@@ -36,6 +36,7 @@ from avatar import map_movement_to_avatar_state
 from capabilities import describe as describe_capabilities
 from chat_ui import CHAT_PAGE
 import safety
+from conversation import ConversationStore
 from redact import redact_pii
 from persona import DEFAULT_PERSONA, PERSONAS, PersonaError, build_persona_directive, resolve_persona
 from device_bridge import DEVICE_ACTION_TYPE, DeviceBridgeError, DeviceQueue
@@ -155,6 +156,8 @@ class ChatRequest(BaseModel):
     language: Language = "auto"
     remember: bool = False
     persona: str = DEFAULT_PERSONA
+    # Optional: send the same id on follow-up messages to keep the thread.
+    session_id: str = Field(default="", max_length=64)
 
     @field_validator("persona")
     @classmethod
@@ -448,6 +451,9 @@ def create_app(
 
     permission_gate = permissions if permissions is not None else PermissionGate()
     application.state.permissions = permission_gate
+
+    conversations = ConversationStore()
+    application.state.conversations = conversations
 
     device_queue = DeviceQueue()
     application.state.devices = device_queue
@@ -769,12 +775,15 @@ def create_app(
 
         # Who the companion is being goes first: it colours the reply, and it
         # is a choice the user made, never something read off their face.
+        thread = conversations.as_context(request.session_id) if request.session_id else ""
         persona_directive = build_persona_directive(request.persona, language)
         memory_context = (
             f"[Persona]\n{persona_directive}\n" + memory_context
             if memory_context
             else f"[Persona]\n{persona_directive}"
         )
+        if thread:
+            memory_context = f"{memory_context}\n{thread}"
 
         try:
             brain_reply = generate_with_attempts(
@@ -849,6 +858,11 @@ def create_app(
             except (PrivacyConsentError, ValueError, MemoryKeyError):
                 # A failed save must not swallow the reply the user is waiting for.
                 memory_saved = False
+
+        if request.session_id:
+            conversations.add(request.session_id, "user", message)
+            if isinstance(reply, str):
+                conversations.add(request.session_id, "assistant", reply)
 
         return ChatResponse(
             reply=reply,

@@ -1,0 +1,116 @@
+from fastapi.testclient import TestClient
+
+from config import Settings
+from conversation import ConversationStore
+from main import create_app
+
+
+def client(provider=None) -> TestClient:
+    return TestClient(create_app(Settings(), provider=provider))
+
+
+class Recorder:
+    name = "recorder"
+
+    def __init__(self):
+        self.contexts = []
+
+    def generate(self, message, language, context=""):
+        self.contexts.append(context)
+        return "मी तयार आहे आणि मी तुझ्यासोबत आहे भाई."
+
+
+# --- the store -------------------------------------------------------------
+
+
+def test_a_new_session_is_empty():
+    assert ConversationStore().recent("abc") == []
+
+
+def test_turns_are_kept_in_order():
+    store = ConversationStore()
+    store.add("abc", "user", "first")
+    store.add("abc", "assistant", "second")
+
+    assert [t.text for t in store.recent("abc")] == ["first", "second"]
+
+
+def test_the_window_is_bounded():
+    store = ConversationStore(max_turns=2)
+    for index in range(5):
+        store.add("abc", "user", f"turn {index}")
+
+    assert len(store.recent("abc")) == 2
+
+
+def test_sessions_do_not_mix():
+    store = ConversationStore()
+    store.add("a", "user", "for a")
+    store.add("b", "user", "for b")
+
+    assert [t.text for t in store.recent("a")] == ["for a"]
+
+
+def test_the_context_block_names_the_speakers():
+    store = ConversationStore()
+    store.add("abc", "user", "माझं नाव दत्तू आहे")
+    store.add("abc", "assistant", "नमस्कार दत्तू")
+
+    block = store.as_context("abc")
+
+    assert "User: माझं नाव दत्तू आहे" in block
+    assert "Tazvera: नमस्कार दत्तू" in block
+
+
+def test_the_oldest_session_is_dropped_first():
+    store = ConversationStore(max_sessions=2)
+    store.add("a", "user", "x")
+    store.add("b", "user", "y")
+    store.add("c", "user", "z")
+
+    assert store.session_count() == 2
+    assert store.recent("a") == []
+
+
+def test_a_session_can_be_forgotten():
+    store = ConversationStore()
+    store.add("abc", "user", "x")
+
+    assert store.forget("abc") == 1
+    assert store.recent("abc") == []
+
+
+# --- through /chat ---------------------------------------------------------
+
+
+def test_a_follow_up_sees_the_previous_turn():
+    provider = Recorder()
+    api = client(provider)
+
+    api.post("/chat", json={"message": "माझं नाव दत्तू आहे, लक्षात ठेव.", "session_id": "s1"})
+    api.post("/chat", json={"message": "माझं नाव काय आहे ते सांग.", "session_id": "s1"})
+
+    assert "Earlier in this conversation" in provider.contexts[-1]
+    assert "दत्तू" in provider.contexts[-1]
+
+
+def test_without_a_session_nothing_is_kept():
+    provider = Recorder()
+    api = client(provider)
+
+    api.post("/chat", json={"message": "माझं नाव दत्तू आहे."})
+    api.post("/chat", json={"message": "माझं नाव काय आहे?"})
+
+    assert "Earlier in this conversation" not in provider.contexts[-1]
+
+
+def test_two_sessions_stay_apart():
+    provider = Recorder()
+    api = client(provider)
+
+    api.post("/chat", json={"message": "माझं नाव दत्तू आहे.", "session_id": "a"})
+    api.post("/chat", json={"message": "माझं नाव आशा आहे.", "session_id": "b"})
+    api.post("/chat", json={"message": "माझं नाव काय?", "session_id": "a"})
+
+    assert "दत्तू" in provider.contexts[-1]
+    assert "आशा" not in provider.contexts[-1]
