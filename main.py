@@ -27,6 +27,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
+from avatar import map_movement_to_avatar_state
 from chat_ui import CHAT_PAGE
 from chain_intelligence import ChainNodeUnavailableError, TazveraChainMonitor
 from language_engine.detector import detect_universal_language
@@ -174,6 +175,15 @@ class VoiceSpeakRequest(BaseModel):
 class VisionFrameRequest(BaseModel):
     frame_base64: str = Field(..., max_length=6_000_000)
     camera_consent: bool = False
+
+
+class AvatarStateRequest(BaseModel):
+    """Either a movement payload from /vision/movement, or a frame to analyse."""
+
+    movement: dict[str, Any] | None = None
+    frame_base64: str | None = Field(default=None, max_length=6_000_000)
+    camera_consent: bool = False
+    persona: str = "auto"
 
 
 class VisionSequenceRequest(BaseModel):
@@ -851,6 +861,57 @@ def create_app(
             "biometric_identity_stored": result.biometric_identity_stored,
             "backend": result.backend,
         }
+
+    @application.post(
+        "/avatar/state",
+        dependencies=[Depends(require_client_key)],
+    )
+    def avatar_state(request: AvatarStateRequest) -> dict[str, Any]:
+        """Map movement cues to avatar parameters.
+
+        Accepts either a movement payload or a frame. A frame needs camera
+        consent and vision switched on, exactly like /vision/movement.
+        """
+        movement = request.movement
+
+        if movement is None:
+            if request.frame_base64 is None:
+                raise HTTPException(
+                    status_code=422,
+                    detail="Send either movement or frame_base64.",
+                )
+
+            if not config.vision_enabled:
+                raise HTTPException(
+                    status_code=503,
+                    detail="Vision is disabled. Set VISION_ENABLED=true to enable it.",
+                )
+
+            try:
+                frame = base64.b64decode(request.frame_base64, validate=True)
+            except (binascii.Error, ValueError):
+                raise HTTPException(
+                    status_code=422, detail="frame_base64 is not valid base64."
+                ) from None
+
+            try:
+                analysis, _observation = movement_engine.analyze_frame(
+                    frame_bytes=frame, camera_consent=request.camera_consent
+                )
+            except MovementConsentError:
+                raise HTTPException(
+                    status_code=403, detail="Explicit camera consent is required."
+                ) from None
+            except VisionUnavailableError:
+                raise HTTPException(
+                    status_code=503, detail="No local vision runtime is available."
+                ) from None
+            except ValueError as error:
+                raise HTTPException(status_code=422, detail=str(error)) from None
+
+            movement = analysis.to_dict()
+
+        return map_movement_to_avatar_state(movement, user_choice=request.persona).to_dict()
 
     @application.post(
         "/vision/movement",
