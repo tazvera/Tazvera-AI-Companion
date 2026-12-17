@@ -208,3 +208,10 @@ def test_a_blocked_store_does_not_break_the_chat():
     body = client().get("/ui").text
 
     assert "a full or blocked store must not break the chat" in body
+
+
+def test_the_page_sends_a_session_id_so_follow_ups_work():
+    body = client().get("/ui").text
+
+    assert "tazvera.session.v1" in body
+    assert "session_id: sessionId" in body
