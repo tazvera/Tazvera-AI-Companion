@@ -59,3 +59,28 @@ def test_a_local_provider_is_reported_as_connected():
 
     assert body["brain"]["connected"] is True
     assert body["brain"]["model"] == "qwen2.5:0.5b"
+
+
+def test_the_avatar_section_names_the_accepted_files():
+    body = client().get("/capabilities").json()
+
+    assert body["avatar"]["accepted_names"] == ["avatar.glb", "avatar.vrm"]
+
+
+def test_a_missing_model_is_reported_as_missing():
+    body = client().get("/capabilities").json()
+
+    assert body["avatar"]["model_present"] is False
+    assert body["avatar"]["model_file"] is None
+
+
+def test_a_present_model_is_reported_with_its_name(tmp_path, monkeypatch):
+    import capabilities
+
+    monkeypatch.setattr(capabilities, "MODEL_DIR", tmp_path)
+    (tmp_path / "avatar.vrm").write_bytes(b"glTF")
+
+    body = client().get("/capabilities").json()
+
+    assert body["avatar"]["model_present"] is True
+    assert body["avatar"]["model_file"] == "avatar.vrm"
