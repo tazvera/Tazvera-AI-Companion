@@ -146,7 +146,10 @@ CHAT_PAGE = """<!DOCTYPE html>
         var parts = [
           "memory " + state(c.memory.ready),
           "voice " + state(c.voice.enabled) + (c.voice.text_to_speech ? "" : " (no TTS)"),
-          "vision " + state(c.vision.enabled) + (c.vision.local_backend ? "" : " (no OpenCV)")
+          "vision " + state(c.vision.enabled) + (c.vision.local_backend ? "" : " (no OpenCV)"),
+          c.avatar && c.avatar.model_present
+            ? "avatar " + c.avatar.model_file
+            : "avatar no model file"
         ];
         capsBox.textContent = parts.join(" · ");
       })

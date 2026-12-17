@@ -170,3 +170,10 @@ def test_the_page_links_to_every_face():
 
     for path in ("/robot2050", "/avatar", "/avatar3d"):
         assert f'href="{path}"' in body
+
+
+def test_the_page_says_whether_an_avatar_file_was_found():
+    body = client().get("/ui").text
+
+    assert "c.avatar" in body
+    assert "avatar no model file" in body
