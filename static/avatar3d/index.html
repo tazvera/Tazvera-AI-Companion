@@ -46,7 +46,7 @@
       <span>Local-Only • Zero CDN</span>
     </section>
 
-    <section class="card">
+    <section class="card" id="procedural-card">
       <canvas id="avatar-3d-canvas" width="320" height="340" aria-label="Tazvera Local 3D Avatar"></canvas>
     </section>
 
@@ -162,6 +162,11 @@
       .then(function (loaded) {
         handle = loaded;
         if (loaded.status === "missing") return;
+        // The procedural head was the stand-in; with a real model loaded it
+        // would be a second face on the same page.
+        const stand_in = document.getElementById("procedural-card");
+        if (stand_in) stand_in.style.display = "none";
+
         modelStatus.textContent = "3D model loaded: " + loaded.morphNames.length + " morph targets"
           + (loaded.hasHeadBone ? ", head bone found." : ", no head bone.");
       })
