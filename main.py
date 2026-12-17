@@ -19,6 +19,7 @@ Haar-cascade vision reports face presence only; attention and posture are
 
 import base64
 import binascii
+import wave
 import secrets
 from dataclasses import asdict
 from pathlib import Path as FilePath
@@ -32,6 +33,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from avatar import map_movement_to_avatar_state
 from chat_ui import CHAT_PAGE
+from lip_sync import visemes_from_wav
 from chain_intelligence import ChainNodeUnavailableError, TazveraChainMonitor
 from language_engine.detector import detect_universal_language
 from language_engine.brain_bridge import build_brain_language_context
@@ -270,6 +272,13 @@ class AvatarMovementPayload(BaseModel):
         # An explicit null is a value that is not a number, so it is refused;
         # leaving the field out is how a caller says "not measured".
         return _finite_in_range(value, -1.0, 1.0, info.field_name)
+
+
+class VisemeRequest(BaseModel):
+    """A short WAV clip, base64 encoded, to turn into mouth shapes."""
+
+    audio_base64: str = Field(..., max_length=8_000_000)
+    frames_per_second: int = Field(default=25, ge=5, le=60)
 
 
 class AvatarStateRequest(BaseModel):
@@ -993,6 +1002,48 @@ def create_app(
             "frame_retained": result.frame_retained,
             "biometric_identity_stored": result.biometric_identity_stored,
             "backend": result.backend,
+        }
+
+    @application.post(
+        "/avatar/visemes",
+        dependencies=[Depends(require_client_key)],
+    )
+    def avatar_visemes(request: VisemeRequest) -> dict[str, Any]:
+        """Turn speech into a mouth-shape timeline.
+
+        This reads the audio the companion is about to speak, not the
+        microphone, so it needs no camera or microphone consent. Nothing is
+        stored; the timeline is returned and forgotten.
+        """
+        try:
+            audio = base64.b64decode(request.audio_base64, validate=True)
+        except (binascii.Error, ValueError):
+            raise HTTPException(
+                status_code=422, detail="audio_base64 is not valid base64."
+            ) from None
+
+        try:
+            frames = visemes_from_wav(audio, frames_per_second=request.frames_per_second)
+        except (wave.Error, EOFError):
+            raise HTTPException(
+                status_code=422, detail="audio_base64 is not a readable WAV file."
+            ) from None
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+
+        return {
+            "frames": [
+                {
+                    "index": frame.index,
+                    "time_ms": frame.time_ms,
+                    "viseme": frame.viseme,
+                    "amplitude": frame.amplitude,
+                    "mouth_open": frame.mouth_open,
+                }
+                for frame in frames
+            ],
+            "frame_count": len(frames),
+            "stored": False,
         }
 
     @application.post(
