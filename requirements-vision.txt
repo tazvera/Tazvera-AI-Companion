@@ -4,7 +4,8 @@
 #
 #   pip install -r requirements-vision.txt
 #
-# Both are local-only libraries. Neither sends a frame anywhere.
+# All three are local-only libraries. None of them send a frame anywhere.
 
+numpy>=1.26,<3
 opencv-python-headless>=4.9,<5
 mediapipe>=0.10,<1

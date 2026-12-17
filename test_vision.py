@@ -197,8 +197,24 @@ def test_sequence_endpoint_summarises_frames():
         calls["n"] += 1
         return result
 
+    # Sequence is served by the movement engine (Vision Test 2.1). Inject a
+    # landmark detector that mirrors the presence sequence so the endpoint
+    # still reports frames_analysed and presence_rate correctly.
+    from vision_cues import FacialLandmarksObservation, LocalVisionEngine
+
+    def landmark_sequential(frame):
+        count, attention, posture = sequential(frame)
+        return FacialLandmarksObservation(
+            face_detected=count > 0,
+            face_count=count,
+            detection_confidence=attention,
+        )
+
+    movement = LocalVisionEngine(landmark_detector=landmark_sequential)
     app = create_app(
-        Settings(vision_enabled=True), vision=analyzer(detector_callable=sequential)
+        Settings(vision_enabled=True),
+        vision=analyzer(detector_callable=sequential),
+        movement=movement,
     )
     client = TestClient(app)
 
@@ -214,8 +230,10 @@ def test_sequence_endpoint_summarises_frames():
     )
 
     assert response.status_code == 200
-    assert response.json()["frames_analysed"] == 2
-    assert response.json()["presence_rate"] == 0.5
+    body = response.json()
+    assert body["frames_analysed"] == 2
+    assert body["presence_rate"] == 0.5
+    assert "eye_movement_summary" in body
 
 
 def test_vision_endpoints_respect_the_client_key():

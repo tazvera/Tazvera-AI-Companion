@@ -1298,28 +1298,50 @@ def create_app(
                 ) from None
 
         try:
-            result = vision_analyzer.analyze_sequence(
+            movement_result = movement_engine.analyze_sequence(
                 frames=frames, camera_consent=request.camera_consent
             )
-        except CameraConsentError:
+        except MovementConsentError:
             raise HTTPException(
                 status_code=403, detail="Explicit camera consent is required."
             ) from None
-        except VisionRuntimeUnavailableError:
+        except VisionUnavailableError:
             raise HTTPException(
                 status_code=503, detail="No local vision runtime is available."
             ) from None
         except ValueError as error:
             raise HTTPException(status_code=422, detail=str(error)) from None
 
+        total = int(movement_result.get("total_frames", len(frames)))
+        faces = int(movement_result.get("face_detected_frames", 0))
+        presence_rate = (faces / total) if total else 0.0
+        # Honest: we do not invent attention from movement cues.
+        average_attention = 0.0
+        dominant_posture = "unknown"
+        head_summary = movement_result.get("head_movement_summary") or {}
+        if head_summary.get("dominant_state") not in (None, "unknown"):
+            dominant_posture = str(head_summary["dominant_state"])
+
         return {
-            "frames_analysed": result.frames_analysed,
-            "frames_with_face": result.frames_with_face,
-            "presence_rate": result.presence_rate,
-            "average_attention": result.average_attention,
-            "dominant_posture": result.dominant_posture.value,
-            "frame_retained": result.frame_retained,
-            "biometric_identity_stored": result.biometric_identity_stored,
+            # Backward-compatible presence fields
+            "frames_analysed": total,
+            "frames_with_face": faces,
+            "presence_rate": presence_rate,
+            "average_attention": average_attention,
+            "dominant_posture": dominant_posture,
+            "frame_retained": False,
+            "biometric_identity_stored": False,
+            # Vision Test 2.1 movement summaries
+            "eye_movement_summary": movement_result.get("eye_movement_summary"),
+            "lip_movement_summary": movement_result.get("lip_movement_summary"),
+            "eyebrow_movement_summary": movement_result.get(
+                "eyebrow_movement_summary"
+            ),
+            "head_movement_summary": movement_result.get("head_movement_summary"),
+            "attention_claimed": False,
+            "emotion_claimed": False,
+            "frames_retained": False,
+            "per_frame": movement_result.get("per_frame"),
         }
 
     @application.get(
