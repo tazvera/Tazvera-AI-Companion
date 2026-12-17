@@ -177,3 +177,34 @@ def test_the_page_says_whether_an_avatar_file_was_found():
 
     assert "c.avatar" in body
     assert "avatar no model file" in body
+
+
+# --- the conversation survives a refresh -----------------------------------
+
+
+def test_the_page_keeps_the_conversation_across_a_refresh():
+    body = client().get("/ui").text
+
+    assert "tazvera.chat.v1" in body
+    assert "localStorage.setItem" in body
+    assert "savedTurns().forEach" in body
+
+
+def test_both_sides_are_saved():
+    body = client().get("/ui").text
+
+    assert 'remember("me", text, "")' in body
+    assert 'remember("bot", body.reply' in body
+
+
+def test_the_user_can_clear_it():
+    body = client().get("/ui").text
+
+    assert 'id="clear-chat"' in body
+    assert "clearSaved()" in body
+
+
+def test_a_blocked_store_does_not_break_the_chat():
+    body = client().get("/ui").text
+
+    assert "a full or blocked store must not break the chat" in body
