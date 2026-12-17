@@ -28,7 +28,8 @@ def client() -> TestClient:
 def test_cues_become_avatar_parameters():
     state = map_movement_to_avatar_state(SAMPLE)
 
-    assert state.persona == "gamma"          # furrowed brow
+    # A furrowed brow is a movement, not a mood: the persona stays neutral.
+    assert state.persona == "alpha"
     assert state.eye_gaze_x == -0.45
     assert state.eye_gaze_y == 0.05
     assert state.mouth_open == 0.55          # speaking
@@ -65,8 +66,10 @@ def test_an_explicit_persona_wins():
         assert select_adaptive_persona(SAMPLE, user_choice=name) == name
 
 
-def test_an_unknown_persona_falls_back_to_the_adaptive_choice():
-    assert select_adaptive_persona(SAMPLE, user_choice="nobody") == "gamma"
+def test_an_unknown_persona_falls_back_to_the_neutral_one():
+    """No persona is inferred from the face, so the fallback is the default."""
+    assert select_adaptive_persona(SAMPLE, user_choice="nobody") == "alpha"
+    assert select_adaptive_persona({}, user_choice="auto") == "alpha"
 
 
 def test_gaze_is_clamped_to_the_unit_range():
@@ -81,7 +84,7 @@ def test_gaze_is_clamped_to_the_unit_range():
 def test_the_endpoint_maps_a_movement_payload():
     body = client().post("/avatar/state", json={"movement": SAMPLE}).json()
 
-    assert body["persona"] == "gamma"
+    assert body["persona"] == "alpha"
     assert body["mouth_open"] == 0.55
     assert body["biometric_stored"] is False
 

@@ -35,22 +35,31 @@ class AvatarRenderState:
     head_pitch: float
     local_only: bool = True
     biometric_stored: bool = False
+    personality_inferred: bool = False
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
 
 
-def select_adaptive_persona(movement_payload: Mapping[str, Any], user_choice: str = "auto") -> str:
+DEFAULT_PERSONA = "alpha"
+
+
+def select_adaptive_persona(
+    movement_payload: Mapping[str, Any], user_choice: str = "auto"
+) -> str:
+    """Return the persona the user chose, or the neutral default.
+
+    A furrowed brow is a movement, not a mood, so no persona is inferred from
+    the face: guessing a tone and presenting it back would be a claim the
+    system cannot support. ``movement_payload`` is accepted to keep the
+    signature stable and is deliberately unused.
+    """
     choice = (user_choice or "auto").strip().lower()
+
     if choice in PERSONA_PROFILES:
         return choice
 
-    brow_state = (movement_payload.get("eyebrow_movement") or {}).get("state", "unknown")
-    if brow_state == "furrowed":
-        return "gamma"
-    if brow_state == "raised":
-        return "delta"
-    return "alpha"
+    return DEFAULT_PERSONA
 
 
 def map_movement_to_avatar_state(
