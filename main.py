@@ -33,6 +33,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
 from avatar import map_movement_to_avatar_state
+from capabilities import describe as describe_capabilities
 from chat_ui import CHAT_PAGE
 from persona import DEFAULT_PERSONA, PERSONAS, PersonaError, build_persona_directive, resolve_persona
 from device_bridge import DEVICE_ACTION_TYPE, DeviceBridgeError, DeviceQueue
@@ -577,6 +578,11 @@ def create_app(
                 )
 
         return await call_next(request)
+
+    @application.get("/capabilities")
+    def capabilities() -> dict[str, Any]:
+        """What this machine can actually do, checked rather than assumed."""
+        return describe_capabilities(config, brain.name)
 
     @application.get("/personas")
     def list_personas() -> dict[str, Any]:
