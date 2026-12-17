@@ -184,3 +184,37 @@ def test_the_loader_accepts_a_vrm_as_well_as_a_glb():
     assert "/static/avatar3d/models/avatar.vrm" in mapping
     assert "for (const candidate of candidates)" in loader
     assert "avatar.glb or avatar.vrm" in mapping
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_vroid_morph_names_are_driven_too():
+    """A VRoid export names its shapes Fcl_*, not the ARKit names."""
+    script = """
+import { mapStateToModel } from './static/avatar3d/avatar_3d_mapping.js';
+const names = ['Fcl_EYE_Close', 'Fcl_EYE_Close_L', 'Fcl_EYE_Close_R',
+               'Fcl_MTH_A', 'Fcl_BRW_Fun', 'Fcl_BRW_Angry'];
+console.log(JSON.stringify({
+  blink: mapStateToModel({ eye_blink: 1 }, names),
+  mouth: mapStateToModel({ mouth_open: 0.8 }, names),
+  browUp: mapStateToModel({ brow_raise: 0.5 }, names),
+  browDown: mapStateToModel({ brow_raise: -0.5 }, names)
+}));
+"""
+    result = subprocess.run(
+        ["node", "--input-type=module", "-e", script],
+        capture_output=True, text=True, cwd=str(Path(__file__).resolve().parent),
+    )
+    assert result.returncode == 0, result.stderr
+    out = json.loads(result.stdout)
+
+    assert out["blink"]["morphTargets"]["Fcl_EYE_Close"] == 1.0
+    assert out["blink"]["morphTargets"]["Fcl_EYE_Close_L"] == 1.0
+    assert out["mouth"]["morphTargets"]["Fcl_MTH_A"] == pytest.approx(0.8)
+    assert out["browUp"]["morphTargets"]["Fcl_BRW_Fun"] == pytest.approx(0.5)
+    assert out["browDown"]["morphTargets"]["Fcl_BRW_Angry"] == pytest.approx(0.5)
+
+
+def test_a_committed_model_is_not_expected():
+    ignore = (Path(__file__).resolve().parent / ".gitignore").read_text(encoding="utf-8")
+
+    assert "static/avatar3d/models/*.vrm" in ignore
