@@ -127,7 +127,7 @@ http://127.0.0.1:8000/docs
 | POST   | `/voice/speak` | Local text to speech                            |
 | POST   | `/vision/analyze` | Non-identifying presence cue from one frame |
 | POST   | `/vision/movement` | Eye, lip, eyebrow and head movement cues      |
-| POST   | `/avatar/state` | Turn those cues into avatar parameters         |
+| POST   | `/avatar/state` | Turn those cues into avatar parameters (validated) |
 | POST   | `/vision/sequence` | Presence and attention summary over a burst |
 
 Example:

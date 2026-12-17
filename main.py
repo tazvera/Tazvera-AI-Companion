@@ -24,8 +24,9 @@ from dataclasses import asdict
 from typing import Any, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from avatar import map_movement_to_avatar_state
 from chat_ui import CHAT_PAGE
@@ -87,7 +88,15 @@ MAX_MESSAGE_LENGTH = 2000
 # Expensive routes are rate limited; / and /health stay reachable so
 # monitoring never gets a 429.
 RATE_LIMITED_PATHS = frozenset(
-    {"/chat", "/voice/transcribe", "/voice/speak", "/vision/analyze", "/vision/sequence"}
+    {
+        "/chat",
+        "/voice/transcribe",
+        "/voice/speak",
+        "/vision/analyze",
+        "/vision/sequence",
+        "/vision/movement",
+        "/avatar/state",
+    }
 )
 
 Language = Literal["auto", "hi", "mr", "en"]
@@ -177,13 +186,97 @@ class VisionFrameRequest(BaseModel):
     camera_consent: bool = False
 
 
+PERSONA_CHOICES = ("auto", "alpha", "beta", "gamma", "delta")
+
+EYE_STATES = (
+    "open_steady", "blink_or_closed", "gaze_left", "gaze_right",
+    "gaze_up", "gaze_down", "unknown",
+)
+LIP_STATES = ("still", "speaking_or_moving", "open", "unknown")
+BROW_STATES = ("neutral", "raised", "furrowed", "unknown")
+HEAD_STATES = (
+    "centered", "turned_left", "turned_right", "tilted_up", "tilted_down",
+    "moving", "unknown",
+)
+
+
+def _finite_in_range(value: Any, low: float, high: float, name: str) -> float:
+    """Accept a real number in range; refuse bools, strings, NaN and infinity."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{name} must be a number.")
+
+    if value != value or value in (float("inf"), float("-inf")):
+        raise ValueError(f"{name} must be finite.")
+
+    if not low <= value <= high:
+        raise ValueError(f"{name} must be between {low} and {high}.")
+
+    return float(value)
+
+
+class MovementCuePayload(BaseModel):
+    """One cue from /vision/movement, checked before it reaches the mapping."""
+
+    state: str
+    confidence: float = 0.0
+
+    @field_validator("confidence", mode="before")
+    @classmethod
+    def _check_confidence(cls, value: Any) -> float:
+        return _finite_in_range(value, 0.0, 1.0, "confidence")
+
+
+class EyeCue(MovementCuePayload):
+    state: Literal[
+        "open_steady", "blink_or_closed", "gaze_left", "gaze_right",
+        "gaze_up", "gaze_down", "unknown",
+    ]
+
+
+class LipCue(MovementCuePayload):
+    state: Literal["still", "speaking_or_moving", "open", "unknown"]
+
+
+class BrowCue(MovementCuePayload):
+    state: Literal["neutral", "raised", "furrowed", "unknown"]
+
+
+class HeadCue(MovementCuePayload):
+    state: Literal[
+        "centered", "turned_left", "turned_right", "tilted_up", "tilted_down",
+        "moving", "unknown",
+    ]
+
+
+class AvatarMovementPayload(BaseModel):
+    """The movement payload, fully validated.
+
+    Unknown keys are ignored so a newer cue does not break an older caller,
+    but every field that is present must be well formed.
+    """
+
+    eye_movement: EyeCue | None = None
+    lip_movement: LipCue | None = None
+    eyebrow_movement: BrowCue | None = None
+    head_movement: HeadCue | None = None
+    iris_horizontal_offset: float | None = None
+    iris_vertical_offset: float | None = None
+
+    @field_validator("iris_horizontal_offset", "iris_vertical_offset", mode="before")
+    @classmethod
+    def _check_offset(cls, value: Any, info) -> float:
+        # An explicit null is a value that is not a number, so it is refused;
+        # leaving the field out is how a caller says "not measured".
+        return _finite_in_range(value, -1.0, 1.0, info.field_name)
+
+
 class AvatarStateRequest(BaseModel):
     """Either a movement payload from /vision/movement, or a frame to analyse."""
 
-    movement: dict[str, Any] | None = None
+    movement: AvatarMovementPayload | None = None
     frame_base64: str | None = Field(default=None, max_length=6_000_000)
     camera_consent: bool = False
-    persona: str = "auto"
+    persona: Literal["auto", "alpha", "beta", "gamma", "delta"] = "auto"
 
 
 class VisionSequenceRequest(BaseModel):
@@ -371,7 +464,31 @@ def create_app(
         # Sequence may carry several frames; allow a modest multiple but
         # still bound total payload so memory cannot grow unbounded.
         "/vision/sequence": min(config.vision_max_bytes * 4, 16 * 1024 * 1024),
+        "/vision/movement": config.vision_max_bytes,
+        "/avatar/state": config.vision_max_bytes,
     }
+
+    @application.exception_handler(RequestValidationError)
+    async def validation_error_handler(request: Request, error: RequestValidationError):
+        """Report a validation failure without echoing the rejected input.
+
+        FastAPI's default body repeats the offending value. That is both a
+        privacy leak and a crash: a NaN or Infinity in the input cannot be
+        serialised back to JSON, so the handler itself would fail with a 500.
+        """
+        return JSONResponse(
+            status_code=422,
+            content={
+                "detail": [
+                    {
+                        "type": item.get("type"),
+                        "loc": list(item.get("loc", ())),
+                        "msg": item.get("msg"),
+                    }
+                    for item in error.errors()
+                ]
+            },
+        )
 
     @application.middleware("http")
     async def guard_request(request: Request, call_next):
@@ -872,7 +989,11 @@ def create_app(
         Accepts either a movement payload or a frame. A frame needs camera
         consent and vision switched on, exactly like /vision/movement.
         """
-        movement = request.movement
+        movement = (
+            request.movement.model_dump(exclude_none=True)
+            if request.movement is not None
+            else None
+        )
 
         if movement is None:
             if request.frame_base64 is None:

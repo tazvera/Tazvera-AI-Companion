@@ -1,44 +1,62 @@
 # Test Report — Tazvera AI Companion
 
-Every number below comes from an actual run of this repository, not from
-expectations. Reproduce it with `pytest -q`.
+Every number here comes from an actual run on 2026-12-17. Reproduce with
+`pytest -q`.
 
 ## Latest run
 
-- Date: 2026-12-16
-- Result: **472 passed, 1 warning, 23 subtests passed**
-- Command: `pytest -q`
+- Result: **569 passed, 1 warning, 23 subtests passed**
+- Failed: **0**
 
 ```
-472 passed, 1 warning, 23 subtests passed in 2.09s
+569 passed, 1 warning, 23 subtests passed in 3.48s
 ```
 
-## What the suite covers
+## Tests per file
 
-| Area | Test file |
+| Test file | Collected |
 | --- | --- |
-| Routes, validation, language, health | `test_main.py` |
-| Settings, parsing, precedence | `test_config.py` |
-| App factory and settings wiring | `test_app_config.py` |
-| Provider seam, fake provider, 503 | `test_brain.py` |
-| Local Ollama provider, loopback rules | `test_local_provider.py` |
-| Runtime probe, redaction, verify script | `test_runtime_health.py` |
-| Secret scrubbing and retries | `test_resilience.py` |
-| Sensitive intent, memory context | `test_intent.py` |
-| Encrypted memory, consent | `test_memory.py` |
-| Permission gate, client key | `test_permissions.py` |
-| Rate limiting, body caps | `test_ratelimit.py` |
-| Per-route caps, frame cap | `test_request_limits.py` |
-| Chain monitor, method allow-list | `test_chain.py` |
-| Dataset validation and export | `test_dataset.py` |
-| Training records, gates, manifest | `test_training_records.py`, `test_training_evaluator.py`, `test_training_pipeline.py` |
-| Language engine phase 1 and 2 | `test_language_engine.py`, `test_language_engine_phase2.py` |
-| Voice and vision consent | `test_voice.py`, `test_vision.py` |
+| `test_app_config.py` | 8 |
+| `test_avatar.py` | 14 |
+| `test_avatar_validation.py` | 41 |
+| `test_brain.py` | 16 |
+| `test_chain.py` | 37 |
+| `test_chat_language_integration.py` | 11 |
+| `test_chat_memory.py` | 7 |
+| `test_chat_ui.py` | 14 |
+| `test_config.py` | 40 |
+| `test_dataset.py` | 18 |
+| `test_intent.py` | 19 |
+| `test_language_engine.py` | 9 |
+| `test_language_engine_phase2.py` | 7 |
+| `test_local_provider.py` | 54 |
+| `test_main.py` | 26 |
+| `test_memory.py` | 20 |
+| `test_permissions.py` | 16 |
+| `test_ratelimit.py` | 17 |
+| `test_request_limits.py` | 11 |
+| `test_resilience.py` | 22 |
+| `test_runtime_health.py` | 21 |
+| `test_training_evaluator.py` | 18 |
+| `test_training_pipeline.py` | 21 |
+| `test_training_records.py` | 37 |
+| `test_vision.py` | 20 |
+| `test_vision_cues.py` | 17 |
+| `test_voice.py` | 28 |
+| **total** | **569** |
 
-## Not covered, because it does not run here
+## What this run covers
 
-- A real Ollama answer: the provider is mocked. `scripts/verify_local_runtime.py`
-  is the way to test it on a machine that has a model.
+Routes, validation, language handling, chat page and its panels, settings and
+precedence, per-route request caps and rate limiting, encrypted memory with
+per-turn consent, the permission gate, provider seam and local Ollama provider,
+redaction and retries, the chain monitor, dataset and training pipeline,
+language engine phases 1 and 2, voice and vision consent, and the avatar
+mapping with its payload validation.
+
+## Not covered, because it cannot run here
+
+- A real Ollama answer: the provider is mocked.
 - A real Tazvera Chain node: the RPC is mocked.
-- Real camera, microphone, or speech backends: injected in tests.
+- Real camera, microphone or speech backends: injected in tests.
 - Any trained model: none exists yet.
