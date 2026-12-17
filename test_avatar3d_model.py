@@ -175,3 +175,12 @@ def test_a_loaded_model_replaces_the_procedural_head():
 
     assert 'id="procedural-card"' in body
     assert 'stand_in.style.display = "none"' in body
+
+
+def test_the_loader_accepts_a_vrm_as_well_as_a_glb():
+    mapping = (STATIC / "avatar_3d_mapping.js").read_text(encoding="utf-8")
+    loader = (STATIC / "avatar_3d_model.js").read_text(encoding="utf-8")
+
+    assert "/static/avatar3d/models/avatar.vrm" in mapping
+    assert "for (const candidate of candidates)" in loader
+    assert "avatar.glb or avatar.vrm" in mapping
