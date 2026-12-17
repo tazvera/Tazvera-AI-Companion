@@ -70,6 +70,7 @@ CHAT_PAGE = """<!DOCTYPE html>
   <header>
     <h1>Tazvera AI Companion</h1>
     <div id="brain" class="sub">Checking the local model…</div>
+    <div id="caps" class="sub">Checking what this machine can do…</div>
     <div class="sub">Runs on this machine. Nothing leaves it. · <a href="/avatar">Avatar</a> · <a href="/avatar3d">Avatar 3D</a></div>
   </header>
   <main>
@@ -134,6 +135,25 @@ CHAT_PAGE = """<!DOCTYPE html>
   }
 
   showBrain();
+
+  var capsBox = document.getElementById("caps");
+
+  function showCaps() {
+    fetch("/capabilities")
+      .then(function (r) { return r.json(); })
+      .then(function (c) {
+        function state(on) { return on ? "on" : "off"; }
+        var parts = [
+          "memory " + state(c.memory.ready),
+          "voice " + state(c.voice.enabled) + (c.voice.text_to_speech ? "" : " (no TTS)"),
+          "vision " + state(c.vision.enabled) + (c.vision.local_backend ? "" : " (no OpenCV)")
+        ];
+        capsBox.textContent = parts.join(" · ");
+      })
+      .catch(function () { capsBox.textContent = "Could not read /capabilities."; });
+  }
+
+  showCaps();
 
   var log = document.getElementById("log");
   var form = document.getElementById("f");

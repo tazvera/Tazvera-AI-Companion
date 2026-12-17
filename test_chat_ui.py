@@ -144,3 +144,15 @@ def test_the_status_line_is_honest_when_the_check_fails():
     body = client().get("/ui").text
 
     assert "Model: could not be checked." in body
+
+
+# --- capability line -------------------------------------------------------
+
+
+def test_the_page_reports_what_is_on():
+    body = client().get("/ui").text
+
+    assert 'id="caps"' in body
+    assert 'fetch("/capabilities")' in body
+    assert "(no TTS)" in body
+    assert "(no OpenCV)" in body
