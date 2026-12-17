@@ -29,6 +29,8 @@ CHAT_PAGE = """<!DOCTYPE html>
   }
   header { width: 100%; max-width: 720px; padding: 22px 18px 10px; }
   h1 { font-size: 19px; margin: 0 0 4px; font-weight: 600; }
+  .sub a { color: var(--accent); text-decoration: none; }
+  .sub a:hover { text-decoration: underline; }
   .sub { font-size: 13px; color: var(--dim); }
   main { width: 100%; max-width: 720px; flex: 1; padding: 8px 18px 18px; display: flex; flex-direction: column; gap: 12px; }
   #log { flex: 1; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding: 4px 0; min-height: 240px; }
@@ -67,7 +69,7 @@ CHAT_PAGE = """<!DOCTYPE html>
 <body>
   <header>
     <h1>Tazvera AI Companion</h1>
-    <div class="sub">Runs on this machine. Nothing leaves it.</div>
+    <div class="sub">Runs on this machine. Nothing leaves it. · <a href="/avatar">Avatar</a></div>
   </header>
   <main>
     <div id="log" aria-live="polite"></div>

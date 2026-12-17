@@ -21,11 +21,13 @@ import base64
 import binascii
 import secrets
 from dataclasses import asdict
+from pathlib import Path as FilePath
 from typing import Any, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
 from avatar import map_movement_to_avatar_state
@@ -536,6 +538,15 @@ def create_app(
     def chat_page() -> str:
         """A minimal chat window, so talking to the companion does not need Swagger."""
         return CHAT_PAGE
+
+    static_dir = FilePath(__file__).resolve().parent / "static"
+    if static_dir.is_dir():
+        application.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
+
+        @application.get("/avatar", include_in_schema=False)
+        def avatar_page() -> FileResponse:
+            """The avatar face. Renders locally; the camera starts only on a click."""
+            return FileResponse(static_dir / "avatar" / "index.html")
 
     @application.get("/")
     def home() -> dict[str, str]:
