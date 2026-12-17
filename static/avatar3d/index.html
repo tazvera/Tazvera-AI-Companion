@@ -84,6 +84,11 @@
         </label>
       </div>
       <div class="row" style="gap:8px; align-items:center;">
+        <input id="speak-text" type="text" placeholder="Type something and the avatar will say it"
+               style="flex:1;" />
+        <button type="button" id="speak-btn">Speak</button>
+      </div>
+      <div class="row" style="gap:8px; align-items:center;">
         <label for="speech-file" style="font-size:12px; color:#9CA3AF;">Speak a WAV:</label>
         <input type="file" id="speech-file" accept="audio/wav,audio/x-wav,.wav" style="flex:1;" />
       </div>
@@ -231,6 +236,48 @@
 
     liveFace.addEventListener("change", function () {
       if (liveFace.checked) { startLiveFace(); } else { stopLiveFace(); faceState = {}; }
+    });
+
+    const speakText = document.getElementById("speak-text");
+    const speakBtn = document.getElementById("speak-btn");
+
+    speakBtn.addEventListener("click", function () {
+      const text = speakText.value.trim();
+      if (!text) return;
+
+      speechStatus.textContent = "Asking the local voice to speak…";
+      speakBtn.disabled = true;
+
+      fetch("/voice/speak", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: text, with_visemes: true })
+      })
+        .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, b: b }; }); })
+        .then(function (result) {
+          if (!result.ok) {
+            speechStatus.textContent = typeof result.b.detail === "string"
+              ? result.b.detail
+              : "The local voice is not available.";
+            return;
+          }
+          if (!result.b.viseme_count) {
+            speechStatus.textContent = result.b.viseme_error || "The voice returned no mouth shapes.";
+          } else {
+            speechStatus.textContent = result.b.viseme_count + " mouth shapes for this line.";
+          }
+
+          const audioBytes = atob(result.b.audio_base64);
+          const buffer = new Uint8Array(audioBytes.length);
+          for (let i = 0; i < audioBytes.length; i += 1) buffer[i] = audioBytes.charCodeAt(i);
+          const blob = new Blob([buffer], { type: result.b.mime_type || "audio/wav" });
+
+          timeline = result.b.visemes || [];
+          audio = new Audio(URL.createObjectURL(blob));
+          audio.play().catch(function () { speechStatus.textContent += " Could not play the audio."; });
+        })
+        .catch(function () { speechStatus.textContent = "Could not reach /voice/speak."; })
+        .then(function () { speakBtn.disabled = false; });
     });
 
     speechFile.addEventListener("change", function () {

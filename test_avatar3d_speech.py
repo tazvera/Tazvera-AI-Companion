@@ -119,3 +119,21 @@ console.log(JSON.stringify({
     assert out["speaking"]["brow_raise"] == pytest.approx(0.3)
     assert out["silent"]["mouth_open"] == pytest.approx(0.9)
     assert out["clamped"]["mouth_open"] == 1.0
+
+
+# --- speak a typed line ----------------------------------------------------
+
+
+def test_the_page_can_speak_a_typed_line():
+    body = (STATIC / "index.html").read_text(encoding="utf-8")
+
+    assert 'id="speak-text"' in body
+    assert 'id="speak-btn"' in body
+    assert '"/voice/speak"' in body
+    assert "with_visemes: true" in body
+
+
+def test_a_missing_voice_backend_is_reported_not_hidden():
+    body = (STATIC / "index.html").read_text(encoding="utf-8")
+
+    assert "The local voice is not available." in body
