@@ -15,6 +15,10 @@ REDACTED = "***REDACTED***"
 MIN_SECRET_LENGTH = 4
 
 SECRET_PATTERNS = (
+    # A 32-byte hex private key, and a PEM block: both are secrets a person can
+    # paste by accident while asking for help with a wallet.
+    re.compile(r"\b0x[0-9a-fA-F]{64}\b"),
+    re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----"),
     re.compile(r"AIzaSy[0-9A-Za-z_-]{10,}"),
     re.compile(r"sk-[0-9A-Za-z]{16,}"),
     re.compile(r"ghp_[0-9A-Za-z]{16,}"),

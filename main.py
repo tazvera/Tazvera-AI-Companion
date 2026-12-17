@@ -35,6 +35,7 @@ from pydantic import BaseModel, Field, field_validator
 from avatar import map_movement_to_avatar_state
 from capabilities import describe as describe_capabilities
 from chat_ui import CHAT_PAGE
+import safety
 from persona import DEFAULT_PERSONA, PERSONAS, PersonaError, build_persona_directive, resolve_persona
 from device_bridge import DEVICE_ACTION_TYPE, DeviceBridgeError, DeviceQueue
 from lip_sync import visemes_from_wav
@@ -730,6 +731,13 @@ def create_app(
                     language, SENSITIVE_ACTION_DESCRIPTIONS["en"]
                 ),
                 payload={"original_request": message},
+            )
+
+        refusal = safety.check(message)
+        if refusal is not None:
+            raise HTTPException(
+                status_code=403,
+                detail={"category": refusal.category, "message": refusal.message},
             )
 
         memory_used_count = 0
