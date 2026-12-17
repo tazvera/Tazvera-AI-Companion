@@ -163,3 +163,10 @@ def test_the_page_says_when_the_answer_came_in_another_language():
 
     assert "body.language_mismatch" in body
     assert "answer came in another language" in body
+
+
+def test_the_page_links_to_every_face():
+    body = client().get("/ui").text
+
+    for path in ("/robot2050", "/avatar", "/avatar3d"):
+        assert f'href="{path}"' in body
