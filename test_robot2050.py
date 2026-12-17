@@ -1,0 +1,62 @@
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from avatar import DEFAULT_VISUAL_STYLE, VISUAL_STYLES
+from config import Settings
+from main import create_app
+
+STATIC = Path(__file__).resolve().parent / "static" / "robot2050"
+
+
+def client() -> TestClient:
+    return TestClient(create_app(Settings()))
+
+
+def test_the_page_is_served():
+    response = client().get("/robot2050")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/html")
+
+
+def test_the_face_script_is_served():
+    response = client().get("/static/robot2050/robot_face.js")
+
+    assert response.status_code == 200
+    assert "javascript" in response.headers["content-type"]
+
+
+def test_nothing_comes_from_the_internet():
+    for name in ("index.html", "robot_face.js"):
+        text = (STATIC / name).read_text(encoding="utf-8")
+        assert "http://" not in text
+        assert "https://" not in text
+        assert "cdn." not in text
+
+
+def test_it_says_it_is_not_a_human_face():
+    body = (STATIC / "index.html").read_text(encoding="utf-8")
+
+    assert "not a human face" in body
+    assert "no identity" in body
+
+
+def test_it_reads_the_avatar_state_contract():
+    body = (STATIC / "robot_face.js").read_text(encoding="utf-8")
+
+    for field in ("eye_gaze_x", "eye_blink", "mouth_open", "brow_raise", "head_yaw"):
+        assert field in body
+
+
+def test_the_robot_is_the_default_face_and_the_glb_is_optional():
+    assert DEFAULT_VISUAL_STYLE == "robot_2050"
+    assert VISUAL_STYLES["robot_2050"]["renderer"] == "robot2050"
+    assert "avatar3d_model" in VISUAL_STYLES
+
+
+def test_the_design_note_exists():
+    note = Path("docs/AVATAR-ROBOT-2050.md")
+
+    assert note.is_file()
+    assert "robot" in note.read_text(encoding="utf-8").lower()

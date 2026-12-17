@@ -614,6 +614,11 @@ def create_app(
             """The WebGL head. No Three.js, no CDN, no remote script."""
             return FileResponse(static_dir / "avatar3d" / "index.html")
 
+        @application.get("/robot2050", include_in_schema=False)
+        def robot_2050_page() -> FileResponse:
+            """The 2050 visor face: a robot, not a human 3D likeness."""
+            return FileResponse(static_dir / "robot2050" / "index.html")
+
     @application.get("/")
     def home() -> dict[str, str]:
         return {

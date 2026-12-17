@@ -59,6 +59,28 @@ ALLOWED_HEAD_STATES = frozenset(
     }
 )
 
+# Presentation skins. Persona is a tone label; visual_style is how the face
+# looks. robot_2050 is the companion face: a futuristic visor, not a human 3D
+# likeness and not a Ready Player Me head.
+VISUAL_STYLES: Dict[str, Dict[str, str]] = {
+    "robot_2050": {
+        "id": "robot_2050",
+        "label": "Tazvera 2050",
+        "renderer": "robot2050",
+        "path": "/static/robot2050/",
+        "description": "Futuristic robot visor face, no human skin",
+    },
+    "avatar3d_model": {
+        "id": "avatar3d_model",
+        "label": "User GLB/VRM",
+        "renderer": "avatar3d",
+        "path": "/static/avatar3d/",
+        "description": "Optional local GLB/VRM when the user supplies a model",
+    },
+}
+
+DEFAULT_VISUAL_STYLE = "robot_2050"
+
 DEFAULT_PERSONA = "alpha"
 
 
