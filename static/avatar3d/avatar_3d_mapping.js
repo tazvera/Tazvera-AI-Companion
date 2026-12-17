@@ -7,6 +7,13 @@
 
 export const MODEL_PATH = "/static/avatar3d/models/avatar.glb";
 
+// VRoid Studio exports .vrm, which is glTF underneath, so both names are
+// tried in turn. The page says what it looked for rather than failing quietly.
+export const MODEL_PATHS = [
+  "/static/avatar3d/models/avatar.glb",
+  "/static/avatar3d/models/avatar.vrm",
+];
+
 const ARKIT_FOR_BROW_UP = ["browInnerUp", "browOuterUpLeft", "browOuterUpRight"];
 const ARKIT_FOR_BROW_DOWN = ["browDownLeft", "browDownRight"];
 
@@ -75,4 +82,4 @@ export function mapStateToModel(state, available) {
 }
 
 export const MODEL_MISSING_MESSAGE =
-  "No 3D model yet. Put avatar.glb in static/avatar3d/models/ — see models/README.md.";
+  "No 3D model yet. Put avatar.glb or avatar.vrm in static/avatar3d/models/ — see models/README.md.";

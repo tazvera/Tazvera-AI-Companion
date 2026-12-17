@@ -9,7 +9,7 @@
 
 import * as THREE from "three";
 import { GLTFLoader } from "/static/avatar3d/vendor/GLTFLoader.js";
-import { MODEL_PATH, MODEL_MISSING_MESSAGE, mapStateToModel } from "/static/avatar3d/avatar_3d_mapping.js";
+import { MODEL_PATH, MODEL_PATHS, MODEL_MISSING_MESSAGE, mapStateToModel } from "/static/avatar3d/avatar_3d_mapping.js";
 
 const HEAD_BONE = /head/i;
 
@@ -49,9 +49,16 @@ export async function modelExists(url) {
 export async function loadAvatarModel(options) {
   const settings = options || {};
   const onStatus = typeof settings.onStatus === "function" ? settings.onStatus : function () {};
-  const url = settings.url || MODEL_PATH;
+  let url = settings.url || null;
 
-  if (!(await modelExists(url))) {
+  if (!url) {
+    const candidates = Array.isArray(MODEL_PATHS) ? MODEL_PATHS : [MODEL_PATH];
+    for (const candidate of candidates) {
+      if (await modelExists(candidate)) { url = candidate; break; }
+    }
+  }
+
+  if (!url) {
     onStatus(MODEL_MISSING_MESSAGE, "warning");
     return { status: "missing", message: MODEL_MISSING_MESSAGE };
   }
