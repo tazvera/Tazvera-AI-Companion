@@ -34,6 +34,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from avatar import map_movement_to_avatar_state
 from chat_ui import CHAT_PAGE
+from persona import DEFAULT_PERSONA, PERSONAS, PersonaError, build_persona_directive, resolve_persona
 from device_bridge import DEVICE_ACTION_TYPE, DeviceBridgeError, DeviceQueue
 from lip_sync import visemes_from_wav
 from chain_intelligence import ChainNodeUnavailableError, TazveraChainMonitor
@@ -149,6 +150,15 @@ class ChatRequest(BaseModel):
     message: str = Field(..., max_length=MAX_MESSAGE_LENGTH)
     language: Language = "auto"
     remember: bool = False
+    persona: str = DEFAULT_PERSONA
+
+    @field_validator("persona")
+    @classmethod
+    def _known_persona(cls, value: str) -> str:
+        try:
+            return resolve_persona(value).key
+        except PersonaError as error:
+            raise ValueError(str(error)) from None
 
 
 class ChatResponse(BaseModel):
@@ -159,6 +169,7 @@ class ChatResponse(BaseModel):
     pending_action: ActionRequest | None = None
     memory_used_count: int = 0
     memory_saved: bool = False
+    persona: str = DEFAULT_PERSONA
     # Phase 5: surface Universal Language Engine metadata honestly.
     # Only mr / hi / en are used for actual reply text today; other detected
     # languages are reported but mapped to a supported reply language.
@@ -567,6 +578,17 @@ def create_app(
 
         return await call_next(request)
 
+    @application.get("/personas")
+    def list_personas() -> dict[str, Any]:
+        """The personas a caller may ask for. Presentation only, never inferred."""
+        return {
+            "personas": [
+                {"key": item.key, "label": item.label, "tone": item.tone}
+                for item in PERSONAS.values()
+            ],
+            "default": DEFAULT_PERSONA,
+        }
+
     @application.get("/ui", response_class=HTMLResponse, include_in_schema=False)
     def chat_page() -> str:
         """A minimal chat window, so talking to the companion does not need Swagger."""
@@ -721,6 +743,15 @@ def create_app(
                 + memory_context
             )
 
+        # Who the companion is being goes first: it colours the reply, and it
+        # is a choice the user made, never something read off their face.
+        persona_directive = build_persona_directive(request.persona, language)
+        memory_context = (
+            f"[Persona]\n{persona_directive}\n" + memory_context
+            if memory_context
+            else f"[Persona]\n{persona_directive}"
+        )
+
         try:
             brain_reply = generate_with_attempts(
                 brain,
@@ -769,6 +800,7 @@ def create_app(
             pending_action=pending_action,
             memory_used_count=memory_used_count,
             memory_saved=memory_saved,
+            persona=request.persona,
             language_confidence=(
                 detection.confidence if detection is not None else 1.0
             ),
