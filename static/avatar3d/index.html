@@ -77,6 +77,9 @@
         <button type="button" class="danger" id="stop-camera-btn" style="flex:1;">Stop Camera</button>
       </div>
 
+      <div id="model-status" class="status" role="status" aria-live="polite">
+        Checking for a 3D model…
+      </div>
       <div id="status-box" class="status" role="status" aria-live="polite">
         Ready. Camera is off.
       </div>
@@ -84,8 +87,18 @@
 
     <video id="camera-video" class="hidden" playsinline muted></video>
     <canvas id="capture-canvas" class="hidden"></canvas>
+    <section class="card">
+      <div id="avatar-3d-model" class="model-host" aria-label="Loaded 3D avatar"></div>
+    </section>
   </main>
 
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/static/avatar3d/vendor/three.module.js"
+      }
+    }
+  </script>
   <script src="/static/avatar3d/avatar_3d_engine.js"></script>
   <script>
     (function () {
