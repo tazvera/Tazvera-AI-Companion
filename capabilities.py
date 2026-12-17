@@ -8,6 +8,7 @@ needs is present right now.
 
 import importlib.util
 import shutil
+from pathlib import Path
 from typing import Any
 
 from config import Settings
@@ -49,6 +50,7 @@ def describe(settings: Settings, provider_name: str) -> dict[str, Any]:
             "enabled": settings.vision_enabled,
             "local_backend": vision_backend,
         },
+        "avatar": _avatar_state(),
         "chain": {
             "rpc": settings.chain_rpc_url,
         },
@@ -57,4 +59,23 @@ def describe(settings: Settings, provider_name: str) -> dict[str, Any]:
             "rate_limit_window_seconds": settings.rate_limit_window_seconds,
             "max_request_bytes": settings.max_request_bytes,
         },
+    }
+
+
+MODEL_DIR = Path(__file__).resolve().parent / "static" / "avatar3d" / "models"
+MODEL_NAMES = ("avatar.glb", "avatar.vrm")
+
+
+def _avatar_state() -> dict[str, Any]:
+    """Which avatar files are actually on disk right now.
+
+    The page can only show a model that exists, so this says plainly whether
+    one does — and which name it was found under.
+    """
+    found = [name for name in MODEL_NAMES if (MODEL_DIR / name).is_file()]
+
+    return {
+        "model_present": bool(found),
+        "model_file": found[0] if found else None,
+        "accepted_names": list(MODEL_NAMES),
     }
