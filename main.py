@@ -93,6 +93,7 @@ APP_DESCRIPTION = "Privacy-first multilingual AI companion"
 APP_VERSION = "0.1.0"
 
 # Reject oversized requests (docs/SECURITY-ARCHITECTURE.md, section 7).
+MAX_REPLY_CHARS = 8000
 MAX_MESSAGE_LENGTH = 2000
 
 # Expensive routes are rate limited; / and /health stay reachable so
@@ -823,7 +824,11 @@ def create_app(
                         else:
                             language_mismatch = True
 
+            # A model can run away and return thousands of characters. The
+            # answer is kept, but bounded, and the cut is marked.
             reply = brain_reply
+            if isinstance(reply, str) and len(reply) > MAX_REPLY_CHARS:
+                reply = reply[:MAX_REPLY_CHARS].rstrip() + "…"
             status = "ok"
 
         if pending_action is not None:

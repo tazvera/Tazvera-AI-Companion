@@ -91,3 +91,18 @@ def test_the_right_language_is_never_retried():
 
     assert body["language_mismatch"] is False
     assert provider.calls == 1, "a correct answer must not be asked for twice"
+
+
+def test_a_runaway_answer_is_bounded():
+    class Runaway:
+        name = "runaway"
+
+        def generate(self, message, language, context=""):
+            return "मी तयार आहे. " * 2000
+
+    body = client(Runaway()).post(
+        "/chat", json={"message": MARATHI_QUESTION, "language": "mr"}
+    ).json()
+
+    assert len(body["reply"]) <= 8001
+    assert body["reply"].endswith("…")
