@@ -60,3 +60,27 @@ def test_the_design_note_exists():
 
     assert note.is_file()
     assert "robot" in note.read_text(encoding="utf-8").lower()
+
+
+# --- depth and detail ------------------------------------------------------
+
+
+def test_the_shell_has_a_bevel_so_it_reads_as_solid():
+    body = (STATIC / "robot_face.js").read_text(encoding="utf-8")
+
+    assert "Bevel" in body
+    assert "createLinearGradient(-80, -100, 60, 90)" in body
+
+
+def test_the_eyes_have_a_lens_aperture_and_a_specular_dot():
+    body = (STATIC / "robot_face.js").read_text(encoding="utf-8")
+
+    assert "Aperture ring" in body
+    assert "Specular dot" in body
+
+
+def test_the_face_plate_carries_a_sheen():
+    body = (STATIC / "robot_face.js").read_text(encoding="utf-8")
+
+    assert "Reflection across the face plate" in body
+    assert '"lighter"' in body
