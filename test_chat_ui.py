@@ -127,3 +127,20 @@ def test_the_page_sends_the_chosen_persona():
 
     assert "persona: persona.value" in body
     assert "body.persona" in body
+
+
+# --- model status line -----------------------------------------------------
+
+
+def test_the_page_shows_which_model_is_wired_up():
+    body = client().get("/ui").text
+
+    assert 'id="brain"' in body
+    assert 'fetch("/brain/status")' in body
+    assert "No model wired up" in body
+
+
+def test_the_status_line_is_honest_when_the_check_fails():
+    body = client().get("/ui").text
+
+    assert "Model: could not be checked." in body

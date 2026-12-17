@@ -69,6 +69,7 @@ CHAT_PAGE = """<!DOCTYPE html>
 <body>
   <header>
     <h1>Tazvera AI Companion</h1>
+    <div id="brain" class="sub">Checking the local model…</div>
     <div class="sub">Runs on this machine. Nothing leaves it. · <a href="/avatar">Avatar</a> · <a href="/avatar3d">Avatar 3D</a></div>
   </header>
   <main>
@@ -109,6 +110,31 @@ CHAT_PAGE = """<!DOCTYPE html>
     <div class="err" id="err"></div>
   </main>
 <script>
+  var brainBox = document.getElementById("brain");
+
+  function showBrain() {
+    fetch("/brain/status")
+      .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, b: b }; }); })
+      .then(function (result) {
+        if (!result.ok) {
+          brainBox.textContent = "Model: not reachable (" + (result.b.detail || "error") + ")";
+          return;
+        }
+        var b = result.b;
+        if (b.provider === "none") {
+          brainBox.textContent = "No model wired up — replies are placeholders.";
+          return;
+        }
+        var parts = ["Model: " + b.provider];
+        if (b.configured_model) parts.push(b.configured_model);
+        parts.push(b.model_installed ? "installed" : "not installed");
+        brainBox.textContent = parts.join(" · ");
+      })
+      .catch(function () { brainBox.textContent = "Model: could not be checked."; });
+  }
+
+  showBrain();
+
   var log = document.getElementById("log");
   var form = document.getElementById("f");
   var input = document.getElementById("m");
