@@ -22,6 +22,7 @@ import binascii
 import wave
 import secrets
 from dataclasses import asdict
+from uuid import uuid4
 from pathlib import Path as FilePath
 from typing import Any, Literal
 
@@ -33,6 +34,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from avatar import map_movement_to_avatar_state
 from chat_ui import CHAT_PAGE
+from device_bridge import DEVICE_ACTION_TYPE, DeviceBridgeError, DeviceQueue
 from lip_sync import visemes_from_wav
 from chain_intelligence import ChainNodeUnavailableError, TazveraChainMonitor
 from language_engine.detector import detect_universal_language
@@ -428,6 +430,25 @@ def create_app(
 
     permission_gate = permissions if permissions is not None else PermissionGate()
     application.state.permissions = permission_gate
+
+    device_queue = DeviceQueue()
+    application.state.devices = device_queue
+
+    def queue_device_command(payload: Any) -> dict[str, Any]:
+        """Only reachable after the gate approves: this is the action handler.
+
+        The gate hands over the action payload, so the queue mints its own
+        command id — a device polls the queue, it never needs the action id.
+        """
+        body = payload if isinstance(payload, dict) else {}
+        command = device_queue.enqueue(
+            command_id=uuid4().hex,
+            name=str(body.get("name", "")),
+            payload=body,
+        )
+        return {"queued": command.command_id}
+
+    permission_gate.register_handler(DEVICE_ACTION_TYPE, queue_device_command)
 
     client_api_key = config.client_api_key
 
@@ -1069,6 +1090,48 @@ def create_app(
             "frame_count": len(frames),
             "stored": False,
         }
+
+    @application.get(
+        "/device/commands",
+        dependencies=[Depends(require_client_key)],
+    )
+    def device_commands() -> dict[str, Any]:
+        """Commands a device may act on now. Nothing appears here unapproved."""
+        return {
+            "commands": [
+                {
+                    "command_id": command.command_id,
+                    "name": command.name,
+                    "payload": command.payload,
+                    "queued_at": command.queued_at,
+                }
+                for command in device_queue.pending()
+            ],
+            "count": len(device_queue.pending()),
+        }
+
+    @application.post(
+        "/device/commands/{command_id}/deliver",
+        dependencies=[Depends(require_client_key)],
+    )
+    def device_deliver(command_id: str) -> dict[str, Any]:
+        """Hand a command over once; a second call cannot replay it."""
+        try:
+            command = device_queue.deliver(command_id)
+        except DeviceBridgeError:
+            raise HTTPException(
+                status_code=404, detail="No such command waiting."
+            ) from None
+
+        return {"delivered": command.command_id, "name": command.name}
+
+    @application.delete(
+        "/device/commands",
+        dependencies=[Depends(require_client_key)],
+    )
+    def device_clear() -> dict[str, Any]:
+        """Forget every queued command."""
+        return {"cleared": device_queue.clear()}
 
     @application.post(
         "/avatar/state",
