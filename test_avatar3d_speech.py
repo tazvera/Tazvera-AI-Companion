@@ -82,18 +82,22 @@ console.log(JSON.stringify({
 
 
 def test_the_page_has_a_live_face_toggle():
-    body = (STATIC / "index.html").read_text(encoding="utf-8")
+    """The camera moved into the engine, which guards it with a session id."""
+    page = (STATIC / "index.html").read_text(encoding="utf-8")
+    engine = (STATIC / "avatar_3d_engine.js").read_text(encoding="utf-8")
 
-    assert 'id="live-face"' in body
-    assert "startLiveFace" in body
-    assert '"/vision/movement"' in body
-    assert '"/avatar/state"' in body
+    assert 'id="live-face"' in page
+    assert "engine.startCamera(" in page
+    assert "engine.stopCamera()" in page
+    assert '"/vision/movement"' in engine
+    assert '"/avatar/state"' in engine
 
 
 def test_the_camera_tracks_are_stopped_when_switched_off():
-    body = (STATIC / "index.html").read_text(encoding="utf-8")
+    engine = (STATIC / "avatar_3d_engine.js").read_text(encoding="utf-8")
 
-    assert "clearInterval(faceTimer)" in body
+    assert "clearInterval(this._captureTimer)" in engine
+    assert "_cameraSession += 1" in engine, "stopping must invalidate the session"
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
