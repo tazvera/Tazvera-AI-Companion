@@ -168,3 +168,10 @@ console.log(JSON.stringify(out));
     assert out["morphTargets"]["eyeBlinkLeft"] == 1.0
     assert out["morphTargets"]["jawOpen"] == 0.0
     assert -1.0 <= out["head"]["yaw"] <= 1.0
+
+
+def test_a_loaded_model_replaces_the_procedural_head():
+    body = (STATIC / "index.html").read_text(encoding="utf-8")
+
+    assert 'id="procedural-card"' in body
+    assert 'stand_in.style.display = "none"' in body
