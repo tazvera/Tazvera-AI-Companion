@@ -36,6 +36,7 @@ from avatar import map_movement_to_avatar_state
 from capabilities import describe as describe_capabilities
 from chat_ui import CHAT_PAGE
 import safety
+from redact import redact_pii
 from persona import DEFAULT_PERSONA, PERSONAS, PersonaError, build_persona_directive, resolve_persona
 from device_bridge import DEVICE_ACTION_TYPE, DeviceBridgeError, DeviceQueue
 from lip_sync import visemes_from_wav
@@ -832,8 +833,9 @@ def create_app(
         memory_saved = False
         if request.remember and memory_store is not None:
             try:
+                # A stored conversation keeps the meaning, not the number.
                 memory_store.save_memory(
-                    content=message,
+                    content=redact_pii(message),
                     category="conversation",
                     language=language,
                     user_consent=True,

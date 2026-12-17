@@ -26,6 +26,26 @@ SECRET_PATTERNS = (
 )
 
 
+# Contact details are not secrets, but they do not belong in a stored
+# conversation either. A card or PAN is left as a shape, never as digits.
+PII_PATTERNS = (
+    (re.compile(r"\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}\b"), "[CARD]"),
+    (re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b"), "[PAN]"),
+    (re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"), "[EMAIL]"),
+    (re.compile(r"(?<!\d)(?:\+91[\s-]?)?[6-9]\d{9}(?!\d)"), "[PHONE]"),
+)
+
+
+def redact_pii(text: str) -> str:
+    """Blank out contact details and long numbers, keeping the sentence."""
+    scrubbed = str(text or "")
+
+    for pattern, replacement in PII_PATTERNS:
+        scrubbed = pattern.sub(replacement, scrubbed)
+
+    return scrubbed
+
+
 def redact_secrets(text: str, secrets: Iterable[str] = ()) -> str:
     """Replace known secrets and anything shaped like a token."""
     scrubbed = str(text or "")
