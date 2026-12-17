@@ -297,6 +297,20 @@ CHAT_PAGE = """<!DOCTYPE html>
   });
 
   var STORE_KEY = "tazvera.chat.v1";
+  var SESSION_KEY = "tazvera.session.v1";
+
+  // One id per browser tab session, so follow-up questions keep the thread.
+  var sessionId = (function () {
+    try {
+      var existing = window.sessionStorage.getItem(SESSION_KEY);
+      if (existing) return existing;
+      var fresh = "s-" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+      window.sessionStorage.setItem(SESSION_KEY, fresh);
+      return fresh;
+    } catch (e) {
+      return "s-" + Date.now().toString(36);
+    }
+  })();
   var MAX_SAVED = 40;
 
   function savedTurns() {
@@ -364,7 +378,8 @@ CHAT_PAGE = """<!DOCTYPE html>
         message: text,
         language: lang.value,
         remember: remember.checked,
-        persona: persona.value
+        persona: persona.value,
+        session_id: sessionId
       })
     })
       .then(function (response) {
