@@ -156,3 +156,10 @@ def test_the_page_reports_what_is_on():
     assert 'fetch("/capabilities")' in body
     assert "(no TTS)" in body
     assert "(no OpenCV)" in body
+
+
+def test_the_page_says_when_the_answer_came_in_another_language():
+    body = client().get("/ui").text
+
+    assert "body.language_mismatch" in body
+    assert "answer came in another language" in body
