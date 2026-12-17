@@ -183,6 +183,9 @@ class VoiceTranscribeRequest(BaseModel):
 class VoiceSpeakRequest(BaseModel):
     text: str = Field(..., max_length=2000)
     language: Language = DEFAULT_LANGUAGE
+    # Ask for the mouth shapes in the same answer, so a caller does not have to
+    # send the audio straight back to /avatar/visemes.
+    with_visemes: bool = False
 
 
 class VisionFrameRequest(BaseModel):
@@ -962,7 +965,28 @@ def create_app(
                 detail="No local text-to-speech runtime is available.",
             ) from None
 
-        return asdict(result)
+        payload = asdict(result)
+
+        if request.with_visemes:
+            try:
+                audio = base64.b64decode(result.audio_base64, validate=True)
+                frames = visemes_from_wav(audio)
+            except (binascii.Error, ValueError, wave.Error, EOFError):
+                payload["visemes"] = []
+                payload["viseme_error"] = "The speech backend did not return a readable WAV."
+            else:
+                payload["visemes"] = [
+                    {
+                        "index": frame.index,
+                        "time_ms": frame.time_ms,
+                        "viseme": frame.viseme,
+                        "mouth_open": frame.mouth_open,
+                    }
+                    for frame in frames
+                ]
+                payload["viseme_count"] = len(frames)
+
+        return payload
 
     @application.post(
         "/vision/analyze",
