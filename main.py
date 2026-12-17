@@ -171,6 +171,9 @@ class ChatResponse(BaseModel):
     memory_used_count: int = 0
     memory_saved: bool = False
     persona: str = DEFAULT_PERSONA
+    # True when the reply came back in another language and the one retry did
+    # not fix it. The answer is still returned; it is just labelled.
+    language_mismatch: bool = False
     # Phase 5: surface Universal Language Engine metadata honestly.
     # Only mr / hi / en are used for actual reply text today; other detected
     # languages are reported but mapped to a supported reply language.
@@ -781,7 +784,36 @@ def create_app(
         if brain_reply is None:
             reply = PLACEHOLDER_REPLIES.get(language, PLACEHOLDER_REPLIES["en"])
             status = "brain_not_connected"
+            language_mismatch = False
         else:
+            # A small model will sometimes answer in the wrong language. One
+            # corrective retry, then the truth: the reply is labelled, not hidden.
+            language_mismatch = False
+            reply_text = brain_reply if isinstance(brain_reply, str) else ""
+
+            if language in ("mr", "hi", "en") and len(reply_text.strip()) > 20:
+                seen = detect_universal_language(reply_text).primary_language
+                if seen != language:
+                    correction = (
+                        f"[Correction] That answer was in {seen}. "
+                        f"Answer the same question again in {language}, nothing else."
+                    )
+                    try:
+                        retried = generate_with_attempts(
+                            brain,
+                            message,
+                            language,
+                            f"{memory_context}\n{correction}",
+                            attempts=1,
+                        )
+                    except BrainError:
+                        language_mismatch = True
+                    else:
+                        if detect_universal_language(retried).primary_language == language:
+                            brain_reply = retried
+                        else:
+                            language_mismatch = True
+
             reply = brain_reply
             status = "ok"
 
@@ -812,6 +844,7 @@ def create_app(
             memory_used_count=memory_used_count,
             memory_saved=memory_saved,
             persona=request.persona,
+            language_mismatch=language_mismatch,
             language_confidence=(
                 detection.confidence if detection is not None else 1.0
             ),
