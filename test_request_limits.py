@@ -8,6 +8,7 @@ from config import Settings
 from local_vision import LocalVisionAnalyzer, PostureCue
 from local_voice import LocalVoiceEngine
 from main import create_app
+from vision_cues import FacialLandmarksObservation, LocalVisionEngine
 
 
 def wav_bytes(seconds: float = 0.5, rate: int = 8000) -> bytes:
@@ -31,11 +32,22 @@ def voice_engine() -> LocalVoiceEngine:
     )
 
 
+def movement_engine() -> LocalVisionEngine:
+    return LocalVisionEngine(
+        landmark_detector=lambda frame: FacialLandmarksObservation(
+            face_detected=True, face_count=1, detection_confidence=0.5
+        )
+    )
+
+
 def app(**settings):
     defaults = {"vision_enabled": True, "voice_enabled": True}
     defaults.update(settings)
     return create_app(
-        Settings(**defaults), vision=vision_analyzer(), voice=voice_engine()
+        Settings(**defaults),
+        vision=vision_analyzer(),
+        voice=voice_engine(),
+        movement=movement_engine(),
     )
 
 
