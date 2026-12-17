@@ -127,6 +127,7 @@ http://127.0.0.1:8000/docs
 | POST   | `/voice/speak` | Local text to speech                            |
 | POST   | `/vision/analyze` | Non-identifying presence cue from one frame |
 | POST   | `/vision/movement` | Eye, lip, eyebrow and head movement cues      |
+| POST   | `/avatar/state` | Turn those cues into avatar parameters         |
 | POST   | `/vision/sequence` | Presence and attention summary over a burst |
 
 Example:
@@ -184,6 +185,7 @@ Tazvera-AI-Companion/
 ├── requirements.txt                 # Runtime dependencies
 ├── brain.py                         # AI Brain interface + provider selection
 ├── chain_intelligence.py            # Read-only, loopback-only chain monitor
+├── avatar.py                        # Movement cues → avatar parameters
 ├── chat_ui.py                       # The /ui chat page, no build step
 ├── language_engine/                 # Script segmentation, lexicons, confidence
     ├── detector.py                  # detect_universal_language()
@@ -214,6 +216,7 @@ Tazvera-AI-Companion/
 ├── test_config.py                   # Settings parsing and precedence tests
 ├── test_main.py                     # Route, validation and language tests
 ├── test_brain.py                    # Provider seam, fake provider, 503 path
+├── test_avatar.py                   # Cue mapping, persona choice, endpoint
 ├── test_chat_ui.py                  # Page is served, offline, calls /chat
 ├── test_chain.py                    # Loopback rules, method allow-list, 503
 ├── test_dataset.py                  # Language, secret and dedup rules
