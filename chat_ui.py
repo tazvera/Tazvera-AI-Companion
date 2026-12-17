@@ -69,7 +69,7 @@ CHAT_PAGE = """<!DOCTYPE html>
 <body>
   <header>
     <h1>Tazvera AI Companion</h1>
-    <div class="sub">Runs on this machine. Nothing leaves it. · <a href="/avatar">Avatar</a></div>
+    <div class="sub">Runs on this machine. Nothing leaves it. · <a href="/avatar">Avatar</a> · <a href="/avatar3d">Avatar 3D</a></div>
   </header>
   <main>
     <div id="log" aria-live="polite"></div>

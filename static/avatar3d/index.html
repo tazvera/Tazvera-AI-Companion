@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tazvera AI Companion — 10D Stage 1 (Local 3D Avatar)</title>
+  <style>
+    :root {
+      --bg: #050806;
+      --card: #0B100D;
+      --accent: #4CF27E;
+      --deep: #016B57;
+      --text: #FFFFFF;
+      --muted: #9CA3AF;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+    .shell { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 14px; }
+    .card { background: var(--card); border: 1px solid var(--deep); border-radius: 18px; padding: 14px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; color: var(--accent); font-size: 13px; font-weight: 600; }
+    #avatar-3d-canvas { width: 100%; max-width: 340px; height: auto; display: block; margin: 0 auto; border-radius: 16px; border: 1px solid var(--deep); background: #050806; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    button, select, input[type="password"] { border-radius: 12px; border: 1px solid var(--deep); background: var(--bg); color: var(--text); padding: 9px 12px; font-size: 13px; }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--accent); color: #050806; border-color: var(--accent); }
+    button.danger { background: #3F151A; border-color: #7F1D1D; color: #FCA5A5; }
+    .consent { display: flex; gap: 8px; font-size: 12px; color: var(--muted); line-height: 1.4; }
+    .status { font-size: 12px; padding: 9px 12px; border-radius: 12px; background: rgba(1, 107, 87, 0.22); color: var(--accent); }
+    .status.warning { background: rgba(120, 53, 15, 0.35); color: #FCD34D; }
+    .status.error { background: rgba(127, 29, 29, 0.35); color: #FCA5A5; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="card topbar">
+      <span>Tazvera 10D • Stage 1 (3D)</span>
+      <span>Local-Only • Zero CDN</span>
+    </section>
+
+    <section class="card">
+      <canvas id="avatar-3d-canvas" width="320" height="340" aria-label="Tazvera Local 3D Avatar"></canvas>
+    </section>
+
+    <section class="card" style="display:flex; flex-direction:column; gap:10px;">
+      <div class="row">
+        <label for="persona-select" style="font-size:12px; color:#9CA3AF;">Persona:</label>
+        <select id="persona-select">
+          <option value="alpha">Alpha (Bhau)</option>
+          <option value="beta">Beta (Tai)</option>
+          <option value="gamma">Gamma (Guru)</option>
+          <option value="delta">Delta (Mitra)</option>
+        </select>
+        <button type="button" id="blink-btn">Blink</button>
+      </div>
+
+      <div class="row">
+        <label for="api-key-input" style="font-size:12px; color:#9CA3AF;">API Key (RAM):</label>
+        <input type="password" id="api-key-input" autocomplete="off" placeholder="Optional CLIENT_API_KEY" style="flex:1;" />
+      </div>
+
+      <label class="consent">
+        <input type="checkbox" id="camera-consent" />
+        <span>I consent to local downscaled camera processing only. No frames, biometrics, or embeddings are stored.</span>
+      </label>
+
+      <div class="row">
+        <button type="button" class="primary" id="start-camera-btn" style="flex:1;">Start Camera</button>
+        <button type="button" class="danger" id="stop-camera-btn" style="flex:1;">Stop Camera</button>
+      </div>
+
+      <div id="status-box" class="status" role="status" aria-live="polite">
+        Ready. Camera is off.
+      </div>
+    </section>
+
+    <video id="camera-video" class="hidden" playsinline muted></video>
+    <canvas id="capture-canvas" class="hidden"></canvas>
+  </main>
+
+  <script src="/static/avatar3d/avatar_3d_engine.js"></script>
+  <script>
+    (function () {
+      const canvas = document.getElementById("avatar-3d-canvas");
+      const statusBox = document.getElementById("status-box");
+      const personaSel = document.getElementById("persona-select");
+      const apiKeyInput = document.getElementById("api-key-input");
+      const consent = document.getElementById("camera-consent");
+      const startBtn = document.getElementById("start-camera-btn");
+      const stopBtn = document.getElementById("stop-camera-btn");
+      const blinkBtn = document.getElementById("blink-btn");
+
+      const engine = new window.Tazvera3DAvatar.Tazvera3DAvatarEngine(canvas, {
+        videoEl: document.getElementById("camera-video"),
+        captureCanvas: document.getElementById("capture-canvas"),
+        onStatus: function (msg, level) {
+          statusBox.textContent = msg;
+          statusBox.className = "status" + (level === "error" ? " error" : level === "warning" ? " warning" : "");
+        }
+      });
+
+      engine.startLoop();
+
+      personaSel.addEventListener("change", () => engine.setPersona(personaSel.value));
+      apiKeyInput.addEventListener("input", () => engine.setClientApiKey(apiKeyInput.value));
+      blinkBtn.addEventListener("click", () => engine.triggerBlink());
+      startBtn.addEventListener("click", () => engine.startCamera(consent.checked === true));
+      stopBtn.addEventListener("click", () => engine.stopCamera());
+    })();
+  </script>
+</body>
+</html>
