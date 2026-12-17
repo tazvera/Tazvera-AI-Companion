@@ -125,6 +125,17 @@
 
       ctx.restore();
 
+      // Reflection across the face plate: a soft diagonal sheen
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      const sheen = ctx.createLinearGradient(-70, -90, 40, 60);
+      sheen.addColorStop(0, "rgba(120, 220, 255, 0.06)");
+      sheen.addColorStop(0.5, "rgba(120, 220, 255, 0.00)");
+      sheen.addColorStop(1, "rgba(61, 255, 240, 0.05)");
+      ctx.fillStyle = sheen;
+      ctx.fillRect(-110, -130, 220, 260);
+      ctx.restore();
+
       // Soft scanline overlay
       ctx.fillStyle = "rgba(0,0,0,0.08)";
       for (let y = 0; y < h; y += 3) {
@@ -177,6 +188,53 @@
       ctx.strokeStyle = "rgba(76, 242, 126, 0.12)";
       ctx.stroke();
 
+      // Bevel: a light edge top-left, a dark edge bottom-right, so the
+      // shell reads as a solid rather than a flat cut-out.
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(-78, -20);
+      ctx.bezierCurveTo(-90, -70, -50, -108, 0, -112);
+      ctx.bezierCurveTo(50, -108, 90, -70, 78, -20);
+      ctx.bezierCurveTo(92, 30, 70, 95, 0, 108);
+      ctx.bezierCurveTo(-70, 95, -92, 30, -78, -20);
+      ctx.closePath();
+      ctx.clip();
+
+      const rim = ctx.createLinearGradient(-80, -100, 60, 90);
+      rim.addColorStop(0, "rgba(190, 255, 250, 0.30)");
+      rim.addColorStop(0.45, "rgba(61, 255, 240, 0.05)");
+      rim.addColorStop(1, "rgba(0, 0, 0, 0.45)");
+      ctx.strokeStyle = rim;
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      ctx.restore();
+
+      // Brow ridge plate, sitting proud of the face plate
+      ctx.beginPath();
+      ctx.moveTo(-56, -44);
+      ctx.quadraticCurveTo(0, -70, 56, -44);
+      ctx.quadraticCurveTo(0, -58, -56, -44);
+      ctx.closePath();
+      const ridge = ctx.createLinearGradient(0, -66, 0, -44);
+      ridge.addColorStop(0, "#1b2430");
+      ridge.addColorStop(1, "#0a0f15");
+      ctx.fillStyle = ridge;
+      ctx.fill();
+      ctx.strokeStyle = "rgba(61, 255, 240, 0.18)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Jaw plate with its own light seam
+      ctx.beginPath();
+      ctx.moveTo(-34, 46);
+      ctx.quadraticCurveTo(0, 62, 34, 46);
+      ctx.quadraticCurveTo(0, 56, -34, 46);
+      ctx.closePath();
+      ctx.fillStyle = "#0a0f15";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(61, 255, 240, 0.14)";
+      ctx.stroke();
+
       // Energy crown line
       const pulse = 0.5 + 0.5 * Math.sin(t * 2.2);
       ctx.strokeStyle = `rgba(61, 255, 240, ${0.25 + pulse * 0.35})`;
@@ -218,6 +276,21 @@
         ctx.fillStyle = glow;
         ctx.beginPath();
         ctx.ellipse(cx + gx, eyeY + gy, 10, Math.max(open * 0.7, 1), 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Aperture ring that follows the gaze, like a lens iris
+        ctx.strokeStyle = "rgba(61, 255, 240, 0.55)";
+        ctx.lineWidth = 1.2;
+        for (let ring = 1; ring <= 2; ring++) {
+          ctx.beginPath();
+          ctx.ellipse(cx + gx * 0.6, eyeY + gy * 0.6, 4 + ring * 3, 3 + ring * 2, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Specular dot: a light source in the room, not in the face
+        ctx.fillStyle = "rgba(235, 255, 252, 0.85)";
+        ctx.beginPath();
+        ctx.ellipse(cx - 4, eyeY - 4, 2.4, 1.8, -0.5, 0, Math.PI * 2);
         ctx.fill();
 
         // Horizontal visor bars
