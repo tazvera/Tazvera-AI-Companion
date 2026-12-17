@@ -50,6 +50,8 @@
       this.ctx2d = null;
       this._clientApiKey = "";
       this._cameraStream = null;
+      this._cameraStarting = false;
+      this._cameraSession = 0;
       this._videoEl = options.videoEl || null;
       this._captureCanvas = options.captureCanvas || null;
       this._captureTimer = null;
@@ -260,52 +262,83 @@
         this.onStatus("Camera consent is required before starting.", "warning");
         return false;
       }
+      if (this._cameraStarting || this._cameraStream) {
+        this.onStatus("Camera is already starting or active.", "warning");
+        return false;
+      }
       if (!root.navigator || !root.navigator.mediaDevices || typeof root.navigator.mediaDevices.getUserMedia !== "function") {
         this.onStatus("Camera API is unavailable on this browser/device.", "error");
         return false;
       }
+
+      const sessionId = ++this._cameraSession;
+      this._cameraStarting = true;
+      let stream = null;
       try {
-        const stream = await root.navigator.mediaDevices.getUserMedia({
+        stream = await root.navigator.mediaDevices.getUserMedia({
           video: { width: { ideal: 320 }, height: { ideal: 240 }, facingMode: "user" },
           audio: false
         });
+        if (sessionId !== this._cameraSession || !this._cameraStarting) {
+          this._stopStream(stream);
+          return false;
+        }
+
         this._cameraStream = stream;
         if (this._videoEl) {
           this._videoEl.srcObject = stream;
           if (typeof this._videoEl.play === "function") await this._videoEl.play();
         }
+        if (sessionId !== this._cameraSession || this._cameraStream !== stream) {
+          this._stopStream(stream);
+          return false;
+        }
+
+        this._cameraStarting = false;
         this.onStatus("Camera active (local RAM only, nothing stored).", "active");
-        this._captureTimer = setInterval(() => this._captureTick(), this._frameIntervalMs);
+        this._captureTimer = setInterval(() => this._captureTick(sessionId), this._frameIntervalMs);
         return true;
       } catch (err) {
-        const name = err && err.name ? err.name : "";
-        if (name === "NotAllowedError" || name === "PermissionDeniedError") {
-          this.onStatus("Camera permission denied. Running in safe manual mode.", "error");
-        } else {
-          this.onStatus("Unable to access camera hardware.", "error");
+        if (stream) this._stopStream(stream);
+        if (this._cameraStream === stream) this._cameraStream = null;
+        if (this._videoEl && this._videoEl.srcObject === stream) this._videoEl.srcObject = null;
+        if (sessionId === this._cameraSession) {
+          this._cameraStarting = false;
+          const name = err && err.name ? err.name : "";
+          if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+            this.onStatus("Camera permission denied. Running in safe manual mode.", "error");
+          } else {
+            this.onStatus("Unable to start camera. Camera resources were released.", "error");
+          }
         }
         return false;
       }
     }
 
+    _stopStream(stream) {
+      if (!stream || typeof stream.getTracks !== "function") return;
+      stream.getTracks().forEach((track) => {
+        if (track && typeof track.stop === "function") track.stop();
+      });
+    }
+
     stopCamera() {
+      this._cameraSession += 1;
+      this._cameraStarting = false;
       if (this._captureTimer !== null) {
         clearInterval(this._captureTimer);
         this._captureTimer = null;
       }
-      if (this._cameraStream && typeof this._cameraStream.getTracks === "function") {
-        this._cameraStream.getTracks().forEach((tr) => {
-          if (tr && typeof tr.stop === "function") tr.stop();
-        });
-      }
+      this._stopStream(this._cameraStream);
       this._cameraStream = null;
       if (this._videoEl) this._videoEl.srcObject = null;
-      this._requestInFlight = false;
+      // Do not clear _requestInFlight: an older request may still be running.
       this.onStatus("Camera stopped. All media tracks released.", "idle");
     }
 
-    async _captureTick() {
-      if (this._requestInFlight || !this._cameraStream || !this._videoEl || !this._captureCanvas) return;
+    async _captureTick(sessionId = this._cameraSession) {
+      if (sessionId !== this._cameraSession || this._requestInFlight ||
+          !this._cameraStream || !this._videoEl || !this._captureCanvas) return;
       const cctx = this._captureCanvas.getContext("2d");
       if (!cctx) return;
       this._captureCanvas.width = 160;
@@ -313,11 +346,13 @@
       cctx.drawImage(this._videoEl, 0, 0, 160, 120);
       const dataUrl = this._captureCanvas.toDataURL("image/jpeg", 0.65);
       const b64 = dataUrl.includes(",") ? dataUrl.split(",")[1] : dataUrl;
-      await this.syncFromFrame(b64, true);
+      await this.syncFromFrame(b64, true, sessionId);
     }
 
-    async syncFromFrame(frameBase64, cameraConsent) {
+    async syncFromFrame(frameBase64, cameraConsent, sessionId) {
       if (this._requestInFlight) return false;
+      if (sessionId !== undefined &&
+          (sessionId !== this._cameraSession || !this._cameraStream || cameraConsent !== true)) return false;
       this._requestInFlight = true;
       try {
         const r = await root.fetch("/vision/movement", {
@@ -326,20 +361,25 @@
           body: JSON.stringify({ frame_base64: frameBase64, camera_consent: Boolean(cameraConsent) })
         });
         if (!r.ok) {
-          this.onStatus("Vision endpoint returned status " + r.status + ".", "warning");
+          if (sessionId === undefined || sessionId === this._cameraSession) {
+            this.onStatus("Vision endpoint returned status " + r.status + ".", "warning");
+          }
           return false;
         }
         const movement = await r.json();
-        return await this.syncAvatarState(movement, this.target.persona);
+        if (sessionId !== undefined && sessionId !== this._cameraSession) return false;
+        return await this.syncAvatarState(movement, this.target.persona, sessionId);
       } catch (_e) {
-        this.onStatus("Local vision server unreachable.", "error");
+        if (sessionId === undefined || sessionId === this._cameraSession) {
+          this.onStatus("Local vision server unreachable.", "error");
+        }
         return false;
       } finally {
         this._requestInFlight = false;
       }
     }
 
-    async syncAvatarState(movementPayload, persona) {
+    async syncAvatarState(movementPayload, persona, sessionId) {
       try {
         const r = await root.fetch("/avatar/state", {
           method: "POST",
@@ -351,6 +391,7 @@
           return false;
         }
         const data = await r.json();
+        if (sessionId !== undefined && sessionId !== this._cameraSession) return false;
         this.applyAvatarState(data);
         return true;
       } catch (_e) {

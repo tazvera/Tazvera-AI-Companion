@@ -141,8 +141,29 @@
       personaSel.addEventListener("change", () => engine.setPersona(personaSel.value));
       apiKeyInput.addEventListener("input", () => engine.setClientApiKey(apiKeyInput.value));
       blinkBtn.addEventListener("click", () => engine.triggerBlink());
-      startBtn.addEventListener("click", () => engine.startCamera(consent.checked === true));
-      stopBtn.addEventListener("click", () => engine.stopCamera());
+      const liveFace = document.getElementById("live-face");
+      window.tazvera3dEngine = engine;
+
+      startBtn.addEventListener("click", () => {
+        liveFace.checked = true;
+        engine.startCamera(consent.checked === true);
+      });
+      stopBtn.addEventListener("click", () => {
+        liveFace.checked = false;
+        engine.stopCamera();
+      });
+      liveFace.addEventListener("change", () => {
+        if (liveFace.checked) {
+          if (!consent.checked) {
+            liveFace.checked = false;
+            engine.startCamera(false);
+            return;
+          }
+          engine.startCamera(true);
+        } else {
+          engine.stopCamera();
+        }
+      });
     })();
   </script>
 <script type="module">
@@ -179,69 +200,17 @@
         const speaking = timeline && audio && !audio.paused
           ? mouthOpenAt(timeline, audio.currentTime * 1000)
           : undefined;
-        handle.apply(mergeFaceAndSpeech(faceState, speaking));
+        const cameraState = window.tazvera3dEngine
+          ? window.tazvera3dEngine.state : faceState;
+        handle.apply(mergeFaceAndSpeech(cameraState, speaking));
       }
       requestAnimationFrame(drive);
     }
     requestAnimationFrame(drive);
 
-    const liveFace = document.getElementById("live-face");
-    let faceTimer = null;
     let faceState = {};
 
-    function stopLiveFace() {
-      if (faceTimer) { clearInterval(faceTimer); faceTimer = null; }
-    }
 
-    function startLiveFace() {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        modelStatus.textContent = "Camera API is unavailable in this browser.";
-        return;
-      }
-      navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240 } })
-        .then(function (stream) {
-          const video = document.createElement("video");
-          video.srcObject = stream;
-          video.play();
-
-          const grab = document.createElement("canvas");
-          grab.width = 160;
-          grab.height = 120;
-
-          faceTimer = setInterval(function () {
-            grab.getContext("2d").drawImage(video, 0, 0, grab.width, grab.height);
-            const frame = grab.toDataURL("image/jpeg", 0.6).split(",")[1];
-
-            fetch("/vision/movement", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ frame_base64: frame, camera_consent: true })
-            })
-              .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, b: b }; }); })
-              .then(function (result) {
-                if (!result.ok) return;
-                return fetch("/avatar/state", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ movement: result.b })
-                })
-                  .then(function (r) { return r.json(); })
-                  .then(function (state) { faceState = state; });
-              })
-              .catch(function () {});
-          }, 400);
-
-          modelStatus.textContent = "Camera on. Eyes, brows and head follow you.";
-        })
-        .catch(function () {
-          modelStatus.textContent = "Camera permission was refused.";
-          liveFace.checked = false;
-        });
-    }
-
-    liveFace.addEventListener("change", function () {
-      if (liveFace.checked) { startLiveFace(); } else { stopLiveFace(); faceState = {}; }
-    });
 
     const speakText = document.getElementById("speak-text");
     const speakBtn = document.getElementById("speak-btn");
