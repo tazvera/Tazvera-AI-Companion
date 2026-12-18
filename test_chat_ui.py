@@ -194,7 +194,7 @@ def test_both_sides_are_saved():
     body = client().get("/ui").text
 
     assert 'remember("me", text, "")' in body
-    assert 'remember("bot", body.reply' in body
+    assert 'remember(cls, body.reply' in body, "the reply is saved with its own class"
 
 
 def test_the_user_can_clear_it():
@@ -215,3 +215,11 @@ def test_the_page_sends_a_session_id_so_follow_ups_work():
 
     assert "tazvera.session.v1" in body
     assert "session_id: sessionId" in body
+
+
+def test_a_placeholder_reply_is_marked_as_one():
+    body = client().get("/ui").text
+
+    assert "no model connected — this is a placeholder, not an answer" in body
+    assert 'var cls = body.status === "ok" ? "bot" : "bot warn";' in body
+    assert ".msg.warn" in body
