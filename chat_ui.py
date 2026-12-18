@@ -83,6 +83,20 @@ CHAT_PAGE = """<!DOCTYPE html>
         <div id="actList" class="empty">Open to load.</div>
       </div>
     </details>
+    <details class="panel" id="knowPanel">
+      <summary>Facts you told it</summary>
+      <div class="panel__body">
+        <div id="knowList" class="empty">Open to load.</div>
+        <div class="row" style="margin-top:8px;">
+          <input id="knowTitle" placeholder="Title" style="flex:0 0 30%;" />
+          <input id="knowBody" placeholder="The fact" style="flex:1;" />
+        </div>
+        <div class="row" style="margin-top:6px;">
+          <input id="knowSource" placeholder="Where it came from (optional)" style="flex:1;" />
+          <button type="button" id="knowAdd">Add</button>
+        </div>
+      </div>
+    </details>
     <details class="panel" id="memPanel">
       <summary>Memories on this machine</summary>
       <div class="panel__body">
@@ -228,6 +242,87 @@ CHAT_PAGE = """<!DOCTYPE html>
         memList.textContent = "Could not reach the API.";
       });
   }
+
+  var knowPanel = document.getElementById("knowPanel");
+  var knowList = document.getElementById("knowList");
+
+  function loadKnowledge() {
+    fetch("/knowledge", { headers: apiHeaders() })
+      .then(function (r) { return r.json(); })
+      .then(function (body) {
+        if (!body.entries || !body.entries.length) {
+          knowList.className = "empty";
+          knowList.textContent = "Nothing stored yet.";
+          return;
+        }
+        knowList.className = "";
+        knowList.textContent = "";
+        body.entries.forEach(function (entry) {
+          var row = document.createElement("div");
+          row.className = "mem";
+          var left = document.createElement("div");
+          var title = document.createElement("div");
+          title.textContent = entry.title;
+          var bodyText = document.createElement("small");
+          bodyText.textContent = entry.body + (entry.source ? " · source: " + entry.source : " · no source");
+          left.appendChild(title);
+          left.appendChild(bodyText);
+          var del = document.createElement("button");
+          del.type = "button";
+          del.textContent = "Delete";
+          del.addEventListener("click", function () {
+            fetch("/knowledge/" + encodeURIComponent(entry.id), { method: "DELETE", headers: apiHeaders() })
+              .then(function () { loadKnowledge(); });
+          });
+          row.appendChild(left);
+          row.appendChild(del);
+          knowList.appendChild(row);
+        });
+      })
+      .catch(function () {
+        knowList.className = "empty";
+        knowList.textContent = "Could not reach the API.";
+      });
+  }
+
+  document.getElementById("knowAdd").addEventListener("click", function () {
+    var title = document.getElementById("knowTitle").value.trim();
+    var body = document.getElementById("knowBody").value.trim();
+    if (!title || !body) {
+      knowList.className = "empty";
+      knowList.textContent = "A fact needs a title and a body.";
+      return;
+    }
+    fetch("/knowledge", {
+      method: "POST",
+      headers: apiHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({
+        title: title,
+        body: body,
+        source: document.getElementById("knowSource").value.trim()
+      })
+    })
+      .then(function (response) {
+        if (!response.ok) {
+          return response.json().then(function (b) {
+            knowList.className = "empty";
+            knowList.textContent = typeof b.detail === "string" ? b.detail : "Could not store that fact.";
+          });
+        }
+        document.getElementById("knowTitle").value = "";
+        document.getElementById("knowBody").value = "";
+        document.getElementById("knowSource").value = "";
+        loadKnowledge();
+      })
+      .catch(function () {
+        knowList.className = "empty";
+        knowList.textContent = "Could not reach the API.";
+      });
+  });
+
+  knowPanel.addEventListener("toggle", function () {
+    if (knowPanel.open) loadKnowledge();
+  });
 
   memPanel.addEventListener("toggle", function () {
     if (memPanel.open) loadMemories();
