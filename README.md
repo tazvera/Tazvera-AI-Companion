@@ -8,6 +8,7 @@ A privacy-first multilingual AI companion.
 - Optional local semantic memory: [docs/SEMANTIC-MEMORY.md](docs/SEMANTIC-MEMORY.md)
 - Checking the local model: [docs/LOCAL-BRAIN-EVAL.md](docs/LOCAL-BRAIN-EVAL.md)
 - Planning and self-check: [docs/REASONING.md](docs/REASONING.md)
+- Past events: [docs/LONG-TERM-MEMORY.md](docs/LONG-TERM-MEMORY.md)
 - Hindi, Marathi and English communication
 - Privacy-first architecture
 - Secure AI integration
@@ -42,7 +43,7 @@ Version: 0.1.0
 - Path-aware request body caps (64 KB default; Voice/Vision routes use their configured higher limits) and a per-client rate limit on `/chat` (100 requests per 60 s, 429 with `Retry-After`)
 - Roadmap for a fully local, self-hosted brain in `docs/SOVEREIGN_AI_ROADMAP.md`,
   and as a page with an English / Hindi / Marathi switch in `docs/roadmap.html`
-- 844 automated tests and a GitHub Actions workflow that runs them on every push and pull request
+- 865 automated tests and a GitHub Actions workflow that runs them on every push and pull request
 
 ### NOT implemented yet — do not assume these work
 
@@ -121,6 +122,9 @@ http://127.0.0.1:8000/docs
 | GET    | `/health` | Health, `brain` state, provider, memory/voice flags  |
 | POST   | `/chat`   | Reply; `remember: true` stores it, `persona` sets tone, `session_id` keeps the thread |
 | DELETE | `/chat/session/{id}` | Forget one conversation thread          |
+| POST   | `/events` | Keep one past event (consent required)              |
+| GET    | `/events` | List past events, or search them with `?query=`     |
+| DELETE | `/events/{id}` | Forget one past event                          |
 | GET    | `/personas` | The personas a caller may ask for                |
 | POST   | `/memory` | Store one encrypted memory (needs `user_consent`)    |
 | GET    | `/memory` | List your decrypted memories                         |
