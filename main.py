@@ -18,6 +18,7 @@ Haar-cascade vision reports face presence only; attention and posture are
 """
 
 import base64
+from datetime import datetime, timezone
 import binascii
 import wave
 import secrets
@@ -759,6 +760,43 @@ def create_app(
     def delete_knowledge(entry_id: str) -> dict[str, Any]:
         """Forget one entry."""
         return {"deleted": knowledge_base.delete(entry_id)}
+
+    @application.get(
+        "/export",
+        dependencies=[Depends(require_client_key)],
+    )
+    def export_everything() -> dict[str, Any]:
+        """Everything this machine keeps about the user, as one JSON document.
+
+        It is their data: they should be able to take it and leave. Nothing is
+        deleted here — this is a copy, not a move.
+        """
+        memories: list[dict[str, Any]] = []
+        if memory_store is not None:
+            try:
+                memories = [entry.model_dump() for entry in memory_store.list_memories()]
+            except MemoryKeyError:
+                # A wrong key must not turn the export into a 500.
+                memories = []
+
+        events = (
+            [entry.model_dump() for entry in event_store.list_events(limit=100)]
+            if event_store is not None
+            else []
+        )
+        facts = [asdict(entry) for entry in knowledge_base.all()]
+
+        return {
+            "exported_at": datetime.now(timezone.utc).isoformat(),
+            "memories": memories,
+            "events": events,
+            "facts": facts,
+            "counts": {
+                "memories": len(memories),
+                "events": len(events),
+                "facts": len(facts),
+            },
+        }
 
     @application.get("/personas")
     def list_personas() -> dict[str, Any]:
