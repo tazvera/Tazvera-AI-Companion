@@ -114,3 +114,28 @@ def test_two_sessions_stay_apart():
 
     assert "दत्तू" in provider.contexts[-1]
     assert "आशा" not in provider.contexts[-1]
+
+
+def test_a_thread_can_be_forgotten_over_the_api():
+    provider = Recorder()
+    api = client(provider)
+
+    api.post("/chat", json={"message": "माझं नाव दत्तू आहे.", "session_id": "s9"})
+    response = api.delete("/chat/session/s9")
+
+    assert response.status_code == 200
+    assert response.json()["forgotten"] == 1
+
+    api.post("/chat", json={"message": "माझं नाव काय?", "session_id": "s9"})
+    assert "दत्तू" not in provider.contexts[-1]
+
+
+def test_forgetting_an_unknown_thread_is_harmless():
+    assert client().delete("/chat/session/never-existed").json()["forgotten"] == 0
+
+
+def test_the_page_forgets_the_server_thread_too():
+    body = client().get("/ui").text
+
+    assert 'fetch("/chat/session/" + encodeURIComponent(sessionId)' in body
+    assert 'method: "DELETE"' in body

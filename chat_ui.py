@@ -358,6 +358,10 @@ CHAT_PAGE = """<!DOCTYPE html>
   document.getElementById("clear-chat").addEventListener("click", function () {
     clearSaved();
     log.textContent = "";
+    // The thread lives on the server too; forget it as well, or the next
+    // question would still be answered with the old one in mind.
+    fetch("/chat/session/" + encodeURIComponent(sessionId), { method: "DELETE" })
+      .catch(function () {});
   });
 
   form.addEventListener("submit", function (event) {
