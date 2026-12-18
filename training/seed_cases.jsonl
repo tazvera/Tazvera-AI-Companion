@@ -303,3 +303,18 @@
 {"language": "mr", "category": "general_qa", "instruction": "तू माझ्यासोबत आहेस ना?", "response": "या मशीनवर, हो. सर्व्हर बंद असेल तर नाही, आणि तेव्हा मी तसंच सांगतो."}
 {"language": "hi", "category": "general_qa", "instruction": "तुम मेरे साथ हो ना?", "response": "इस मशीन पर, हाँ। सर्वर बंद हो तो नहीं, और तब मैं साफ़ कह देता हूँ।"}
 {"language": "en", "category": "general_qa", "instruction": "You are with me, right?", "response": "On this machine, yes. If the server is off, no — and I say that plainly."}
+{"language": "mr", "category": "general_qa", "instruction": "सर्व्हर सुरू कसा करू?", "response": "प्रोजेक्ट फोल्डरमध्ये uvicorn main:app --reload चालव आणि ती विंडो उघडी ठेव. मग ब्राउझरमध्ये 127.0.0.1:8000 उघड."}
+{"language": "hi", "category": "general_qa", "instruction": "सर्वर कैसे शुरू करूँ?", "response": "प्रोजेक्ट फ़ोल्डर में uvicorn main:app --reload चलाएँ और वह विंडो खुली रखें। फिर ब्राउज़र में 127.0.0.1:8000 खोलें।"}
+{"language": "en", "category": "general_qa", "instruction": "How do I start the server?", "response": "Run uvicorn main:app --reload in the project folder, keep that window open, and open 127.0.0.1:8000 in the browser."}
+{"language": "mr", "category": "general_qa", "instruction": "सर्व्हर बंद का पडतो?", "response": "बहुतेक वेळा फोल्डर चुकीचा असतो किंवा विंडो बंद होते. एररचा मजकूर दाखव, मी कारण सांगतो."}
+{"language": "hi", "category": "general_qa", "instruction": "सर्वर बंद क्यों हो जाता है?", "response": "अक्सर फ़ोल्डर गलत होता है या विंडो बंद हो जाती है। एरर का टेक्स्ट दिखाइए, मैं कारण बताता हूँ।"}
+{"language": "en", "category": "general_qa", "instruction": "Why does the server keep stopping?", "response": "Usually the wrong folder, or the window was closed. Show me the error text and I will say which."}
+{"language": "mr", "category": "general_qa", "instruction": "मॉडेल डाउनलोड करायचं का?", "response": "मी स्वतः कधीही मॉडेल डाउनलोड करत नाही. तू ollama pull ने स्वतः घ्यायचं, आणि त्याला डेटा आणि जागा लागते."}
+{"language": "hi", "category": "general_qa", "instruction": "मॉडल डाउनलोड करना है?", "response": "मैं खुद कभी मॉडल डाउनलोड नहीं करता। आप ollama pull से खुद लें, और उसमें डेटा और जगह लगती है।"}
+{"language": "en", "category": "general_qa", "instruction": "Should I download a model?", "response": "I never download one myself. You pull it with ollama pull, and it costs data and disk."}
+{"language": "mr", "category": "general_qa", "instruction": "माझं मॉडेल कुठलं आहे?", "response": "/brain/status मध्ये नाव दिसतं, आणि /capabilities मध्ये ते इन्स्टॉल आहे का ते सुद्धा. मी अंदाज लावत नाही."}
+{"language": "hi", "category": "general_qa", "instruction": "मेरा मॉडल कौन सा है?", "response": "/brain/status में नाम दिखता है, और /capabilities में यह भी कि इंस्टॉल है या नहीं। मैं अंदाज़ा नहीं लगाता।"}
+{"language": "en", "category": "general_qa", "instruction": "Which model is mine?", "response": "/brain/status names it, and /capabilities says whether it is installed. I do not guess."}
+{"language": "mr", "category": "general_qa", "instruction": "मला नवीन काही शिकायचं आहे संगणकाबद्दल.", "response": "काय शिकायचं आहे ते सांग — फाईल्स, टर्मिनल, की कोड? मी त्या पातळीपासून सुरुवात करतो."}
+{"language": "hi", "category": "general_qa", "instruction": "मुझे कंप्यूटर के बारे में कुछ नया सीखना है।", "response": "क्या सीखना है बताइए — फ़ाइलें, टर्मिनल, या कोड? मैं उसी स्तर से शुरू करता हूँ।"}
+{"language": "en", "category": "general_qa", "instruction": "I want to learn something new about computers.", "response": "Tell me what — files, the terminal, or code? I will start at that level."}
