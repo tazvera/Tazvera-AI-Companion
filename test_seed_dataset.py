@@ -32,7 +32,7 @@ def load() -> list[TrainingRecord]:
 def test_the_seed_set_loads():
     records = load()
 
-    assert len(records) >= 395, "the set only grows; shrinking it needs a reason"
+    assert len(records) >= 419, "the set only grows; shrinking it needs a reason"
     assert len({r.instruction for r in records}) == len(records), "no duplicate questions"
 
 
