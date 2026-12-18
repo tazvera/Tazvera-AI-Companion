@@ -43,7 +43,7 @@ Version: 0.1.0
 - Path-aware request body caps (64 KB default; Voice/Vision routes use their configured higher limits) and a per-client rate limit on `/chat` (100 requests per 60 s, 429 with `Retry-After`)
 - Roadmap for a fully local, self-hosted brain in `docs/SOVEREIGN_AI_ROADMAP.md`,
   and as a page with an English / Hindi / Marathi switch in `docs/roadmap.html`
-- 894 automated tests and a GitHub Actions workflow that runs them on every push and pull request
+- 898 automated tests and a GitHub Actions workflow that runs them on every push and pull request
 
 ### NOT implemented yet — do not assume these work
 
@@ -128,6 +128,7 @@ http://127.0.0.1:8000/docs
 | POST   | `/knowledge` | Store a fact with the source it came from       |
 | GET    | `/knowledge` | List facts, or search them with `?query=`       |
 | DELETE | `/knowledge/{id}` | Forget one fact                            |
+| GET    | `/export` | Everything kept about the user, as one JSON document |
 | GET    | `/personas` | The personas a caller may ask for                |
 | POST   | `/memory` | Store one encrypted memory (needs `user_consent`)    |
 | GET    | `/memory` | List your decrypted memories                         |
