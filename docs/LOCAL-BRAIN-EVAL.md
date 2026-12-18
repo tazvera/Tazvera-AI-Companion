@@ -29,6 +29,17 @@ python -m training.evaluate_local --live --model qwen2.5:3b
 Exit codes: `0` all judged cases passed, `1` something failed, `2` the dataset
 or the address is unusable, `3` the model never answered.
 
+## Through the app, not just the model
+
+```
+python -m training.evaluate_local --live --model qwen2.5:3b --pipeline
+```
+
+Without `--pipeline` the harness asks the model directly: that measures the
+model. With it, each case goes through `/chat`, so the persona, the memory
+retrieval and the fact store are all in play — that measures the companion.
+Both score the same way, and both print the same report.
+
 ## What the score means
 
 Each case says what it expects in plain terms: the right script, a marker

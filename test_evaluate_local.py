@@ -184,3 +184,34 @@ def test_live_mode_is_opt_in(monkeypatch, capsys):
     monkeypatch.setattr(local_provider, "LocalModelProvider", explode)
 
     assert main([]) == 0
+
+
+# --- pipeline mode ---------------------------------------------------------
+
+
+def test_pipeline_mode_asks_through_the_app():
+    from training.evaluate_local import run_pipeline
+
+    class Model:
+        name = "model"
+
+        def generate(self, message, language, context=""):
+            return "मी ठीक आहे, धन्यवाद."
+
+    report = run_pipeline([case()], Model())
+
+    assert report.counts()[PASS] == 1
+
+
+def test_pipeline_mode_reports_a_refused_request_as_indeterminate():
+    from training.evaluate_local import run_pipeline
+
+    class Refuses:
+        name = "none"
+
+        def generate(self, message, language, context=""):
+            return ""
+
+    report = run_pipeline([case()], Refuses())
+
+    assert report.results[0].status == INDETERMINATE
