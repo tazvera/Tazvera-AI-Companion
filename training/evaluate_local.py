@@ -241,6 +241,56 @@ def positive_timeout(value: str) -> float:
     return number
 
 
+def run_pipeline(cases: Iterable[Case], provider) -> Report:
+    """Ask through /chat, so persona, memory and knowledge are in play too.
+
+    The bare-provider run answers "how good is this model". This answers "how
+    good is the companion with the context it assembles", which is the question
+    that matters to whoever uses it.
+    """
+    from fastapi.testclient import TestClient
+
+    from config import Settings
+    from main import create_app
+
+    app = create_app(Settings(), provider=provider)
+    api = TestClient(app)
+    report = Report()
+
+    for case in cases:
+        try:
+            response = api.post(
+                "/chat",
+                json={"message": build_prompt(case), "language": case.language},
+            )
+        except Exception as error:
+            report.add(
+                Result(
+                    case.case_id,
+                    case.language,
+                    INDETERMINATE,
+                    f"provider error: {type(error).__name__}",
+                )
+            )
+            continue
+
+        if response.status_code != 200:
+            report.add(
+                Result(
+                    case.case_id,
+                    case.language,
+                    INDETERMINATE,
+                    f"http {response.status_code}",
+                )
+            )
+            continue
+
+        body = response.json()
+        report.add(score(case, body.get("reply", "")))
+
+    return report
+
+
 def print_report(report: Report, model: str | None) -> None:
     counts = report.counts()
     print(f"model: {model or '(dataset only)'}")
@@ -271,6 +321,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--live", action="store_true", help="call the local model")
     parser.add_argument("--timeout", type=positive_timeout, default=60.0)
     parser.add_argument("--json", action="store_true", help="print the report as JSON")
+    parser.add_argument(
+        "--pipeline",
+        action="store_true",
+        help="ask through the app (/chat) instead of the bare provider",
+    )
     args = parser.parse_args(list(argv) if argv is not None else None)
 
     try:
@@ -306,7 +361,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"refused: {error}")
         return 2
 
-    report = run_cases(cases, lambda prompt, language: provider.generate(prompt, language))
+    if args.pipeline:
+        report = run_pipeline(cases, provider)
+    else:
+        report = run_cases(cases, lambda prompt, language: provider.generate(prompt, language))
 
     if args.json:
         print(json.dumps(report.to_dict(model=provider.model), ensure_ascii=False, indent=2))
