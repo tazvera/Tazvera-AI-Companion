@@ -869,7 +869,10 @@ def create_app(
 
         if request.session_id:
             conversations.add(request.session_id, "user", message)
-            if isinstance(reply, str):
+            # A reply in the wrong language is not kept in the thread: the next
+            # question would be answered from a Hindi paragraph after a Marathi
+            # one, and the drift would compound.
+            if isinstance(reply, str) and not language_mismatch:
                 conversations.add(request.session_id, "assistant", reply)
 
         return ChatResponse(

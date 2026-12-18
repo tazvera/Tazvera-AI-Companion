@@ -139,3 +139,27 @@ def test_the_page_forgets_the_server_thread_too():
 
     assert 'fetch("/chat/session/" + encodeURIComponent(sessionId)' in body
     assert 'method: "DELETE"' in body
+
+
+def test_a_wrong_language_reply_is_not_kept_in_the_thread():
+    """A Hindi answer must not become context for the next Marathi question."""
+
+    class Stubborn:
+        name = "stubborn"
+
+        def __init__(self):
+            self.contexts = []
+
+        def generate(self, message, language, context=""):
+            self.contexts.append(context)
+            return "मैं आपका सहायक हूं और आपकी मदद करता हूं, आप कैसे हैं भाई।"
+
+    provider = Stubborn()
+    api = client(provider)
+
+    api.post("/chat", json={"message": "तू कोण आहेस आणि तुझं नाव काय आहे?", "language": "mr", "session_id": "s7"})
+    api.post("/chat", json={"message": "आणि तुझं काम काय आहे?", "language": "mr", "session_id": "s7"})
+
+    thread = provider.contexts[-1]
+    assert "User: तू कोण आहेस" in thread, "the question is kept"
+    assert "Tazvera: मैं आपका सहायक" not in thread, "the Hindi answer is not"
