@@ -223,3 +223,10 @@ def test_a_placeholder_reply_is_marked_as_one():
     assert "no model connected — this is a placeholder, not an answer" in body
     assert 'var cls = body.status === "ok" ? "bot" : "bot warn";' in body
     assert ".msg.warn" in body
+
+
+def test_a_refusal_shows_its_reason_not_the_status_code():
+    body = client().get("/ui").text
+
+    assert 'detail && typeof detail.message === "string"' in body
+    assert "showing \"HTTP 403\" would hide it" in body
