@@ -9,6 +9,7 @@ A privacy-first multilingual AI companion.
 - Checking the local model: [docs/LOCAL-BRAIN-EVAL.md](docs/LOCAL-BRAIN-EVAL.md)
 - Planning and self-check: [docs/REASONING.md](docs/REASONING.md)
 - Past events: [docs/LONG-TERM-MEMORY.md](docs/LONG-TERM-MEMORY.md)
+- Putting a password on it: [docs/AUTH.md](docs/AUTH.md)
 - Hindi, Marathi and English communication
 - Privacy-first architecture
 - Secure AI integration
@@ -43,7 +44,7 @@ Version: 0.1.0
 - Path-aware request body caps (64 KB default; Voice/Vision routes use their configured higher limits) and a per-client rate limit on `/chat` (100 requests per 60 s, 429 with `Retry-After`)
 - Roadmap for a fully local, self-hosted brain in `docs/SOVEREIGN_AI_ROADMAP.md`,
   and as a page with an English / Hindi / Marathi switch in `docs/roadmap.html`
-- 900 automated tests and a GitHub Actions workflow that runs them on every push and pull request
+- 914 automated tests and a GitHub Actions workflow that runs them on every push and pull request
 
 ### NOT implemented yet — do not assume these work
 
@@ -129,6 +130,9 @@ http://127.0.0.1:8000/docs
 | GET    | `/knowledge` | List facts, or search them with `?query=`       |
 | DELETE | `/knowledge/{id}` | Forget one fact                            |
 | GET    | `/export` | Everything kept about the user, as one JSON document |
+| POST   | `/login` | One password, one signed cookie (when enabled)      |
+| POST   | `/logout` | Delete the cookie                                  |
+| GET    | `/session` | Is auth on, and are you logged in                 |
 | GET    | `/personas` | The personas a caller may ask for                |
 | POST   | `/memory` | Store one encrypted memory (needs `user_consent`)    |
 | GET    | `/memory` | List your decrypted memories                         |

@@ -27,7 +27,7 @@ from uuid import uuid4
 from pathlib import Path as FilePath
 from typing import Any, Literal
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -37,6 +37,7 @@ from avatar import map_movement_to_avatar_state
 from capabilities import describe as describe_capabilities
 from chat_ui import CHAT_PAGE
 import safety
+from auth import COOKIE_NAME, AuthError, SessionSigner, verify_password
 from conversation import ConversationStore
 from redact import redact_pii
 from persona import DEFAULT_PERSONA, PERSONAS, PersonaError, build_persona_directive, resolve_persona
@@ -313,6 +314,10 @@ class AvatarMovementPayload(BaseModel):
         return _finite_in_range(value, -1.0, 1.0, info.field_name)
 
 
+class LoginRequest(BaseModel):
+    password: str = Field(..., min_length=1, max_length=200)
+
+
 class KnowledgeRequest(BaseModel):
     """A fact the user typed, with where it came from."""
 
@@ -507,6 +512,28 @@ def create_app(
     permission_gate = permissions if permissions is not None else PermissionGate()
     application.state.permissions = permission_gate
 
+    signer = None
+    if config.auth_required:
+        try:
+            signer = SessionSigner(config.auth_session_secret)
+        except AuthError:
+            signer = None
+        if signer is None or not config.auth_password_hash:
+            raise RuntimeError(
+                "AUTH_REQUIRED is on, so AUTH_PASSWORD_HASH and a "
+                "AUTH_SESSION_SECRET of at least 16 characters are required."
+            )
+    application.state.signer = signer
+
+    def require_session(request: Request) -> None:
+        """When auth is on, a signed cookie is required; otherwise nothing changes."""
+        if signer is None:
+            return
+
+        cookie = request.cookies.get(COOKIE_NAME, "")
+        if signer.check(cookie) is None:
+            raise HTTPException(status_code=401, detail="Log in first.")
+
     conversations = ConversationStore()
     application.state.conversations = conversations
 
@@ -646,6 +673,38 @@ def create_app(
 
         return await call_next(request)
 
+    @application.post("/login")
+    def login(request: "LoginRequest", response: Response) -> dict[str, Any]:
+        """One password, one cookie. Nothing is stored server-side."""
+        if signer is None:
+            return {"auth": "off"}
+
+        if not verify_password(request.password, config.auth_password_hash):
+            raise HTTPException(status_code=401, detail="Wrong password.")
+
+        response.set_cookie(
+            COOKIE_NAME,
+            signer.issue(),
+            httponly=True,
+            samesite="lax",
+            max_age=12 * 60 * 60,
+        )
+        return {"auth": "ok"}
+
+    @application.post("/logout")
+    def logout(response: Response) -> dict[str, Any]:
+        response.delete_cookie(COOKIE_NAME)
+        return {"auth": "logged_out"}
+
+    @application.get("/session")
+    def session_state(request: Request) -> dict[str, Any]:
+        if signer is None:
+            return {"auth": "off", "logged_in": True}
+        return {
+            "auth": "on",
+            "logged_in": signer.check(request.cookies.get(COOKIE_NAME, "")) is not None,
+        }
+
     @application.get("/capabilities")
     def capabilities() -> dict[str, Any]:
         """What this machine can actually do, checked rather than assumed."""
@@ -660,7 +719,7 @@ def create_app(
 
     @application.delete(
         "/chat/session/{session_id}",
-        dependencies=[Depends(require_client_key)],
+        dependencies=[Depends(require_client_key), Depends(require_session)],
     )
     def forget_session(session_id: str) -> dict[str, Any]:
         """Forget a conversation thread. In memory only, so this is the only copy."""
@@ -668,7 +727,7 @@ def create_app(
 
     @application.post(
         "/events",
-        dependencies=[Depends(require_client_key)],
+        dependencies=[Depends(require_client_key), Depends(require_session)],
     )
     def save_event(request: "EventRequest") -> dict[str, Any]:
         """Store one past event. Consent is required, as everywhere else."""
@@ -694,7 +753,7 @@ def create_app(
 
     @application.get(
         "/events",
-        dependencies=[Depends(require_client_key)],
+        dependencies=[Depends(require_client_key), Depends(require_session)],
     )
     def list_events(query: str = "", limit: int = 20) -> dict[str, Any]:
         if not 1 <= limit <= 100:
@@ -715,7 +774,7 @@ def create_app(
 
     @application.delete(
         "/events/{event_id}",
-        dependencies=[Depends(require_client_key)],
+        dependencies=[Depends(require_client_key), Depends(require_session)],
     )
     def delete_event(event_id: str) -> dict[str, Any]:
         """Forget one event."""
@@ -726,7 +785,7 @@ def create_app(
 
     @application.post(
         "/knowledge",
-        dependencies=[Depends(require_client_key)],
+        dependencies=[Depends(require_client_key), Depends(require_session)],
     )
     def add_knowledge(request: "KnowledgeRequest") -> dict[str, Any]:
         """Store a fact with the source it came from."""
@@ -744,7 +803,7 @@ def create_app(
 
     @application.get(
         "/knowledge",
-        dependencies=[Depends(require_client_key)],
+        dependencies=[Depends(require_client_key), Depends(require_session)],
     )
     def list_knowledge(query: str = "", limit: int = 20) -> dict[str, Any]:
         """Everything stored, or the entries that match a query."""
@@ -762,7 +821,7 @@ def create_app(
 
     @application.delete(
         "/knowledge/{entry_id}",
-        dependencies=[Depends(require_client_key)],
+        dependencies=[Depends(require_client_key), Depends(require_session)],
     )
     def delete_knowledge(entry_id: str) -> dict[str, Any]:
         """Forget one entry."""
@@ -770,7 +829,7 @@ def create_app(
 
     @application.get(
         "/export",
-        dependencies=[Depends(require_client_key)],
+        dependencies=[Depends(require_client_key), Depends(require_session)],
     )
     def export_everything() -> dict[str, Any]:
         """Everything this machine keeps about the user, as one JSON document.
@@ -872,7 +931,7 @@ def create_app(
     @application.post(
         "/chat",
         response_model=ChatResponse,
-        dependencies=[Depends(require_client_key)],
+        dependencies=[Depends(require_client_key), Depends(require_session)],
     )
     def chat(request: ChatRequest) -> ChatResponse:
         message = request.message.strip()
@@ -1139,7 +1198,7 @@ def create_app(
         "/memory",
         response_model=MemoryEntry,
         status_code=201,
-        dependencies=[Depends(require_client_key)],
+        dependencies=[Depends(require_client_key), Depends(require_session)],
     )
     def create_memory(request: MemoryCreateRequest) -> MemoryEntry:
         store = require_memory()
@@ -1161,7 +1220,7 @@ def create_app(
     @application.get(
         "/memory",
         response_model=list[MemoryEntry],
-        dependencies=[Depends(require_client_key)],
+        dependencies=[Depends(require_client_key), Depends(require_session)],
     )
     def list_memory(category: str | None = None) -> list[MemoryEntry]:
         store = require_memory()
@@ -1177,7 +1236,7 @@ def create_app(
 
     @application.delete(
         "/memory/{memory_id}",
-        dependencies=[Depends(require_client_key)],
+        dependencies=[Depends(require_client_key), Depends(require_session)],
     )
     def delete_memory(memory_id: str) -> dict[str, bool]:
         store = require_memory()
@@ -1187,7 +1246,7 @@ def create_app(
 
     @application.delete(
         "/memory",
-        dependencies=[Depends(require_client_key)],
+        dependencies=[Depends(require_client_key), Depends(require_session)],
     )
     def wipe_memory() -> dict[str, int]:
         store = require_memory()
@@ -1197,7 +1256,7 @@ def create_app(
         "/actions",
         response_model=ActionRequest,
         status_code=201,
-        dependencies=[Depends(require_client_key)],
+        dependencies=[Depends(require_client_key), Depends(require_session)],
     )
     def request_action(request: ActionCreateRequest) -> ActionRequest:
         return permission_gate.request_action(
@@ -1209,7 +1268,7 @@ def create_app(
     @application.get(
         "/actions/pending",
         response_model=list[ActionRequest],
-        dependencies=[Depends(require_client_key)],
+        dependencies=[Depends(require_client_key), Depends(require_session)],
     )
     def list_pending_actions() -> list[ActionRequest]:
         return permission_gate.list_pending()
@@ -1217,7 +1276,7 @@ def create_app(
     @application.post(
         "/actions/{action_id}/approve",
         response_model=ActionRequest,
-        dependencies=[Depends(require_client_key)],
+        dependencies=[Depends(require_client_key), Depends(require_session)],
     )
     def approve_action(action_id: str) -> ActionRequest:
         try:
@@ -1230,7 +1289,7 @@ def create_app(
     @application.post(
         "/actions/{action_id}/reject",
         response_model=ActionRequest,
-        dependencies=[Depends(require_client_key)],
+        dependencies=[Depends(require_client_key), Depends(require_session)],
     )
     def reject_action(action_id: str) -> ActionRequest:
         try:
@@ -1242,7 +1301,7 @@ def create_app(
 
     @application.get(
         "/brain/status",
-        dependencies=[Depends(require_client_key)],
+        dependencies=[Depends(require_client_key), Depends(require_session)],
     )
     def brain_status() -> dict[str, Any]:
         """Say whether a real model is reachable, without asking a question.
@@ -1281,7 +1340,7 @@ def create_app(
 
     @application.post(
         "/voice/transcribe",
-        dependencies=[Depends(require_client_key)],
+        dependencies=[Depends(require_client_key), Depends(require_session)],
     )
     def voice_transcribe(request: VoiceTranscribeRequest) -> dict[str, Any]:
         if not config.voice_enabled:
@@ -1320,7 +1379,7 @@ def create_app(
 
     @application.post(
         "/voice/speak",
-        dependencies=[Depends(require_client_key)],
+        dependencies=[Depends(require_client_key), Depends(require_session)],
     )
     def voice_speak(request: VoiceSpeakRequest) -> dict[str, Any]:
         if not config.voice_enabled:
@@ -1364,7 +1423,7 @@ def create_app(
 
     @application.post(
         "/vision/analyze",
-        dependencies=[Depends(require_client_key)],
+        dependencies=[Depends(require_client_key), Depends(require_session)],
     )
     def vision_analyze(request: VisionFrameRequest) -> dict[str, Any]:
         if not config.vision_enabled:
@@ -1404,7 +1463,7 @@ def create_app(
 
     @application.post(
         "/avatar/visemes",
-        dependencies=[Depends(require_client_key)],
+        dependencies=[Depends(require_client_key), Depends(require_session)],
     )
     def avatar_visemes(request: VisemeRequest) -> dict[str, Any]:
         """Turn speech into a mouth-shape timeline.
@@ -1446,7 +1505,7 @@ def create_app(
 
     @application.get(
         "/device/commands",
-        dependencies=[Depends(require_client_key)],
+        dependencies=[Depends(require_client_key), Depends(require_session)],
     )
     def device_commands() -> dict[str, Any]:
         """Commands a device may act on now. Nothing appears here unapproved."""
@@ -1465,7 +1524,7 @@ def create_app(
 
     @application.post(
         "/device/commands/{command_id}/deliver",
-        dependencies=[Depends(require_client_key)],
+        dependencies=[Depends(require_client_key), Depends(require_session)],
     )
     def device_deliver(command_id: str) -> dict[str, Any]:
         """Hand a command over once; a second call cannot replay it."""
@@ -1480,7 +1539,7 @@ def create_app(
 
     @application.delete(
         "/device/commands",
-        dependencies=[Depends(require_client_key)],
+        dependencies=[Depends(require_client_key), Depends(require_session)],
     )
     def device_clear() -> dict[str, Any]:
         """Forget every queued command."""
@@ -1488,7 +1547,7 @@ def create_app(
 
     @application.post(
         "/avatar/state",
-        dependencies=[Depends(require_client_key)],
+        dependencies=[Depends(require_client_key), Depends(require_session)],
     )
     def avatar_state(request: AvatarStateRequest) -> dict[str, Any]:
         """Map movement cues to avatar parameters.
@@ -1543,7 +1602,7 @@ def create_app(
 
     @application.post(
         "/vision/movement",
-        dependencies=[Depends(require_client_key)],
+        dependencies=[Depends(require_client_key), Depends(require_session)],
     )
     def vision_movement(request: VisionFrameRequest) -> dict[str, Any]:
         """Eye, lip, eyebrow and head movement cues from one frame.
@@ -1584,7 +1643,7 @@ def create_app(
 
     @application.post(
         "/vision/sequence",
-        dependencies=[Depends(require_client_key)],
+        dependencies=[Depends(require_client_key), Depends(require_session)],
     )
     def vision_sequence(request: VisionSequenceRequest) -> dict[str, Any]:
         if not config.vision_enabled:
@@ -1661,7 +1720,7 @@ def create_app(
 
     @application.get(
         "/chain/status",
-        dependencies=[Depends(require_client_key)],
+        dependencies=[Depends(require_client_key), Depends(require_session)],
     )
     def chain_status() -> dict[str, Any]:
         """Read-only node status.

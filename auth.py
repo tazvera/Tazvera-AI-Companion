@@ -1,0 +1,106 @@
+"""One password, one session cookie, no accounts table.
+
+This project runs on one machine for one person. That does not mean it should
+answer anyone who finds the port: with AUTH_REQUIRED=true, the app asks for a
+password before it does anything else.
+
+The password is stored as a salted scrypt hash in the environment, never in the
+repository and never in a response. The session is a signed cookie with an
+expiry — no server-side session store to grow, and no plaintext anywhere.
+"""
+
+import base64
+import hashlib
+import hmac
+import json
+import secrets
+import time
+from dataclasses import dataclass
+
+COOKIE_NAME = "tazvera_session"
+SESSION_SECONDS = 12 * 60 * 60
+
+# scrypt settings: enough to be slow for a guesser, quick enough for a login.
+_N, _R, _P = 2**14, 8, 1
+
+
+class AuthError(ValueError):
+    """A login that cannot be accepted."""
+
+
+def hash_password(password: str, salt: bytes | None = None) -> str:
+    """Return "scrypt$<salt>$<hash>" so the salt travels with the hash."""
+    if not password:
+        raise AuthError("A password is required.")
+
+    salt = salt or secrets.token_bytes(16)
+    digest = hashlib.scrypt(
+        password.encode("utf-8"), salt=salt, n=_N, r=_R, p=_P, dklen=32
+    )
+    return "scrypt${}${}".format(
+        base64.b64encode(salt).decode("ascii"),
+        base64.b64encode(digest).decode("ascii"),
+    )
+
+
+def verify_password(password: str, stored: str) -> bool:
+    """Constant-time check against a stored hash."""
+    try:
+        scheme, salt_text, digest_text = stored.split("$")
+        if scheme != "scrypt":
+            return False
+        salt = base64.b64decode(salt_text)
+        expected = base64.b64decode(digest_text)
+    except (ValueError, TypeError):
+        return False
+
+    candidate = hashlib.scrypt(
+        (password or "").encode("utf-8"), salt=salt, n=_N, r=_R, p=_P, dklen=len(expected)
+    )
+    return hmac.compare_digest(candidate, expected)
+
+
+@dataclass(frozen=True)
+class Session:
+    issued_at: int
+    expires_at: int
+
+    @property
+    def expired(self) -> bool:
+        return time.time() >= self.expires_at
+
+
+class SessionSigner:
+    """Signs and checks the cookie value. The secret never leaves the machine."""
+
+    def __init__(self, secret: str) -> None:
+        if not secret or len(secret) < 16:
+            raise AuthError("A session secret of at least 16 characters is required.")
+        self._secret = secret.encode("utf-8")
+
+    def issue(self, now: float | None = None) -> str:
+        issued = int(now if now is not None else time.time())
+        payload = json.dumps({"iat": issued, "exp": issued + SESSION_SECONDS}).encode("utf-8")
+        body = base64.urlsafe_b64encode(payload).decode("ascii")
+        return f"{body}.{self._sign(body)}"
+
+    def check(self, value: str) -> Session | None:
+        """The session if the signature holds and it has not expired."""
+        try:
+            body, signature = (value or "").split(".", 1)
+        except ValueError:
+            return None
+
+        if not hmac.compare_digest(self._sign(body), signature):
+            return None
+
+        try:
+            raw = json.loads(base64.urlsafe_b64decode(body.encode("ascii")))
+            session = Session(issued_at=int(raw["iat"]), expires_at=int(raw["exp"]))
+        except (ValueError, KeyError, TypeError):
+            return None
+
+        return None if session.expired else session
+
+    def _sign(self, body: str) -> str:
+        return hmac.new(self._secret, body.encode("ascii"), hashlib.sha256).hexdigest()
