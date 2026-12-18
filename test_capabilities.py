@@ -84,3 +84,21 @@ def test_a_present_model_is_reported_with_its_name(tmp_path, monkeypatch):
 
     assert body["avatar"]["model_present"] is True
     assert body["avatar"]["model_file"] == "avatar.vrm"
+
+
+def test_the_report_counts_what_is_stored(tmp_path):
+    from cryptography.fernet import Fernet
+
+    api = client(
+        memory_enabled=True,
+        memory_encryption_key=Fernet.generate_key().decode(),
+        memory_db_path=str(tmp_path / "m.db"),
+        knowledge_path=str(tmp_path / "k.json"),
+    )
+    api.post("/knowledge", json={"title": "पुणे", "body": "पुणे महाराष्ट्रात आहे."})
+    api.post("/events", json={"summary": "आज पाऊस पडला होता.", "user_consent": True})
+
+    body = api.get("/capabilities").json()
+
+    assert body["knowledge"]["entries"] == 1
+    assert body["events"]["count"] == 1

@@ -649,7 +649,14 @@ def create_app(
     @application.get("/capabilities")
     def capabilities() -> dict[str, Any]:
         """What this machine can actually do, checked rather than assumed."""
-        return describe_capabilities(config, brain.name)
+        report = describe_capabilities(config, brain.name)
+        # The stores are separate from the flags, so their contents are counted
+        # rather than guessed from a boolean.
+        report["knowledge"] = {"entries": len(knowledge_base.all())}
+        report["events"] = {
+            "count": len(event_store.list_events(limit=100)) if event_store else 0
+        }
+        return report
 
     @application.delete(
         "/chat/session/{session_id}",
