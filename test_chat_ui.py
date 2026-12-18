@@ -263,3 +263,11 @@ def test_the_page_shows_what_the_check_found():
 
     assert "body.self_check_issues" in body
     assert 'meta.push("check: "' in body
+
+
+def test_the_page_can_export_the_users_data():
+    body = client().get("/ui").text
+
+    assert 'id="exportBtn"' in body
+    assert 'fetch("/export", { headers: apiHeaders() })' in body
+    assert "tazvera-export.json" in body

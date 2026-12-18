@@ -76,7 +76,10 @@ CHAT_PAGE = """<!DOCTYPE html>
   </header>
   <main>
     <div id="log" aria-live="polite"></div>
-  <button type="button" id="clear-chat" class="ghost">Clear conversation</button>
+  <div class="row" style="gap:8px;">
+    <button type="button" id="clear-chat" class="ghost">Clear conversation</button>
+    <button type="button" id="exportBtn" class="ghost">Export my data</button>
+  </div>
     <details class="panel" id="actPanel">
       <summary>Waiting for your approval</summary>
       <div class="panel__body">
@@ -558,6 +561,23 @@ CHAT_PAGE = """<!DOCTYPE html>
 
   savedTurns().forEach(function (turn) {
     bubble(turn.text, turn.role, turn.meta);
+  });
+
+  document.getElementById("exportBtn").addEventListener("click", function () {
+    fetch("/export", { headers: apiHeaders() })
+      .then(function (response) {
+        if (!response.ok) throw new Error("export failed");
+        return response.json();
+      })
+      .then(function (body) {
+        var blob = new Blob([JSON.stringify(body, null, 2)], { type: "application/json" });
+        var link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "tazvera-export.json";
+        link.click();
+        URL.revokeObjectURL(link.href);
+      })
+      .catch(function () { err.textContent = "Could not export. Is the API running?"; });
   });
 
   document.getElementById("clear-chat").addEventListener("click", function () {
