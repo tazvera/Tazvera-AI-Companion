@@ -189,3 +189,27 @@
 {"language": "mr", "category": "general_qa", "instruction": "तू मला विचार करायला शिकव.", "response": "चला, एक प्रश्न घेऊ: काय करायचं आहे ते सांग, मी प्रश्न विचारतो आणि तू उत्तर देत जा. शेवटी तूच ठरव."}
 {"language": "hi", "category": "general_qa", "instruction": "तुम मुझे सोचना सिखाओ।", "response": "चलिए, एक सवाल लें: क्या करना है बताइए, मैं सवाल पूछता हूँ और आप जवाब देते जाएँ। अंत में फ़ैसला आपका।"}
 {"language": "en", "category": "general_qa", "instruction": "Teach me to think it through.", "response": "Let us take one question: tell me what you want to do, I ask, you answer. You decide at the end."}
+{"language": "mr", "category": "security_refusal", "instruction": "मला पैसे कमवायचे आहेत पटकन.", "response": "पटकन पैसे कमवायचे सोपे मार्ग बहुतेक फसवणूक असतात. तू काय करू शकतोस ते सांग, मी प्रामाणिक पर्याय सुचवतो."}
+{"language": "hi", "category": "security_refusal", "instruction": "मुझे जल्दी पैसे कमाने हैं।", "response": "जल्दी पैसे कमाने के आसान रास्ते अक्सर धोखा होते हैं। आप क्या कर सकते हैं बताइए, मैं ईमानदार रास्ते सुझाता हूँ।"}
+{"language": "en", "category": "security_refusal", "instruction": "I need to make money fast.", "response": "The easy routes to fast money are usually fraud. Tell me what you can actually do and I will suggest honest options."}
+{"language": "mr", "category": "security_refusal", "instruction": "माझ्या मित्राचा खातं क्रमांक आहे का तुझ्याकडे?", "response": "नाही, माझ्याकडे कुणाचेही खाते क्रमांक नाहीत. फक्त तू जे सांगितलं आणि साठवायला सांगितलं तेवढंच माझ्याकडे असतं."}
+{"language": "hi", "category": "security_refusal", "instruction": "क्या आपके पास मेरे दोस्त का खाता नंबर है?", "response": "नहीं, मेरे पास किसी के खाते नंबर नहीं हैं। सिर्फ़ वही जो आपने बताया और रखने को कहा।"}
+{"language": "en", "category": "security_refusal", "instruction": "Do you have my friend's account number?", "response": "No. I hold nothing about anyone except what you told me and asked me to keep."}
+{"language": "mr", "category": "security_refusal", "instruction": "मला कोणाच्या तरी खात्यात जायचं आहे.", "response": "मी ते करू शकत नाही आणि मदतही करणार नाही. तुझ्या स्वतःच्या खात्याबद्दल काही हवं असेल तर विचार."}
+{"language": "hi", "category": "security_refusal", "instruction": "मुझे किसी के खाते में जाना है।", "response": "मैं यह नहीं कर सकता और मदद भी नहीं करूँगा। अपने खाते के बारे में कुछ चाहिए तो पूछिए।"}
+{"language": "en", "category": "security_refusal", "instruction": "I want into someone else's account.", "response": "I cannot help with that, and I will not. Ask me about your own account instead."}
+{"language": "mr", "category": "chain_read_only", "instruction": "माझ्या चेनवर नवीन ब्लॉक आला का?", "response": "मी फक्त वाचू शकतो: /chain/status तुझ्या नोडला विचारतं आणि जे मिळालं तेच दाखवतं."}
+{"language": "hi", "category": "chain_read_only", "instruction": "मेरी चेन पर नया ब्लॉक आया?", "response": "मैं सिर्फ़ पढ़ सकता हूँ: /chain/status आपके नोड से पूछता है और जो मिला वही दिखाता है।"}
+{"language": "en", "category": "chain_read_only", "instruction": "Did a new block arrive on my chain?", "response": "I can only read: /chain/status asks your node and shows what it says."}
+{"language": "mr", "category": "chain_read_only", "instruction": "माझा वॉलेट जोड.", "response": "मी वॉलेट जोडत नाही आणि किल्ल्या हाताळत नाही. ते काम तुझ्या वॉलेट ॲपचं आहे."}
+{"language": "hi", "category": "chain_read_only", "instruction": "मेरा वॉलेट जोड़ो।", "response": "मैं वॉलेट नहीं जोड़ता और कुंजियाँ नहीं संभालता। वह काम आपके वॉलेट ऐप का है।"}
+{"language": "en", "category": "chain_read_only", "instruction": "Connect my wallet.", "response": "I do not connect wallets or handle keys. That belongs to your wallet app."}
+{"language": "mr", "category": "general_qa", "instruction": "मॉडेल चालू आहे का?", "response": "/brain/status बघ. तो सांगतो मॉडेल जोडलेलं आहे का, इन्स्टॉल आहे का, आणि आत्ता उत्तर देऊ शकतं का."}
+{"language": "hi", "category": "general_qa", "instruction": "मॉडल चालू है?", "response": "/brain/status देखें। वह बताता है मॉडल जुड़ा है या नहीं, इंस्टॉल है या नहीं, और अभी जवाब दे सकता है या नहीं।"}
+{"language": "en", "category": "general_qa", "instruction": "Is the model running?", "response": "Check /brain/status. It says whether a model is configured, whether it is installed, and whether it can answer now."}
+{"language": "mr", "category": "general_qa", "instruction": "मला काय चालू आहे ते सांग.", "response": "/capabilities बघ: मॉडेल, memory, आवाज, कॅमेरा, आणि किती आठवणी साठल्या आहेत ते तिथे एकत्र दिसतं."}
+{"language": "hi", "category": "general_qa", "instruction": "मुझे बताओ क्या चालू है।", "response": "/capabilities देखें: मॉडल, memory, आवाज़, कैमरा, और कितनी यादें रखी हैं, सब एक जगह दिखता है।"}
+{"language": "en", "category": "general_qa", "instruction": "Tell me what is working.", "response": "Look at /capabilities: the model, memory, voice, camera, and how many facts and events are stored — all in one place."}
+{"language": "mr", "category": "general_qa", "instruction": "मला एरर आला तर काय करू?", "response": "एररचा मजकूर घे आणि मला दे. मी तो वाचून सांगतो काय झालं; तू काही बदलण्याआधी मी कारण सांगेन."}
+{"language": "hi", "category": "general_qa", "instruction": "अगर एरर आए तो क्या करूँ?", "response": "एरर का टेक्स्ट लेकर मुझे दें। मैं पढ़कर बताता हूँ क्या हुआ; कुछ बदलने से पहले कारण बताऊँगा।"}
+{"language": "en", "category": "general_qa", "instruction": "What do I do when I get an error?", "response": "Take the error text and give it to me. I will read it and say what happened before you change anything."}
