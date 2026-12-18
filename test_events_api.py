@@ -115,3 +115,65 @@ def test_an_unrelated_past_event_is_not_pushed_in(tmp_path):
     api.post("/chat", json={"message": "दोन आणि तीन मिळून किती होतात?"})
 
     assert "पाऊस" not in provider.contexts[0]
+
+
+# --- input validation ------------------------------------------------------
+
+
+def test_a_real_date_is_accepted(tmp_path):
+    api = TestClient(memory_app(tmp_path))
+
+    saved = api.post(
+        "/events",
+        json={
+            "summary": "पुण्याला गेलो होतो.",
+            "occurred_at": "2026-12-18",
+            "user_consent": True,
+        },
+    )
+
+    assert saved.status_code == 200
+    assert saved.json()["occurred_at"].startswith("2026-12-18")
+
+
+def test_an_impossible_date_is_refused(tmp_path):
+    api = TestClient(memory_app(tmp_path))
+
+    response = api.post(
+        "/events",
+        json={
+            "summary": "काहीतरी घडलं होतं.",
+            "occurred_at": "2026-02-30",
+            "user_consent": True,
+        },
+    )
+
+    assert response.status_code == 422
+
+
+def test_a_nonsense_date_is_refused(tmp_path):
+    api = TestClient(memory_app(tmp_path))
+
+    response = api.post(
+        "/events",
+        json={"summary": "काहीतरी घडलं होतं.", "occurred_at": "काल", "user_consent": True},
+    )
+
+    assert response.status_code == 422
+
+
+def test_the_listing_limit_is_bounded(tmp_path):
+    api = TestClient(memory_app(tmp_path))
+
+    assert api.get("/events", params={"limit": 0}).status_code == 422
+    assert api.get("/events", params={"limit": 101}).status_code == 422
+    assert api.get("/events", params={"limit": 100}).status_code == 200
+
+
+def test_databases_are_not_committed():
+    from pathlib import Path
+
+    ignore = Path(".gitignore").read_text(encoding="utf-8")
+
+    for pattern in ("*.db", "*.sqlite", "*.sqlite3", "*.db-wal"):
+        assert pattern in ignore

@@ -25,3 +25,10 @@ Thumbs.db
 # The avatar model is the user's own file; it is not committed.
 static/avatar3d/models/*.vrm
 static/avatar3d/models/*.glb
+
+# Local SQLite databases are personal data; they are never committed.
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3

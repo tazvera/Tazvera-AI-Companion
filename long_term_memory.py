@@ -13,9 +13,10 @@ Rules:
 
 from __future__ import annotations
 
+import re
 import sqlite3
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from cryptography.fernet import Fernet, InvalidToken
 from pydantic import BaseModel
@@ -40,6 +41,38 @@ class EventEntry(BaseModel):
     language: str
     occurred_at: str
     created_at: str
+
+
+ISO_8601 = re.compile(
+    r"^\d{4}-\d{2}-\d{2}"
+    r"(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?"
+    r"(?:Z|[+-]\d{2}:\d{2})?)?$"
+)
+
+
+def validate_occurred_at(value: str | None) -> str:
+    """An ISO-8601 date or datetime, or nothing at all.
+
+    A regex alone accepts 2026-02-30, so the value is parsed as well: a date
+    that does not exist is refused rather than stored and shown later.
+    """
+    if value is None or not str(value).strip():
+        return _utcnow()
+
+    clean = str(value).strip()
+    if not ISO_8601.match(clean):
+        raise ValueError(
+            "occurred_at must be an ISO-8601 date or datetime, "
+            "for example 2026-12-18 or 2026-12-18T10:30:00Z."
+        )
+
+    candidate = clean[:-1] + "+00:00" if clean.endswith("Z") else clean
+    try:
+        if "T" in candidate or " " in candidate:
+            return datetime.fromisoformat(candidate).isoformat()
+        return date.fromisoformat(candidate).isoformat()
+    except ValueError as error:
+        raise ValueError(f"occurred_at is not a real date: {error}") from None
 
 
 def _utcnow() -> str:
@@ -116,7 +149,7 @@ class EncryptedEventStore:
         if not clean_summary:
             raise ValueError("Event summary must not be empty.")
 
-        when = (occurred_at or "").strip() or _utcnow()
+        when = validate_occurred_at(occurred_at)
         created = _utcnow()
         event_id = str(uuid.uuid4())
         enc_summary = self._cipher.encrypt(clean_summary.encode("utf-8"))

@@ -676,6 +676,11 @@ def create_app(
         dependencies=[Depends(require_client_key)],
     )
     def list_events(query: str = "", limit: int = 20) -> dict[str, Any]:
+        if not 1 <= limit <= 100:
+            raise HTTPException(
+                status_code=422, detail="limit must be between 1 and 100."
+            )
+
         """Past events, newest first; a query searches instead of listing."""
         if event_store is None:
             raise HTTPException(status_code=503, detail="Memory is disabled.")
