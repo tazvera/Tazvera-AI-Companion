@@ -247,3 +247,12 @@ def test_the_page_can_store_and_list_facts():
     assert 'fetch("/knowledge", { headers: apiHeaders() })' in body
     assert "source: " in body
     assert "no source" in body
+
+
+def test_the_page_can_record_an_event():
+    body = client().get("/ui").text
+
+    assert 'id="evtPanel"' in body
+    assert 'fetch("/events", { headers: apiHeaders() })' in body
+    assert "user_consent: true" in body
+    assert "Memory is off, so no events are kept." in body
