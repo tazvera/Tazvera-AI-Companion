@@ -71,7 +71,7 @@ def test_the_page_has_a_memory_panel():
 def test_the_panel_reads_and_deletes_through_the_api():
     body = client().get("/ui").text
 
-    assert 'fetch("/memory")' in body
+    assert 'fetch("/memory", { headers: apiHeaders() })' in body
     assert 'method: "DELETE"' in body
 
 
@@ -101,7 +101,7 @@ def test_the_page_has_an_approval_panel():
 def test_the_panel_reads_pending_actions_and_can_resolve_them():
     body = client().get("/ui").text
 
-    assert 'fetch("/actions/pending")' in body
+    assert 'fetch("/actions/pending", { headers: apiHeaders() })' in body
     # the URL is assembled from the id and the verb, so check both parts
     assert '"/actions/" + encodeURIComponent(id) + "/" + verb' in body
     assert 'act(item.action_id, "approve")' in body
@@ -136,7 +136,7 @@ def test_the_page_shows_which_model_is_wired_up():
     body = client().get("/ui").text
 
     assert 'id="brain"' in body
-    assert 'fetch("/brain/status")' in body
+    assert 'fetch("/brain/status", { headers: apiHeaders() })' in body
     assert "No model wired up" in body
 
 
@@ -153,7 +153,7 @@ def test_the_page_reports_what_is_on():
     body = client().get("/ui").text
 
     assert 'id="caps"' in body
-    assert 'fetch("/capabilities")' in body
+    assert 'fetch("/capabilities", { headers: apiHeaders() })' in body
     assert "(no TTS)" in body
     assert "(no OpenCV)" in body
 
@@ -230,3 +230,11 @@ def test_a_refusal_shows_its_reason_not_the_status_code():
 
     assert 'detail && typeof detail.message === "string"' in body
     assert "showing \"HTTP 403\" would hide it" in body
+
+
+def test_the_page_can_send_the_optional_client_key():
+    body = client().get("/ui").text
+
+    assert 'id="key"' in body
+    assert 'headers["X-Tazvera-Key"] = key' in body
+    assert "never in storage" in body
