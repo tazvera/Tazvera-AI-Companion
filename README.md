@@ -10,6 +10,7 @@ A privacy-first multilingual AI companion.
 - Planning and self-check: [docs/REASONING.md](docs/REASONING.md)
 - Past events: [docs/LONG-TERM-MEMORY.md](docs/LONG-TERM-MEMORY.md)
 - Putting a password on it: [docs/AUTH.md](docs/AUTH.md)
+- Reaching it from elsewhere: [docs/DEPLOY.md](docs/DEPLOY.md)
 - Hindi, Marathi and English communication
 - Privacy-first architecture
 - Secure AI integration
@@ -44,7 +45,7 @@ Version: 0.1.0
 - Path-aware request body caps (64 KB default; Voice/Vision routes use their configured higher limits) and a per-client rate limit on `/chat` (100 requests per 60 s, 429 with `Retry-After`)
 - Roadmap for a fully local, self-hosted brain in `docs/SOVEREIGN_AI_ROADMAP.md`,
   and as a page with an English / Hindi / Marathi switch in `docs/roadmap.html`
-- 914 automated tests and a GitHub Actions workflow that runs them on every push and pull request
+- 918 automated tests and a GitHub Actions workflow that runs them on every push and pull request
 
 ### NOT implemented yet — do not assume these work
 
