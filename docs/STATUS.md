@@ -13,6 +13,10 @@ Written from the code and a real run, not from a plan. If a line here says
 | Language detection | works | 20 languages, calibrated confidence |
 | Reply language check | works | one corrective retry, then `language_mismatch` is labelled |
 | Conversation thread | works | six turns per session, in memory, `DELETE /chat/session/{id}` |
+| Past events | works | encrypted, consent-gated, `POST/GET/DELETE /events`, panel on `/ui` |
+| Facts with sources | works | `POST/GET/DELETE /knowledge`, panel on `/ui`, source named in context |
+| Memory retrieval | works | word-overlap ranking; a question with no overlap gets no memory |
+| Answer self-check | works | labels an empty answer, an off-topic answer, or a false action claim |
 | Personas | works | four tones, sent to the provider |
 | Safety | works | instruction overrides and key requests refused; secrets and PII redacted |
 | 2D face | works | `/avatar` |
@@ -20,6 +24,8 @@ Written from the code and a real run, not from a plan. If a line here says
 | 3D model loader | works | `/avatar3d`, local `.glb`/`.vrm`, ARKit and VRoid morph names |
 | Lip sync | works | WAV in, mouth-shape timeline out, plays against the audio |
 | Capabilities report | works | `/capabilities` says what is on and what is missing |
+| Model evaluation | works | `training/evaluate_local.py`, 16 synthetic cases, dataset-only by default |
+| Training data export | works | conversations to validated JSONL, secrets and PII scrubbed |
 
 ## What needs a file or a binary from you
 
@@ -30,6 +36,7 @@ Written from the code and a real run, not from a plan. If a line here says
 | Talk to it by voice | faster-whisper installed | `VOICE_ENABLED=true` |
 | Answers that hold Marathi | a model of 3 GB or more | `AI_MODEL=qwen3.5:4b` |
 | Object detection | YOLO weights | not started |
+| Better Marathi | a 3 GB model or larger | `AI_MODEL=qwen3.5:4b` |
 
 ## What does not exist yet
 
@@ -37,6 +44,14 @@ Written from the code and a real run, not from a plan. If a line here says
 - Photorealistic 3D. The loader shows a real model; nothing generates one.
 - Public deployment: no accounts, no database, no TLS. It is built to run on one machine.
 - A physical robot. The queue is the seam a robot would poll.
+
+## What the brain still lacks
+
+- Real multi-step reasoning. The self-check labels an answer; it does not make
+  the model reason. That needs a bigger model, not more code.
+- Learning. The export makes data; nothing trains on it yet.
+- Voice and device actions, which need a local TTS/STT backend and a real
+  permission-gated action handler.
 
 ## The honest summary
 
