@@ -256,3 +256,10 @@ def test_the_page_can_record_an_event():
     assert 'fetch("/events", { headers: apiHeaders() })' in body
     assert "user_consent: true" in body
     assert "Memory is off, so no events are kept." in body
+
+
+def test_the_page_shows_what_the_check_found():
+    body = client().get("/ui").text
+
+    assert "body.self_check_issues" in body
+    assert 'meta.push("check: "' in body
