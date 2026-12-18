@@ -141,3 +141,11 @@ def test_a_missing_voice_backend_is_reported_not_hidden():
     body = (STATIC / "index.html").read_text(encoding="utf-8")
 
     assert "The local voice is not available." in body
+
+
+def test_the_page_sends_the_optional_key_on_its_own_calls():
+    body = (STATIC / "index.html").read_text(encoding="utf-8")
+
+    assert "modelKeyHeaders" in body
+    assert 'headers: modelKeyHeaders({ "Content-Type": "application/json" })' in body
+    assert 'headers["X-Tazvera-Key"] = key' in body

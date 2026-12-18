@@ -141,7 +141,17 @@
       personaSel.addEventListener("change", () => engine.setPersona(personaSel.value));
       apiKeyInput.addEventListener("input", () => engine.setClientApiKey(apiKeyInput.value));
       blinkBtn.addEventListener("click", () => engine.triggerBlink());
-      const liveFace = document.getElementById("live-face");
+      // The optional shared key, taken from the field above and sent on the two
+    // calls this module makes. The engine keeps its own copy for its own calls.
+    function modelKeyHeaders(extra) {
+      const headers = Object.assign({}, extra || {});
+      const field = document.getElementById("api-key-input");
+      const key = field ? field.value.trim() : "";
+      if (key) headers["X-Tazvera-Key"] = key;
+      return headers;
+    }
+
+    const liveFace = document.getElementById("live-face");
       window.tazvera3dEngine = engine;
 
       startBtn.addEventListener("click", () => {
@@ -224,7 +234,7 @@
 
       fetch("/voice/speak", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: modelKeyHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ text: text, with_visemes: true })
       })
         .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, b: b }; }); })
@@ -265,7 +275,7 @@
 
         fetch("/avatar/visemes", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: modelKeyHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify({ audio_base64: base64 })
         })
           .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, b: b }; }); })
