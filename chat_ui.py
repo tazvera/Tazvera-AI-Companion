@@ -37,6 +37,7 @@ CHAT_PAGE = """<!DOCTYPE html>
   .msg { padding: 11px 14px; border-radius: 12px; max-width: 88%; white-space: pre-wrap; line-height: 1.5; font-size: 15px; }
   .me { align-self: flex-end; background: var(--accent); color: #f7fffd; }
   .bot { align-self: flex-start; background: var(--surface); border: 1px solid var(--line); }
+  .msg.warn { border-left: 3px solid #FCD34D; opacity: 0.92; }
   .meta { font-size: 11.5px; color: var(--dim); margin-top: 6px; letter-spacing: .02em; }
   form { display: flex; gap: 8px; align-items: flex-end; }
   textarea {
@@ -407,8 +408,13 @@ CHAT_PAGE = """<!DOCTYPE html>
         if (body.memory_saved) meta.push("remembered");
         if (body.persona) meta.push(body.persona);
         if (body.language_mismatch) meta.push("answer came in another language");
-        bubble(body.reply, "bot", meta.join(" · "));
-        remember("bot", body.reply, meta.join(" · "));
+        if (body.status !== "ok") {
+          // A placeholder is not an answer. Say so on the bubble itself.
+          meta.unshift("no model connected — this is a placeholder, not an answer");
+        }
+        var cls = body.status === "ok" ? "bot" : "bot warn";
+        bubble(body.reply, cls, meta.join(" · "));
+        remember(cls, body.reply, meta.join(" · "));
       })
       .catch(function () {
         err.textContent = "The API did not answer. Is uvicorn still running?";
