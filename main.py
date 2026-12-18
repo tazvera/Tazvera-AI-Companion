@@ -75,6 +75,10 @@ from brain import (
 )
 from config import Settings, load_settings
 from memory_retrieval import MemoryRetriever
+from semantic_memory import (
+    build_memory_retriever,
+    try_build_local_embedding_provider,
+)
 from memory import (
     DEFAULT_CATEGORY,
     EncryptedMemoryStore,
@@ -431,6 +435,18 @@ def create_app(
         )
     application.state.memory = memory_store
 
+    embedding_provider = None
+    if config.memory_semantic_enabled:
+        embedding_provider = try_build_local_embedding_provider(
+            config.memory_embedding_model_path
+        )
+    application.state.memory_retriever = build_memory_retriever(
+        semantic_enabled=config.memory_semantic_enabled,
+        embedding_provider=embedding_provider,
+        lexical=MEMORY_RETRIEVER,
+        threshold=config.memory_semantic_threshold,
+    )
+
     voice_engine = voice or LocalVoiceEngine(
         max_audio_bytes=config.voice_max_bytes,
         max_duration_seconds=float(config.voice_max_seconds),
@@ -769,7 +785,7 @@ def create_app(
                 entries = []
             # Only the memories that share words with the question. Dumping
             # the newest ones instead made the model answer an old topic.
-            entries = MEMORY_RETRIEVER.retrieve(
+            entries = application.state.memory_retriever.retrieve(
                 entries, message, limit=MEMORY_CONTEXT_LIMIT
             )
             memory_context = build_memory_context(entries)
