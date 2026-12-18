@@ -74,6 +74,7 @@ from brain import (
     generate_with_attempts,
 )
 from config import Settings, load_settings
+from long_term_memory import EncryptedEventStore, EventConsentError, EventKeyError
 from memory_retrieval import MemoryRetriever
 from reasoning import ReasoningEngine
 from semantic_memory import (
@@ -310,6 +311,16 @@ class AvatarMovementPayload(BaseModel):
         return _finite_in_range(value, -1.0, 1.0, info.field_name)
 
 
+class EventRequest(BaseModel):
+    """One thing that happened, kept because the user asked for it."""
+
+    summary: str = Field(..., min_length=1, max_length=300)
+    detail: str = Field(default="", max_length=4000)
+    language: Language = DEFAULT_LANGUAGE
+    occurred_at: str = Field(default="", max_length=40)
+    user_consent: bool = False
+
+
 class VisemeRequest(BaseModel):
     """A short WAV clip, base64 encoded, to turn into mouth shapes."""
 
@@ -438,6 +449,14 @@ def create_app(
             encryption_key=config.memory_encryption_key,
         )
     application.state.memory = memory_store
+
+    event_store = None
+    if config.memory_enabled:
+        event_store = EncryptedEventStore(
+            db_path=config.memory_db_path.replace(".db", "_events.db"),
+            encryption_key=config.memory_encryption_key,
+        )
+    application.state.events = event_store
 
     embedding_provider = None
     if config.memory_semantic_enabled:
@@ -626,6 +645,59 @@ def create_app(
         """Forget a conversation thread. In memory only, so this is the only copy."""
         return {"forgotten": conversations.forget(session_id)}
 
+    @application.post(
+        "/events",
+        dependencies=[Depends(require_client_key)],
+    )
+    def save_event(request: "EventRequest") -> dict[str, Any]:
+        """Store one past event. Consent is required, as everywhere else."""
+        if event_store is None:
+            raise HTTPException(
+                status_code=503,
+                detail="Memory is disabled. Set MEMORY_ENABLED=true to keep events.",
+            )
+        try:
+            entry = event_store.save_event(
+                summary=request.summary,
+                detail=request.detail,
+                language=request.language,
+                occurred_at=request.occurred_at or None,
+                user_consent=request.user_consent,
+            )
+        except EventConsentError as error:
+            raise HTTPException(status_code=403, detail=str(error)) from None
+        except (ValueError, EventKeyError) as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+
+        return entry.model_dump()
+
+    @application.get(
+        "/events",
+        dependencies=[Depends(require_client_key)],
+    )
+    def list_events(query: str = "", limit: int = 20) -> dict[str, Any]:
+        """Past events, newest first; a query searches instead of listing."""
+        if event_store is None:
+            raise HTTPException(status_code=503, detail="Memory is disabled.")
+
+        events = (
+            event_store.search_events(query, limit=limit)
+            if query.strip()
+            else event_store.list_events(limit=limit)
+        )
+        return {"events": [e.model_dump() for e in events], "count": len(events)}
+
+    @application.delete(
+        "/events/{event_id}",
+        dependencies=[Depends(require_client_key)],
+    )
+    def delete_event(event_id: str) -> dict[str, Any]:
+        """Forget one event."""
+        if event_store is None:
+            raise HTTPException(status_code=503, detail="Memory is disabled.")
+
+        return {"deleted": event_store.delete_event(event_id)}
+
     @application.get("/personas")
     def list_personas() -> dict[str, Any]:
         """The personas a caller may ask for. Presentation only, never inferred."""
@@ -799,6 +871,11 @@ def create_app(
             )
             memory_context = build_memory_context(entries)
             memory_used_count = len(entries)
+
+            if event_store is not None:
+                past = event_store.as_context(message, limit=3)
+                if past:
+                    memory_context = f"{memory_context}\n{past}" if memory_context else past
 
         # Enrich context with language directive only when the directive's
         # target language matches a language we can actually reply in.
