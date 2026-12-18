@@ -24,7 +24,8 @@ Version: 0.1.0
 - FastAPI application factory (`create_app`) and module-level `app`
 - `GET /` — project name, version and running status
 - `GET /health` — liveness plus provider and feature-flag summary (never the API key)
-- `POST /chat` — validated placeholder chat endpoint, honest `brain_not_connected` status
+- `POST /chat` — validated chat; answers through the configured provider, with an honest
+  `brain_not_connected` status when none is set
 - Settings loader (`config.load_settings`) with safe defaults, strict boolean parsing and `.env` support
 - Secret protection: API key read from the environment only, hidden from `repr()`, never returned by any endpoint
 - Request validation: message length cap (2000 characters), language allow-list, 422 on invalid input
@@ -44,11 +45,14 @@ Version: 0.1.0
 
 ### NOT implemented yet — do not assume these work
 
-- **AI Brain / real replies.** Two providers exist: `none` (placeholder) and `local`
-  (Ollama on loopback). The local one has only been tested against a mocked runtime
-  here — no Ollama was running in this environment, so a real generation is
-  unverified. Any other provider name stops startup.
-- **Language detection.** `language="auto"` uses a placeholder script check (Devanagari → Marathi, else English). Hindi and Marathi share a script, so Hindi input currently gets the Marathi reply.
+- **A trained Tazvera model.** Replies come from a general base model through
+  Ollama on loopback; Tazvera's own model does not exist yet. The provider seam
+  itself works: `none` (no model) and `local` (Ollama), and anything else stops
+  startup. `training/evaluate_local.py` measures whatever model you installed.
+- **Language detection.** `language="auto"` uses the language engine (20 languages,
+  calibrated confidence). Marathi and Hindi share a script, so the engine uses
+  function-word markers; it can still be wrong on very short input, and a reply
+  in the wrong language is labelled `language_mismatch` rather than passed off.
 - **Memory.** Encrypted, consent-gated storage with list/delete/wipe. `/chat`
   feeds the most recent approved memories into the prompt, and `remember: true`
   on a chat request stores that turn. Nothing is stored without it.
@@ -153,7 +157,7 @@ curl -X POST http://127.0.0.1:8000/chat \
 
 `status` values returned by `/chat`:
 
-- `brain_not_connected` — placeholder reply, AI Brain not connected
+- `brain_not_connected` — no provider configured; the reply is a fixed line, not an answer
 - `empty_message` — message was empty or whitespace only
 
 ## Configuration

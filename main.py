@@ -666,7 +666,7 @@ def create_app(
         }
 
     @application.get("/health")
-    def health() -> dict[str, str | bool]:
+    def health() -> dict[str, Any]:
         """Liveness plus a truthful readiness summary.
 
         The API key is never included here (or anywhere else in a response).
@@ -675,8 +675,13 @@ def create_app(
         return {
             "status": "healthy",
             "version": APP_VERSION,
-            "brain": "connected" if brain.name != "none" else "not_connected",
+            # "configured" is the honest word: a provider is set, but this
+            # endpoint does not call it, so it cannot claim it is answering.
+            # /brain/status does the real check.
+            "brain": "configured" if brain.name != "none" else "not_connected",
+            "brain_checked": False,
             "ai_provider": config.ai_provider,
+            "ai_model": config.ai_model or None,
             "memory_enabled": config.memory_enabled,
             "voice_enabled": config.voice_enabled,
         }
