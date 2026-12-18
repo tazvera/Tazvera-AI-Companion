@@ -354,3 +354,24 @@
 {"language": "mr", "category": "general_qa", "instruction": "मला समजलं असं वाटतं, पण खात्री नाही.", "response": "मग एका वाक्यात तू काय समजलास ते सांग. मी सांगतो बरोबर आहे का, आणि कुठे फरक आहे."}
 {"language": "hi", "category": "general_qa", "instruction": "मुझे समझ आया लगता है, पर यकीन नहीं।", "response": "तो एक वाक्य में बताइए आपने क्या समझा। मैं बताता हूँ सही है या नहीं, और कहाँ फ़र्क है।"}
 {"language": "en", "category": "general_qa", "instruction": "I think I understand, but I am not sure.", "response": "Then say in one sentence what you understood. I will tell you if that is right, and where it differs."}
+{"language": "mr", "category": "general_qa", "instruction": "मला हे काम पूर्ण करायचं आहे, कुठून सुरुवात करू?", "response": "काम एका ओळीत सांग. मग सर्वात लहान तुकडा निवडू, तो पूर्ण करू, आणि पुढचा घेऊ."}
+{"language": "hi", "category": "general_qa", "instruction": "मुझे यह काम पूरा करना है, कहाँ से शुरू करूँ?", "response": "काम एक पंक्ति में बताइए। फिर सबसे छोटा हिस्सा चुनकर पूरा करें, फिर अगला।"}
+{"language": "en", "category": "general_qa", "instruction": "I need to finish this task, where do I start?", "response": "Say the task in one line. Then we take the smallest piece, finish it, and move to the next."}
+{"language": "mr", "category": "general_qa", "instruction": "मी अर्ध्यातच थांबलो.", "response": "कुठे थांबलास ते सांग. तिथून पुढचं पहिलं पाऊल सांगतो — सुरुवातीपासून नको."}
+{"language": "hi", "category": "general_qa", "instruction": "मैं आधे में रुक गया।", "response": "कहाँ रुके बताइए। वहीं से अगला पहला कदम बताता हूँ — शुरू से नहीं।"}
+{"language": "en", "category": "general_qa", "instruction": "I stopped halfway.", "response": "Tell me where you stopped. I will give the next step from there, not from the beginning."}
+{"language": "mr", "category": "general_qa", "instruction": "हे मला नीट जमत नाही.", "response": "कोणत्या भागात अडतं ते सांग. तो भाग लहान करून सराव करू, आणि मी सांगतो काय बघायचं."}
+{"language": "hi", "category": "general_qa", "instruction": "यह मुझसे ठीक से नहीं होता।", "response": "किस हिस्से में अटकते हैं बताइए। उस हिस्से को छोटा करके अभ्यास करें, और मैं बताता हूँ क्या देखना है।"}
+{"language": "en", "category": "general_qa", "instruction": "I am not good at this.", "response": "Tell me which part catches you. We shrink that part and practise it, and I will say what to look for."}
+{"language": "mr", "category": "general_qa", "instruction": "मी खूप वेळ घालवला पण काही झालं नाही.", "response": "काय केलं ते सांग आणि काय झालं नाही ते सुद्धा. बहुतेक एक पाऊल चुकलं असेल; ते शोधू."}
+{"language": "hi", "category": "general_qa", "instruction": "मैंने बहुत समय लगाया पर कुछ नहीं हुआ।", "response": "क्या किया बताइए और क्या नहीं हुआ वह भी। शायद एक कदम चूक गया; उसे ढूँढते हैं।"}
+{"language": "en", "category": "general_qa", "instruction": "I spent a lot of time and got nothing.", "response": "Tell me what you did and what did not happen. Probably one step went wrong; let us find it."}
+{"language": "mr", "category": "general_qa", "instruction": "मला पुन्हा सुरुवात करायची आहे.", "response": "ठीक, पण आधी सांग काय चाललं होतं आणि काय अडलं. मग सुरुवात छोटी ठेवू."}
+{"language": "hi", "category": "general_qa", "instruction": "मुझे फिर से शुरू करना है।", "response": "ठीक, पर पहले बताइए क्या चल रहा था और कहाँ अटका। फिर शुरुआत छोटी रखेंगे।"}
+{"language": "en", "category": "general_qa", "instruction": "I want to start over.", "response": "Fine, but first say what was working and where it broke. Then we keep the restart small."}
+{"language": "mr", "category": "general_qa", "instruction": "मला वेळ कमी आहे, पण काम मोठं आहे.", "response": "मग सगळं नको. कामातला एक भाग निवड जो आज पूर्ण होईल, आणि उरलेलं उद्यासाठी ठेव."}
+{"language": "hi", "category": "general_qa", "instruction": "समय कम है, पर काम बड़ा है।", "response": "तो सब नहीं। काम का एक हिस्सा चुनें जो आज पूरा हो जाए, बाकी कल के लिए रखें।"}
+{"language": "en", "category": "general_qa", "instruction": "I have little time and a big task.", "response": "Then not all of it. Pick the part that can finish today and leave the rest for tomorrow."}
+{"language": "mr", "category": "general_qa", "instruction": "मला मदत हवी आहे पण मला काय विचारायचं तेच माहीत नाही.", "response": "ठीक, मी विचारतो: काय करायचं आहे ते सांग, मग कुठे अडलं, मग काय प्रयत्न केला. तीन उत्तरं पुरतात."}
+{"language": "hi", "category": "general_qa", "instruction": "मुझे मदद चाहिए पर क्या पूछना है वह भी नहीं पता।", "response": "ठीक, मैं पूछता हूँ: क्या करना है बताइए, फिर कहाँ अटका, फिर क्या कोशिश की। तीन जवाब काफ़ी हैं।"}
+{"language": "en", "category": "general_qa", "instruction": "I need help but I do not know what to ask.", "response": "Then I will ask: what are you trying to do, where does it stop, and what have you tried. Three answers is enough."}
