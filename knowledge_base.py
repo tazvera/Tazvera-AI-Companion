@@ -1,0 +1,136 @@
+"""Facts this machine was told, kept with their source.
+
+This is not a fact-checker and it does not browse. An entry is something the
+user typed, with a note of where it came from, and the companion may quote it
+back — saying where it came from — instead of inventing an answer.
+
+Plain JSON on the user's own disk: no embeddings, no network, no cloud.
+"""
+
+import json
+import uuid
+from dataclasses import asdict, dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+
+from memory_retrieval import MemoryRetriever
+from memory import MemoryEntry
+
+
+class KnowledgeError(ValueError):
+    """An entry that cannot be stored."""
+
+
+@dataclass(frozen=True)
+class KnowledgeEntry:
+    id: str
+    title: str
+    body: str
+    source: str
+    language: str
+    created_at: str
+
+
+@dataclass
+class KnowledgeBase:
+    path: Path = field(default_factory=lambda: Path("knowledge.json"))
+    _entries: list[KnowledgeEntry] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        self.path = Path(self.path)
+        self._entries = self._load()
+
+    # --- storage ---------------------------------------------------------
+    def _load(self) -> list[KnowledgeEntry]:
+        if not self.path.is_file():
+            return []
+        try:
+            raw = json.loads(self.path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            # A corrupt file is not a reason to refuse to start.
+            return []
+
+        entries = []
+        for item in raw if isinstance(raw, list) else []:
+            try:
+                entries.append(KnowledgeEntry(**item))
+            except (TypeError, KeyError):
+                continue
+        return entries
+
+    def _save(self) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_text(
+            json.dumps([asdict(entry) for entry in self._entries], ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+
+    # --- use -------------------------------------------------------------
+    def add(
+        self,
+        title: str,
+        body: str,
+        source: str = "",
+        language: str = "mr",
+    ) -> KnowledgeEntry:
+        clean_title = (title or "").strip()
+        clean_body = (body or "").strip()
+
+        if not clean_title:
+            raise KnowledgeError("A knowledge entry needs a title.")
+        if not clean_body:
+            raise KnowledgeError("A knowledge entry needs a body.")
+
+        entry = KnowledgeEntry(
+            id=uuid.uuid4().hex[:12],
+            title=clean_title[:200],
+            body=clean_body[:4000],
+            source=(source or "").strip()[:300],
+            language=language,
+            created_at=datetime.now(timezone.utc).isoformat(),
+        )
+        self._entries.append(entry)
+        self._save()
+        return entry
+
+    def all(self) -> list[KnowledgeEntry]:
+        return list(self._entries)
+
+    def delete(self, entry_id: str) -> bool:
+        before = len(self._entries)
+        self._entries = [e for e in self._entries if e.id != entry_id]
+        if len(self._entries) != before:
+            self._save()
+            return True
+        return False
+
+    def search(self, query: str, limit: int = 3) -> list[KnowledgeEntry]:
+        """Reuse the memory ranking, so one notion of relevance serves both."""
+        if not (query or "").strip() or limit <= 0:
+            return []
+
+        by_id = {entry.id: entry for entry in self._entries}
+        as_memory = [
+            MemoryEntry(
+                id=entry.id,
+                category="knowledge",
+                content=f"{entry.title} {entry.body}",
+                language=entry.language,
+                created_at=entry.created_at,
+            )
+            for entry in self._entries
+        ]
+
+        ranked = MemoryRetriever().retrieve(as_memory, query, limit=limit)
+        return [by_id[item.id] for item in ranked if item.id in by_id]
+
+    def as_context(self, query: str, limit: int = 3) -> str:
+        hits = self.search(query, limit=limit)
+        if not hits:
+            return ""
+
+        lines = ["[What you were told, with its source]"]
+        for entry in hits:
+            source = f" (source: {entry.source})" if entry.source else " (no source given)"
+            lines.append(f"- {entry.title}: {entry.body}{source}")
+        return "\n".join(lines)

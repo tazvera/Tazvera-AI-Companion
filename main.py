@@ -74,6 +74,7 @@ from brain import (
     generate_with_attempts,
 )
 from config import Settings, load_settings
+from knowledge_base import KnowledgeBase, KnowledgeError
 from long_term_memory import EncryptedEventStore, EventConsentError, EventKeyError
 from memory_retrieval import MemoryRetriever
 from reasoning import ReasoningEngine
@@ -311,6 +312,15 @@ class AvatarMovementPayload(BaseModel):
         return _finite_in_range(value, -1.0, 1.0, info.field_name)
 
 
+class KnowledgeRequest(BaseModel):
+    """A fact the user typed, with where it came from."""
+
+    title: str = Field(..., min_length=1, max_length=200)
+    body: str = Field(..., min_length=1, max_length=4000)
+    source: str = Field(default="", max_length=300)
+    language: Language = DEFAULT_LANGUAGE
+
+
 class EventRequest(BaseModel):
     """One thing that happened, kept because the user asked for it."""
 
@@ -457,6 +467,9 @@ def create_app(
             encryption_key=config.memory_encryption_key,
         )
     application.state.events = event_store
+
+    knowledge_base = KnowledgeBase(path=config.knowledge_path)
+    application.state.knowledge = knowledge_base
 
     embedding_provider = None
     if config.memory_semantic_enabled:
@@ -703,6 +716,50 @@ def create_app(
 
         return {"deleted": event_store.delete_event(event_id)}
 
+    @application.post(
+        "/knowledge",
+        dependencies=[Depends(require_client_key)],
+    )
+    def add_knowledge(request: "KnowledgeRequest") -> dict[str, Any]:
+        """Store a fact with the source it came from."""
+        try:
+            entry = knowledge_base.add(
+                title=request.title,
+                body=request.body,
+                source=request.source,
+                language=request.language,
+            )
+        except KnowledgeError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+
+        return asdict(entry)
+
+    @application.get(
+        "/knowledge",
+        dependencies=[Depends(require_client_key)],
+    )
+    def list_knowledge(query: str = "", limit: int = 20) -> dict[str, Any]:
+        """Everything stored, or the entries that match a query."""
+        if not 1 <= limit <= 100:
+            raise HTTPException(
+                status_code=422, detail="limit must be between 1 and 100."
+            )
+
+        entries = (
+            knowledge_base.search(query, limit=limit)
+            if query.strip()
+            else knowledge_base.all()[:limit]
+        )
+        return {"entries": [asdict(e) for e in entries], "count": len(entries)}
+
+    @application.delete(
+        "/knowledge/{entry_id}",
+        dependencies=[Depends(require_client_key)],
+    )
+    def delete_knowledge(entry_id: str) -> dict[str, Any]:
+        """Forget one entry."""
+        return {"deleted": knowledge_base.delete(entry_id)}
+
     @application.get("/personas")
     def list_personas() -> dict[str, Any]:
         """The personas a caller may ask for. Presentation only, never inferred."""
@@ -877,10 +934,16 @@ def create_app(
             memory_context = build_memory_context(entries)
             memory_used_count = len(entries)
 
-            if event_store is not None:
-                past = event_store.as_context(message, limit=3)
-                if past:
-                    memory_context = f"{memory_context}\n{past}" if memory_context else past
+        # Events and facts are separate stores, so they are added whatever the
+        # memory flag says: a fact you typed is useful even with memory off.
+        if event_store is not None:
+            past = event_store.as_context(message, limit=3)
+            if past:
+                memory_context = f"{memory_context}\n{past}" if memory_context else past
+
+        told = knowledge_base.as_context(message, limit=3)
+        if told:
+            memory_context = f"{memory_context}\n{told}" if memory_context else told
 
         # Enrich context with language directive only when the directive's
         # target language matches a language we can actually reply in.
