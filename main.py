@@ -74,6 +74,7 @@ from brain import (
     generate_with_attempts,
 )
 from config import Settings, load_settings
+from memory_retrieval import MemoryRetriever
 from memory import (
     DEFAULT_CATEGORY,
     EncryptedMemoryStore,
@@ -94,6 +95,7 @@ APP_DESCRIPTION = "Privacy-first multilingual AI companion"
 APP_VERSION = "0.1.0"
 
 # Reject oversized requests (docs/SECURITY-ARCHITECTURE.md, section 7).
+MEMORY_RETRIEVER = MemoryRetriever()
 MAX_REPLY_CHARS = 8000
 MAX_MESSAGE_LENGTH = 2000
 
@@ -765,8 +767,13 @@ def create_app(
                 # A wrong key must not take the whole endpoint down; the chat
                 # answer simply goes out without memory context.
                 entries = []
+            # Only the memories that share words with the question. Dumping
+            # the newest ones instead made the model answer an old topic.
+            entries = MEMORY_RETRIEVER.retrieve(
+                entries, message, limit=MEMORY_CONTEXT_LIMIT
+            )
             memory_context = build_memory_context(entries)
-            memory_used_count = min(len(entries), MEMORY_CONTEXT_LIMIT)
+            memory_used_count = len(entries)
 
         # Enrich context with language directive only when the directive's
         # target language matches a language we can actually reply in.

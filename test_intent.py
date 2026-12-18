@@ -173,10 +173,26 @@ def test_memories_are_passed_to_the_provider(tmp_path):
         json={"content": "मला मराठी आवडते", "category": "preference", "user_consent": True},
     )
 
-    body = client.post("/chat", json={"message": "नमस्कार"}).json()
+    # The question shares words with the memory, which is what makes it
+    # relevant now that only matching memories are sent.
+    body = client.post("/chat", json={"message": "मला मराठी का आवडते ते सांग"}).json()
 
     assert body["memory_used_count"] == 1
     assert "मला मराठी आवडते" in provider.contexts[0]
+
+
+def test_an_unrelated_memory_is_not_passed(tmp_path):
+    provider = RecordingProvider()
+    client = TestClient(memory_app(tmp_path, provider))
+    client.post(
+        "/memory",
+        json={"content": "मला मराठी आवडते", "category": "preference", "user_consent": True},
+    )
+
+    body = client.post("/chat", json={"message": "आज हवामान कसं आहे?"}).json()
+
+    assert body["memory_used_count"] == 0
+    assert "मला मराठी आवडते" not in provider.contexts[0]
 
 
 def test_no_provider_means_no_memory_context(tmp_path):
