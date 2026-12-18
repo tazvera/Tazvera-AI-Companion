@@ -596,6 +596,14 @@ def create_app(
         """What this machine can actually do, checked rather than assumed."""
         return describe_capabilities(config, brain.name)
 
+    @application.delete(
+        "/chat/session/{session_id}",
+        dependencies=[Depends(require_client_key)],
+    )
+    def forget_session(session_id: str) -> dict[str, Any]:
+        """Forget a conversation thread. In memory only, so this is the only copy."""
+        return {"forgotten": conversations.forget(session_id)}
+
     @application.get("/personas")
     def list_personas() -> dict[str, Any]:
         """The personas a caller may ask for. Presentation only, never inferred."""
