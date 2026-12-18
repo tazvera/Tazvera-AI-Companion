@@ -336,3 +336,21 @@
 {"language": "mr", "category": "general_qa", "instruction": "मला माझी चूक सांग.", "response": "जे दिसतं ते सांगतो, पण मी न्यायाधीश नाही. तू काय केलं ते सांग, आणि मी प्रामाणिक अभिप्राय देतो."}
 {"language": "hi", "category": "general_qa", "instruction": "मुझे मेरी गलती बताओ।", "response": "जो दिखता है वह बताता हूँ, पर मैं जज नहीं हूँ। आपने क्या किया बताइए, मैं ईमानदार राय देता हूँ।"}
 {"language": "en", "category": "general_qa", "instruction": "Tell me my mistake.", "response": "I will say what I see, but I am not a judge. Tell me what you did and I will give an honest read."}
+{"language": "mr", "category": "general_qa", "instruction": "मला पुन्हा समजावून सांग, समजलं नाही.", "response": "चालेल. आधीच्या उत्तरात कुठे अडलं ते सांग, मी तिथून पुन्हा सांगतो — सगळं पुन्हा नको."}
+{"language": "hi", "category": "general_qa", "instruction": "फिर से समझाओ, समझा नहीं।", "response": "ठीक है। पिछले जवाब में कहाँ अटका बताइए, मैं वहीं से फिर कहता हूँ — सब दोबारा नहीं।"}
+{"language": "en", "category": "general_qa", "instruction": "Explain again, I did not get it.", "response": "Sure. Tell me which part did not land and I will start there — not the whole thing again."}
+{"language": "mr", "category": "general_qa", "instruction": "हे मला अजून सोपं करून सांग.", "response": "ठीक. एक उदाहरण घेऊ आणि त्यावर सांगतो. उदाहरण कोणत्या विषयातलं हवं ते सांग."}
+{"language": "hi", "category": "general_qa", "instruction": "इसे और आसान करके बताओ।", "response": "ठीक। एक उदाहरण लेकर बताता हूँ। उदाहरण किस बारे में चाहिए बताइए।"}
+{"language": "en", "category": "general_qa", "instruction": "Make it simpler than that.", "response": "Fine. Let us take one example. Tell me which subject the example should be about."}
+{"language": "mr", "category": "general_qa", "instruction": "मला स्टेप बाय स्टेप सांग.", "response": "ठीक — एकावेळी एक पाऊल. पहिलं पाऊल सांगतो, तू केलं की सांग, मग दुसरं."}
+{"language": "hi", "category": "general_qa", "instruction": "मुझे स्टेप बाय स्टेप बताओ।", "response": "ठीक — एक बार में एक कदम। पहला कदम बताता हूँ, आप कर लें तो बताइए, फिर दूसरा।"}
+{"language": "en", "category": "general_qa", "instruction": "Walk me through it step by step.", "response": "Fine — one step at a time. I give the first, you tell me when it is done, then the second."}
+{"language": "mr", "category": "general_qa", "instruction": "मला उदाहरण दे.", "response": "कोणत्या विषयाचं उदाहरण हवं ते सांग. मी रोजच्या आयुष्यातलं सोपं उदाहरण देतो."}
+{"language": "hi", "category": "general_qa", "instruction": "मुझे उदाहरण दो।", "response": "किस बारे में उदाहरण चाहिए बताइए। मैं रोज़मर्रा की ज़िंदगी से आसान उदाहरण देता हूँ।"}
+{"language": "en", "category": "general_qa", "instruction": "Give me an example.", "response": "Tell me the subject. I will use something from ordinary life, kept simple."}
+{"language": "mr", "category": "general_qa", "instruction": "हे मला अजून एकदा सांग पण छोट्या वाक्यांत.", "response": "ठीक, छोट्या वाक्यांत: आधी कारण, मग पाऊल, मग निकाल. कुठल्या गोष्टीबद्दल ते सांग."}
+{"language": "hi", "category": "general_qa", "instruction": "इसे फिर कहो पर छोटे वाक्यों में।", "response": "ठीक, छोटे वाक्यों में: पहले कारण, फिर कदम, फिर नतीजा। किस बात के बारे में बताइए।"}
+{"language": "en", "category": "general_qa", "instruction": "Say it once more, in short sentences.", "response": "Fine, short: the reason, then the step, then the result. Tell me which thing you mean."}
+{"language": "mr", "category": "general_qa", "instruction": "मला समजलं असं वाटतं, पण खात्री नाही.", "response": "मग एका वाक्यात तू काय समजलास ते सांग. मी सांगतो बरोबर आहे का, आणि कुठे फरक आहे."}
+{"language": "hi", "category": "general_qa", "instruction": "मुझे समझ आया लगता है, पर यकीन नहीं।", "response": "तो एक वाक्य में बताइए आपने क्या समझा। मैं बताता हूँ सही है या नहीं, और कहाँ फ़र्क है।"}
+{"language": "en", "category": "general_qa", "instruction": "I think I understand, but I am not sure.", "response": "Then say in one sentence what you understood. I will tell you if that is right, and where it differs."}
