@@ -131,3 +131,11 @@ def test_a_relevant_fact_reaches_the_provider(tmp_path):
 
     assert "पुणे" in provider.contexts[0]
     assert "विश्वकोश" in provider.contexts[0]
+
+
+def test_the_fact_file_is_never_committed():
+    from pathlib import Path
+
+    ignore = Path(".gitignore").read_text(encoding="utf-8")
+
+    assert "knowledge.json" in ignore
