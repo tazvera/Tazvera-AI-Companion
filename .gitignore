@@ -32,3 +32,6 @@ static/avatar3d/models/*.glb
 *.db-shm
 *.sqlite
 *.sqlite3
+
+# Facts the user typed are personal: the file lives next to the app, not in git.
+knowledge.json
