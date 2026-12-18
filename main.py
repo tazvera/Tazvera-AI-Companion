@@ -75,6 +75,7 @@ from brain import (
 )
 from config import Settings, load_settings
 from memory_retrieval import MemoryRetriever
+from reasoning import ReasoningEngine
 from semantic_memory import (
     build_memory_retriever,
     try_build_local_embedding_provider,
@@ -100,6 +101,7 @@ APP_VERSION = "0.1.0"
 
 # Reject oversized requests (docs/SECURITY-ARCHITECTURE.md, section 7).
 MEMORY_RETRIEVER = MemoryRetriever()
+REASONING_ENGINE = ReasoningEngine()
 MAX_REPLY_CHARS = 8000
 MAX_MESSAGE_LENGTH = 2000
 
@@ -186,6 +188,8 @@ class ChatResponse(BaseModel):
     # True when the reply came back in another language and the one retry did
     # not fix it. The answer is still returned; it is just labelled.
     language_mismatch: bool = False
+    # Problems the self-check found in the answer. It is still returned.
+    self_check_issues: list[str] = Field(default_factory=list)
     # Phase 5: surface Universal Language Engine metadata honestly.
     # Only mr / hi / en are used for actual reply text today; other detected
     # languages are reported but mapped to a supported reply language.
@@ -836,6 +840,8 @@ def create_app(
                 detail="AI provider unavailable",
             ) from None
 
+        self_check_issues: list[str] = []
+
         if brain_reply is None:
             reply = PLACEHOLDER_REPLIES.get(language, PLACEHOLDER_REPLIES["en"])
             status = "brain_not_connected"
@@ -874,6 +880,12 @@ def create_app(
             reply = brain_reply
             if isinstance(reply, str) and len(reply) > MAX_REPLY_CHARS:
                 reply = reply[:MAX_REPLY_CHARS].rstrip() + "…"
+            # A cheap check on the answer itself: empty, a claim that money was
+            # moved, or an answer that ignores the question. It labels the reply
+            # and never rewrites or blocks it.
+            self_check_issues = list(
+                REASONING_ENGINE.self_check(message, reply or "", language).issues
+            )
             status = "ok"
 
         if pending_action is not None:
@@ -913,6 +925,7 @@ def create_app(
             memory_saved=memory_saved,
             persona=request.persona,
             language_mismatch=language_mismatch,
+            self_check_issues=self_check_issues,
             language_confidence=(
                 detection.confidence if detection is not None else 1.0
             ),
