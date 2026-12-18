@@ -395,7 +395,14 @@ CHAT_PAGE = """<!DOCTYPE html>
       .then(function (result) {
         if (!result.ok) {
           var detail = result.body && result.body.detail;
-          err.textContent = typeof detail === "string" ? detail : "HTTP " + result.status;
+          if (typeof detail === "string") {
+            err.textContent = detail;
+          } else if (detail && typeof detail.message === "string") {
+            // A refusal carries a reason; showing "HTTP 403" would hide it.
+            err.textContent = detail.message;
+          } else {
+            err.textContent = "HTTP " + result.status;
+          }
           return;
         }
         var body = result.body;
