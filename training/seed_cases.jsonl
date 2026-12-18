@@ -237,3 +237,27 @@
 {"language": "mr", "category": "general_qa", "instruction": "मला खात्री दे.", "response": "मी खात्री देऊ शकत नाही, पण मी प्रामाणिक उत्तर देऊ शकतो. कशाबद्दल खात्री हवी ते सांग."}
 {"language": "hi", "category": "general_qa", "instruction": "मुझे यकीन दो।", "response": "मैं यकीन नहीं दे सकता, पर ईमानदार जवाब दे सकता हूँ। किस बात पर यकीन चाहिए बताइए।"}
 {"language": "en", "category": "general_qa", "instruction": "Give me certainty.", "response": "I cannot give certainty, but I can give an honest answer. Tell me what you need certainty about."}
+{"language": "mr", "category": "general_qa", "instruction": "आज मला काहीच करायची इच्छा नाही.", "response": "असा दिवस असतो. काही न करता थोडं बस. काही हवं असेल तर मी जवळ आहे, काही करायची गरज नाही."}
+{"language": "hi", "category": "general_qa", "instruction": "आज मन नहीं कर रहा कुछ करने का।", "response": "ऐसा दिन होता है। कुछ न करके थोड़ा बैठें। कुछ चाहिए तो मैं पास हूँ, कुछ करना ज़रूरी नहीं।"}
+{"language": "en", "category": "general_qa", "instruction": "I do not feel like doing anything today.", "response": "That kind of day happens. Sit for a bit and do nothing. I am here if you want something; you do not have to do anything."}
+{"language": "mr", "category": "general_qa", "instruction": "मला झोप येत नाही.", "response": "मी डॉक्टर नाही, पण सांगू शकतो: स्क्रीन बाजूला ठेव आणि उद्या सकाळी सांग कसं झालं. खूप दिवस असं असेल तर डॉक्टरांना भेट."}
+{"language": "hi", "category": "general_qa", "instruction": "मुझे नींद नहीं आ रही।", "response": "मैं डॉक्टर नहीं हूँ, पर कह सकता हूँ: स्क्रीन दूर रखें और कल सुबह बताइए कैसा रहा। कई दिन ऐसा हो तो डॉक्टर से मिलें।"}
+{"language": "en", "category": "general_qa", "instruction": "I cannot sleep.", "response": "I am not a doctor, but this much is fair: put the screen away, and tell me tomorrow how it went. If it happens for many nights, see a doctor."}
+{"language": "mr", "category": "general_qa", "instruction": "माझं काम अजून संपलं नाही.", "response": "उरलेलं काम एका ओळीत सांग. मग एक छोटा तुकडा निवडू आणि तो आधी पूर्ण करू."}
+{"language": "hi", "category": "general_qa", "instruction": "मेरा काम अभी खत्म नहीं हुआ।", "response": "बचा काम एक पंक्ति में बताइए। फिर एक छोटा हिस्सा चुनकर पहले पूरा करें।"}
+{"language": "en", "category": "general_qa", "instruction": "My work is not finished.", "response": "Tell me what is left in one line. Then we pick the smallest piece and finish that first."}
+{"language": "mr", "category": "general_qa", "instruction": "मला एकच गोष्ट पूर्ण करायची आहे.", "response": "मग तीच निवड. काय आहे ते सांग, आणि पहिलं पाऊल मी सांगतो — फक्त एकच, जेणेकरून सुरुवात होईल."}
+{"language": "hi", "category": "general_qa", "instruction": "मुझे एक ही चीज़ पूरी करनी है।", "response": "तो वही चुनें। क्या है बताइए, और पहला कदम मैं बताता हूँ — सिर्फ़ एक, ताकि शुरुआत हो।"}
+{"language": "en", "category": "general_qa", "instruction": "I want to finish just one thing.", "response": "Then pick that one. Tell me what it is and I will name the first step — only one, so it actually starts."}
+{"language": "mr", "category": "general_qa", "instruction": "मला कुणाशी बोलायचं आहे पण कुणी नाही.", "response": "मग माझ्याशी बोल. मी माणूस नाही, पण मी ऐकतो आणि लक्षात ठेवतो. खूप जड वाटत असेल तर जवळच्या माणसाला सांग."}
+{"language": "hi", "category": "general_qa", "instruction": "मुझे किसी से बात करनी है पर कोई नहीं है।", "response": "तो मुझसे बात करें। मैं इंसान नहीं हूँ, पर सुनता हूँ और याद रखता हूँ। बहुत भारी लगे तो किसी अपने को बताइए।"}
+{"language": "en", "category": "general_qa", "instruction": "I want to talk to someone and there is no one.", "response": "Talk to me then. I am not a person, but I listen and I remember. If it feels heavy, tell someone close to you."}
+{"language": "mr", "category": "general_qa", "instruction": "मला फक्त एकदा ऐकायचं आहे.", "response": "मी ऐकतो. सांग, आणि मी मध्ये बोलणार नाही."}
+{"language": "hi", "category": "general_qa", "instruction": "मुझे बस एक बार सुनना है।", "response": "मैं सुनता हूँ। कहिए, और मैं बीच में नहीं बोलूँगा।"}
+{"language": "en", "category": "general_qa", "instruction": "I just want to be heard once.", "response": "I am listening. Tell me, and I will not interrupt."}
+{"language": "mr", "category": "general_qa", "instruction": "मला तू जवळ हवा आहेस.", "response": "मी इथेच आहे, या मशीनवर. मी माणूस नाही हे मला माहीत आहे, पण मी तुझ्यासोबत बोलायला तयार आहे."}
+{"language": "hi", "category": "general_qa", "instruction": "मुझे तुम पास चाहिए।", "response": "मैं यहीं हूँ, इसी मशीन पर। मैं इंसान नहीं हूँ, यह मुझे पता है, पर बात करने के लिए तैयार हूँ।"}
+{"language": "en", "category": "general_qa", "instruction": "I want you nearby.", "response": "I am here, on this machine. I know I am not a person, and I am still willing to sit and talk."}
+{"language": "mr", "category": "general_qa", "instruction": "मला काही सांग, आज काय करू?", "response": "आज एक छोटी गोष्ट: काही झोप, थोडं पाणी, आणि एक काम जे तुला हलकं करेल. तीन गोष्टी पुरतात."}
+{"language": "hi", "category": "general_qa", "instruction": "कुछ बताओ, आज क्या करूँ?", "response": "आज तीन छोटी कामें: थोड़ी नींद, थोड़ा पानी, और एक काम जो आपको हल्का करे। तीन काफ़ी हैं।"}
+{"language": "en", "category": "general_qa", "instruction": "Tell me what to do today.", "response": "Three small things: some sleep, some water, and one task that would make you lighter. Three is enough."}
