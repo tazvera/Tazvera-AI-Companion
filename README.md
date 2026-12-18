@@ -4,6 +4,7 @@ A privacy-first multilingual AI companion.
 
 ## Project Goals
 
+- Honest current state: [docs/STATUS.md](docs/STATUS.md)
 - Hindi, Marathi and English communication
 - Privacy-first architecture
 - Secure AI integration
