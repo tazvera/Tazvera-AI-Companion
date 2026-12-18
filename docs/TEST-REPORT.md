@@ -5,11 +5,11 @@ Every number here comes from an actual run on 2026-12-17. Reproduce with
 
 ## Latest run
 
-- Result: **812 passed, 1 warning, 23 subtests passed**
+- Result: **830 passed, 1 warning, 23 subtests passed**
 - Failed: **0**
 
 ```
-812 passed, 1 warning, 23 subtests passed in 6.07s
+830 passed, 1 warning, 23 subtests passed in 6.35s
 ```
 
 ## Tests per file
