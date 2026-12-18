@@ -152,11 +152,13 @@ def test_the_json_report_is_stable():
 
 
 def test_dataset_only_mode_calls_nothing(capsys):
+    total = len(load_cases())
+
     assert main([]) == 0
     out = capsys.readouterr().out
 
     assert "dataset is valid" in out
-    assert "indeterminate: 10" in out
+    assert f"indeterminate: {total}" in out, "every case is unasked, so none is judged"
 
 
 def test_a_negative_timeout_is_refused():
