@@ -163,3 +163,18 @@ def test_a_wrong_language_reply_is_not_kept_in_the_thread():
     thread = provider.contexts[-1]
     assert "User: तू कोण आहेस" in thread, "the question is kept"
     assert "Tazvera: मैं आपका सहायक" not in thread, "the Hindi answer is not"
+
+
+def test_the_thread_keeps_the_meaning_not_the_number():
+    provider = Recorder()
+    api = client(provider)
+
+    api.post(
+        "/chat",
+        json={"message": "माझा नंबर 9876543210 आहे, लक्षात ठेव.", "session_id": "s5"},
+    )
+    api.post("/chat", json={"message": "माझा नंबर काय आहे?", "session_id": "s5"})
+
+    thread = provider.contexts[-1]
+    assert "9876543210" not in thread
+    assert "[PHONE]" in thread

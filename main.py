@@ -1053,7 +1053,9 @@ def create_app(
                 memory_saved = False
 
         if request.session_id:
-            conversations.add(request.session_id, "user", message)
+            # The thread is fed back to the model on the next turn, so it keeps
+            # the meaning and not the phone number, exactly like memory does.
+            conversations.add(request.session_id, "user", redact_pii(message))
             # A reply in the wrong language is not kept in the thread: the next
             # question would be answered from a Hindi paragraph after a Marathi
             # one, and the drift would compound.
