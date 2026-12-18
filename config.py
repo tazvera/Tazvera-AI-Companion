@@ -54,6 +54,8 @@ class Settings:
     ai_base_url: str = DEFAULT_AI_BASE_URL
     chain_rpc_url: str = DEFAULT_CHAIN_RPC_URL
     memory_db_path: str = DEFAULT_MEMORY_DB_PATH
+    # Curated facts live in their own file, next to the memory database.
+    knowledge_path: str = "knowledge.json"
     memory_encryption_key: str = field(default="", repr=False)
     memory_semantic_enabled: bool = False
     memory_embedding_model_path: str = ""
@@ -193,6 +195,7 @@ def load_settings(
         ai_base_url=source.get("AI_BASE_URL", DEFAULT_AI_BASE_URL),
         chain_rpc_url=source.get("CHAIN_RPC_URL", DEFAULT_CHAIN_RPC_URL),
         memory_db_path=source.get("MEMORY_DB_PATH", DEFAULT_MEMORY_DB_PATH),
+        knowledge_path=source.get("KNOWLEDGE_PATH", "knowledge.json"),
         memory_encryption_key=source.get("MEMORY_ENCRYPTION_KEY", ""),
         memory_semantic_enabled=_read_bool(
             source.get("MEMORY_SEMANTIC_ENABLED", "false"),
