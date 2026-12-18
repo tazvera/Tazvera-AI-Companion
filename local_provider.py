@@ -13,10 +13,11 @@ whole design, so they are enforced here rather than documented:
 
 import ipaddress
 import json
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from errors import BrainError
 from redact import redact_secrets
@@ -119,6 +120,45 @@ def build_prompt(message: str, language: str, context: str = "") -> str:
     return "\n\n".join(parts)
 
 
+class CircuitBreaker:
+    """Stop hammering a runtime that is not answering.
+
+    Three failures in a row open the breaker for thirty seconds: during that
+    window a request fails at once instead of waiting out three timeouts. One
+    success closes it again.
+    """
+
+    def __init__(self, threshold: int = 3, cooldown_seconds: float = 30.0, clock=None):
+        self.threshold = max(1, threshold)
+        self.cooldown_seconds = cooldown_seconds
+        self._clock = clock or time.monotonic
+        self._failures = 0
+        self._opened_at = None
+
+    def is_open(self) -> bool:
+        if self._opened_at is None:
+            return False
+        if self._clock() - self._opened_at >= self.cooldown_seconds:
+            # The cooldown is over: let the next call try again.
+            self._opened_at = None
+            self._failures = 0
+            return False
+        return True
+
+    def record_success(self) -> None:
+        self._failures = 0
+        self._opened_at = None
+
+    def record_failure(self) -> None:
+        self._failures += 1
+        if self._failures >= self.threshold and self._opened_at is None:
+            self._opened_at = self._clock()
+
+    @property
+    def failures(self) -> int:
+        return self._failures
+
+
 @dataclass
 class LocalModelProvider:
     """Talks to an Ollama runtime on loopback; never to the internet."""
@@ -127,6 +167,7 @@ class LocalModelProvider:
     base_url: str = DEFAULT_BASE_URL
     timeout_seconds: float = 30.0
     name: str = "local"
+    breaker: CircuitBreaker = field(default_factory=CircuitBreaker)
 
     def __post_init__(self) -> None:
         self.base_url = validate_loopback_url(self.base_url)
@@ -196,6 +237,23 @@ class LocalModelProvider:
         }
 
     def generate(self, message: str, language: str, context: str = "") -> str:
+        """Ask the local model, but not if it has just failed repeatedly."""
+        if self.breaker.is_open():
+            raise LocalProviderUnavailableError(
+                "The local runtime failed repeatedly and is being rested for "
+                "a moment. Nothing was sent."
+            )
+
+        try:
+            reply = self._generate_once(message, language, context)
+        except LocalProviderUnavailableError:
+            self.breaker.record_failure()
+            raise
+        else:
+            self.breaker.record_success()
+            return reply
+
+    def _generate_once(self, message: str, language: str, context: str = "") -> str:
         """Ask the local model for a reply.
 
         Returns the reply text. Raises ``LocalProviderUnavailableError`` when
@@ -266,4 +324,6 @@ class LocalModelProvider:
                 "Local Ollama runtime returned an empty response."
             )
 
-        return reply
+        # The reply can quote the memory context back at the user, so it is
+        # scrubbed on the way out as well as on the way in.
+        return redact_secrets(reply)
