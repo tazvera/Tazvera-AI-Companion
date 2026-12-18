@@ -95,7 +95,9 @@ CHAT_PAGE = """<!DOCTYPE html>
         <label class="check" title="Store this message in encrypted memory on this machine">
           <input type="checkbox" id="remember"> Remember
         </label>
-        <select id="persona" aria-label="Persona" title="How the companion speaks">
+        <input id="key" type="password" autocomplete="off" placeholder="Client key (only if set)"
+           style="flex:0 0 170px;" />
+    <select id="persona" aria-label="Persona" title="How the companion speaks">
           <option value="alpha">Bhau</option>
           <option value="beta">Tai</option>
           <option value="gamma">Guru</option>
@@ -116,7 +118,7 @@ CHAT_PAGE = """<!DOCTYPE html>
   var brainBox = document.getElementById("brain");
 
   function showBrain() {
-    fetch("/brain/status")
+    fetch("/brain/status", { headers: apiHeaders() })
       .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, b: b }; }); })
       .then(function (result) {
         if (!result.ok) {
@@ -141,7 +143,7 @@ CHAT_PAGE = """<!DOCTYPE html>
   var capsBox = document.getElementById("caps");
 
   function showCaps() {
-    fetch("/capabilities")
+    fetch("/capabilities", { headers: apiHeaders() })
       .then(function (r) { return r.json(); })
       .then(function (c) {
         function state(on) { return on ? "on" : "off"; }
@@ -165,6 +167,15 @@ CHAT_PAGE = """<!DOCTYPE html>
   var input = document.getElementById("m");
   var lang = document.getElementById("lang");
   var persona = document.getElementById("persona");
+  var keyBox = document.getElementById("key");
+
+  // The key is optional and lives only in this input, never in storage.
+  function apiHeaders(extra) {
+    var headers = extra || {};
+    var key = keyBox.value.trim();
+    if (key) headers["X-Tazvera-Key"] = key;
+    return headers;
+  }
   var send = document.getElementById("send");
   var err = document.getElementById("err");
   var remember = document.getElementById("remember");
@@ -174,7 +185,7 @@ CHAT_PAGE = """<!DOCTYPE html>
   function loadMemories() {
     memList.className = "";
     memList.textContent = "Loading…";
-    fetch("/memory")
+    fetch("/memory", { headers: apiHeaders() })
       .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, b: b }; }); })
       .then(function (result) {
         if (!result.ok) {
@@ -204,7 +215,7 @@ CHAT_PAGE = """<!DOCTYPE html>
           del.type = "button";
           del.textContent = "Delete";
           del.addEventListener("click", function () {
-            fetch("/memory/" + encodeURIComponent(entry.id), { method: "DELETE" })
+            fetch("/memory/" + encodeURIComponent(entry.id), { method: "DELETE", headers: apiHeaders() })
               .then(function () { loadMemories(); });
           });
           row.appendChild(left);
@@ -226,7 +237,7 @@ CHAT_PAGE = """<!DOCTYPE html>
   var actList = document.getElementById("actList");
 
   function act(id, verb) {
-    return fetch("/actions/" + encodeURIComponent(id) + "/" + verb, { method: "POST" })
+    return fetch("/actions/" + encodeURIComponent(id) + "/" + verb, { method: "POST", headers: apiHeaders() })
       .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, b: b }; }); })
       .then(function (result) {
         if (!result.ok) {
@@ -243,7 +254,7 @@ CHAT_PAGE = """<!DOCTYPE html>
   function loadActions() {
     actList.className = "";
     actList.textContent = "Loading…";
-    fetch("/actions/pending")
+    fetch("/actions/pending", { headers: apiHeaders() })
       .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, b: b }; }); })
       .then(function (result) {
         if (!result.ok) {
@@ -361,7 +372,7 @@ CHAT_PAGE = """<!DOCTYPE html>
     log.textContent = "";
     // The thread lives on the server too; forget it as well, or the next
     // question would still be answered with the old one in mind.
-    fetch("/chat/session/" + encodeURIComponent(sessionId), { method: "DELETE" })
+    fetch("/chat/session/" + encodeURIComponent(sessionId), { method: "DELETE", headers: apiHeaders() })
       .catch(function () {});
   });
 
