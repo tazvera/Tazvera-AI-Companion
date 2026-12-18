@@ -1060,7 +1060,11 @@ def create_app(
             # question would be answered from a Hindi paragraph after a Marathi
             # one, and the drift would compound.
             if isinstance(reply, str) and not language_mismatch:
-                conversations.add(request.session_id, "assistant", reply)
+                # The reply goes back to the model next turn too, so the stored
+                # copy is scrubbed; the user still sees what the model said.
+                conversations.add(
+                    request.session_id, "assistant", redact_pii(reply)
+                )
 
         return ChatResponse(
             reply=reply,
