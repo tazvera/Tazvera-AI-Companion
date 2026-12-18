@@ -178,3 +178,24 @@ def test_the_thread_keeps_the_meaning_not_the_number():
     thread = provider.contexts[-1]
     assert "9876543210" not in thread
     assert "[PHONE]" in thread
+
+
+def test_a_number_in_the_reply_is_not_fed_back():
+    class SaysNumber:
+        name = "numbers"
+
+        def __init__(self):
+            self.contexts = []
+
+        def generate(self, message, language, context=""):
+            self.contexts.append(context)
+            return "माझ्याकडे 9876543210 हा नंबर आहे आणि तो तुझा आहे भाई."
+
+    provider = SaysNumber()
+    api = client(provider)
+
+    first = api.post("/chat", json={"message": "माझा नंबर काय आहे?", "session_id": "s6"}).json()
+    api.post("/chat", json={"message": "पुन्हा सांग ना?", "session_id": "s6"})
+
+    assert "9876543210" in first["reply"], "the user still sees what the model said"
+    assert "9876543210" not in provider.contexts[-1], "but it is not fed back"
