@@ -238,3 +238,12 @@ def test_the_page_can_send_the_optional_client_key():
     assert 'id="key"' in body
     assert 'headers["X-Tazvera-Key"] = key' in body
     assert "never in storage" in body
+
+
+def test_the_page_can_store_and_list_facts():
+    body = client().get("/ui").text
+
+    assert 'id="knowPanel"' in body
+    assert 'fetch("/knowledge", { headers: apiHeaders() })' in body
+    assert "source: " in body
+    assert "no source" in body
