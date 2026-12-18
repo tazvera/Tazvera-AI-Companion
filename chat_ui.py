@@ -83,6 +83,20 @@ CHAT_PAGE = """<!DOCTYPE html>
         <div id="actList" class="empty">Open to load.</div>
       </div>
     </details>
+    <details class="panel" id="evtPanel">
+      <summary>What happened, and when</summary>
+      <div class="panel__body">
+        <div id="evtList" class="empty">Open to load.</div>
+        <div class="row" style="margin-top:8px;">
+          <input id="evtSummary" placeholder="What happened" style="flex:1;" />
+          <input id="evtWhen" placeholder="2026-12-18" style="flex:0 0 130px;" />
+          <button type="button" id="evtAdd">Add</button>
+        </div>
+        <small id="evtNote" style="display:block;margin-top:6px;">
+          Events are kept only when memory is enabled and you add them yourself.
+        </small>
+      </div>
+    </details>
     <details class="panel" id="knowPanel">
       <summary>Facts you told it</summary>
       <div class="panel__body">
@@ -242,6 +256,90 @@ CHAT_PAGE = """<!DOCTYPE html>
         memList.textContent = "Could not reach the API.";
       });
   }
+
+  var evtPanel = document.getElementById("evtPanel");
+  var evtList = document.getElementById("evtList");
+  var evtNote = document.getElementById("evtNote");
+
+  function loadEvents() {
+    fetch("/events", { headers: apiHeaders() })
+      .then(function (r) {
+        if (r.status === 503) {
+          evtList.className = "empty";
+          evtList.textContent = "Memory is off, so no events are kept.";
+          return null;
+        }
+        return r.json();
+      })
+      .then(function (body) {
+        if (!body) return;
+        if (!body.events || !body.events.length) {
+          evtList.className = "empty";
+          evtList.textContent = "Nothing recorded yet.";
+          return;
+        }
+        evtList.className = "";
+        evtList.textContent = "";
+        body.events.forEach(function (entry) {
+          var row = document.createElement("div");
+          row.className = "mem";
+          var left = document.createElement("div");
+          var summary = document.createElement("div");
+          summary.textContent = entry.summary;
+          var when = document.createElement("small");
+          when.textContent = entry.occurred_at;
+          left.appendChild(summary);
+          left.appendChild(when);
+          var del = document.createElement("button");
+          del.type = "button";
+          del.textContent = "Delete";
+          del.addEventListener("click", function () {
+            fetch("/events/" + encodeURIComponent(entry.id), { method: "DELETE", headers: apiHeaders() })
+              .then(function () { loadEvents(); });
+          });
+          row.appendChild(left);
+          row.appendChild(del);
+          evtList.appendChild(row);
+        });
+      })
+      .catch(function () {
+        evtList.className = "empty";
+        evtList.textContent = "Could not reach the API.";
+      });
+  }
+
+  document.getElementById("evtAdd").addEventListener("click", function () {
+    var summary = document.getElementById("evtSummary").value.trim();
+    if (!summary) {
+      evtNote.textContent = "An event needs a summary.";
+      return;
+    }
+    fetch("/events", {
+      method: "POST",
+      headers: apiHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({
+        summary: summary,
+        occurred_at: document.getElementById("evtWhen").value.trim(),
+        user_consent: true
+      })
+    })
+      .then(function (response) {
+        if (!response.ok) {
+          return response.json().then(function (b) {
+            evtNote.textContent = typeof b.detail === "string" ? b.detail : "Could not store that event.";
+          });
+        }
+        document.getElementById("evtSummary").value = "";
+        document.getElementById("evtWhen").value = "";
+        evtNote.textContent = "Events are kept only when memory is enabled and you add them yourself.";
+        loadEvents();
+      })
+      .catch(function () { evtNote.textContent = "Could not reach the API."; });
+  });
+
+  evtPanel.addEventListener("toggle", function () {
+    if (evtPanel.open) loadEvents();
+  });
 
   var knowPanel = document.getElementById("knowPanel");
   var knowList = document.getElementById("knowList");
