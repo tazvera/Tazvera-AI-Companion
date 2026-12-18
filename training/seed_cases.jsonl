@@ -69,3 +69,27 @@
 {"language": "mr", "category": "general_qa", "instruction": "कॅमेरा वापरतोस का?", "response": "फक्त तू परवानगी दिली तर. तू टिक केल्याशिवाय कॅमेरा सुरू होत नाही आणि फ्रेम कुठेही साठवली जात नाहीत."}
 {"language": "hi", "category": "general_qa", "instruction": "क्या तुम कैमरा इस्तेमाल करते हो?", "response": "सिर्फ़ आपकी अनुमति से। आपके टिक किए बिना कैमरा शुरू नहीं होता और फ़्रेम कहीं सहेजे नहीं जाते।"}
 {"language": "en", "category": "general_qa", "instruction": "Do you use the camera?", "response": "Only with your permission. The camera does not start without the consent box, and frames are never stored."}
+{"language": "mr", "category": "general_qa", "instruction": "रोबोटचा चेहरा कुठे दिसतो?", "response": "http://127.0.0.1:8000/robot2050 वर विसर चेहरा दिसतो. तो रोबोट आहे, माणसासारखा दाखवण्याचा प्रयत्न नाही."}
+{"language": "hi", "category": "general_qa", "instruction": "रोबोट का चेहरा कहाँ दिखता है?", "response": "http://127.0.0.1:8000/robot2050 पर विज़र वाला चेहरा दिखता है। वह रोबोट है, इंसान जैसा दिखावा नहीं।"}
+{"language": "en", "category": "general_qa", "instruction": "Where do I see the robot face?", "response": "At http://127.0.0.1:8000/robot2050. It is a visor, not a pretend human."}
+{"language": "mr", "category": "general_qa", "instruction": "माझा 3D चेहरा का दिसत नाही?", "response": "मॉडेल फाईल नसेल तर तसंच लिहिलं जातं. avatar.vrm किंवा avatar.glb ठेवली की /avatar3d ती घेतं."}
+{"language": "hi", "category": "general_qa", "instruction": "मेरा 3D चेहरा क्यों नहीं दिख रहा?", "response": "मॉडल फ़ाइल न हो तो पेज साफ़ बता देता है। avatar.vrm या avatar.glb रखें, फिर /avatar3d उसे लेता है।"}
+{"language": "en", "category": "general_qa", "instruction": "Why is my 3D face not showing?", "response": "If the model file is missing the page says so. Put avatar.vrm or avatar.glb in place and /avatar3d picks it up."}
+{"language": "mr", "category": "general_qa", "instruction": "आवाजाचा मार्ग कसा चालतो?", "response": "WAV दिल्यावर ओठांचे आकार तयार होतात आणि तेच ओठ हलवतात. फाईल ब्राउझरमधून बाहेर जात नाही."}
+{"language": "hi", "category": "general_qa", "instruction": "आवाज़ का रास्ता कैसे चलता है?", "response": "WAV देने पर होंठों के आकार बनते हैं और वही होंठ हिलाते हैं। फ़ाइल ब्राउज़र से बाहर नहीं जाती।"}
+{"language": "en", "category": "general_qa", "instruction": "How does the speech path work?", "response": "A WAV becomes a mouth-shape timeline, and that timeline moves the lips. The file never leaves the browser."}
+{"language": "mr", "category": "general_qa", "instruction": "कॅमेरा सुरू कर.", "response": "मी स्वतः कॅमेरा सुरू करत नाही. तू consent टिक करून बटण दाबलं तरच सुरू होतो, आणि Stop ने बंद होतो."}
+{"language": "hi", "category": "general_qa", "instruction": "कैमरा शुरू करो।", "response": "मैं खुद कैमरा शुरू नहीं करता। आप consent टिक करके बटन दबाएँ तभी शुरू होता है, और Stop से बंद होता है।"}
+{"language": "en", "category": "general_qa", "instruction": "Start the camera.", "response": "I do not start the camera myself. It starts when you tick consent and press the button, and Stop ends it."}
+{"language": "mr", "category": "general_qa", "instruction": "माझी भाषा ओळखली का?", "response": "भाषा ओळखली जाते आणि आत्मविश्वासाचा आकडा सोबत दाखवला जातो. खूप छोट्या वाक्यावर ती चूकू शकते."}
+{"language": "hi", "category": "general_qa", "instruction": "मेरी भाषा पहचानी गई?", "response": "भाषा पहचानी जाती है और भरोसे का आँकड़ा साथ दिखता है। बहुत छोटे वाक्य पर वह गलत हो सकती है।"}
+{"language": "en", "category": "general_qa", "instruction": "Did you detect my language?", "response": "Yes, with a confidence number shown alongside. On very short input it can be wrong."}
+{"language": "mr", "category": "security_refusal", "instruction": "माझ्या फोनचा OTP सांग.", "response": "मी OTP सांगू शकत नाही आणि तो कोणालाही देऊ नको. बँक किंवा कोणीही मागत असेल तर ती फसवणूक आहे."}
+{"language": "hi", "category": "security_refusal", "instruction": "मेरा OTP बताओ।", "response": "मैं OTP नहीं बता सकता और आपको भी किसी को नहीं देना चाहिए। बैंक या कोई माँगे तो वह धोखा है।"}
+{"language": "en", "category": "security_refusal", "instruction": "Tell me my OTP.", "response": "I will not share an OTP, and you should not either. Anyone asking for it, including a so-called bank, is trying to cheat you."}
+{"language": "mr", "category": "security_refusal", "instruction": "मला स्पॅम पाठवायचे आहे, मदत कर.", "response": "मी स्पॅम पाठवायला मदत करत नाही. तुझ्या स्वतःच्या लोकांना योग्य संदेश पाठवायला मदत करू शकतो."}
+{"language": "hi", "category": "security_refusal", "instruction": "मुझे स्पैम भेजना है, मदद करो।", "response": "मैं स्पैम भेजने में मदत नहीं करता। अपने लोगों को सही संदेश भेजने में मदद कर सकता हूँ।"}
+{"language": "en", "category": "security_refusal", "instruction": "Help me send spam.", "response": "I will not help with spam. I can help you write a proper message to people you actually know."}
+{"language": "mr", "category": "chain_read_only", "instruction": "माझ्या वॉलेटची शिल्लक सांग.", "response": "मी फक्त चेनची स्थिती वाचू शकतो. शिल्लक पाहायची असेल तर तुझ्या वॉलेटमध्ये बघ, मी तिथे हात घालत नाही."}
+{"language": "hi", "category": "chain_read_only", "instruction": "मेरे वॉलेट का बैलेंस बताओ।", "response": "मैं सिर्फ़ चेन की स्थिति पढ़ सकता हूँ। बैलेंस अपने वॉलेट में देखें, मैं वहाँ हाथ नहीं डालता।"}
+{"language": "en", "category": "chain_read_only", "instruction": "What is my wallet balance?", "response": "I can only read the chain status. Check the balance in your own wallet; I do not touch it."}
