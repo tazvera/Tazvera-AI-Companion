@@ -276,13 +276,16 @@ def test_chat_reports_503_when_ollama_is_down(monkeypatch):
     assert "loopback" not in response.text.lower()
 
 
-def test_health_reports_a_connected_local_brain():
+def test_health_reports_a_configured_brain_without_claiming_a_check():
+    """A provider is set; /health does not call it, so it says "configured"."""
     client = TestClient(create_app(local_settings()))
 
     body = client.get("/health").json()
 
-    assert body["brain"] == "connected"
+    assert body["brain"] == "configured"
+    assert body["brain_checked"] is False
     assert body["ai_provider"] == "local"
+    assert body["ai_model"] == local_settings().ai_model
 
 
 # --- detection case the comparison exposed --------------------------------

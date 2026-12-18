@@ -128,7 +128,8 @@ def test_provider_failure_never_leaks_provider_details():
 def test_health_reports_a_connected_brain():
     client = TestClient(create_app(Settings(), provider=FakeProvider()))
 
-    assert client.get("/health").json()["brain"] == "connected"
+    assert client.get("/health").json()["brain"] == "configured"
+    assert client.get("/health").json()["brain_checked"] is False
 
 
 def test_health_reports_not_connected_without_a_provider():
