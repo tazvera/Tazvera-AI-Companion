@@ -29,6 +29,7 @@ DEFAULT_VOICE_MAX_SECONDS = 60
 DEFAULT_VISION_MAX_BYTES = 4 * 1024 * 1024
 DEFAULT_VISION_MAX_SEQUENCE_FRAMES = 8
 DEFAULT_MEMORY_DB_PATH = "tazvera_memory.db"
+DEFAULT_MEMORY_SEMANTIC_THRESHOLD = 0.35
 
 
 @dataclass(frozen=True)
@@ -54,6 +55,9 @@ class Settings:
     chain_rpc_url: str = DEFAULT_CHAIN_RPC_URL
     memory_db_path: str = DEFAULT_MEMORY_DB_PATH
     memory_encryption_key: str = field(default="", repr=False)
+    memory_semantic_enabled: bool = False
+    memory_embedding_model_path: str = ""
+    memory_semantic_threshold: float = DEFAULT_MEMORY_SEMANTIC_THRESHOLD
     client_api_key: str = field(default="", repr=False)
 
 
@@ -90,6 +94,17 @@ def _read_positive_int(value: str, name: str) -> int:
 
     return number
 
+
+
+def _read_unit_float(value: str, name: str) -> float:
+    """Parse a float in (0, 1], or raise."""
+    try:
+        number = float(value.strip())
+    except (TypeError, ValueError):
+        raise ValueError(f"Invalid float value for {name}") from None
+    if number <= 0 or number > 1:
+        raise ValueError(f"{name} must be in the range (0, 1]")
+    return number
 
 def load_settings(
     environ: Mapping[str, str] | None = None,
@@ -179,5 +194,19 @@ def load_settings(
         chain_rpc_url=source.get("CHAIN_RPC_URL", DEFAULT_CHAIN_RPC_URL),
         memory_db_path=source.get("MEMORY_DB_PATH", DEFAULT_MEMORY_DB_PATH),
         memory_encryption_key=source.get("MEMORY_ENCRYPTION_KEY", ""),
+        memory_semantic_enabled=_read_bool(
+            source.get("MEMORY_SEMANTIC_ENABLED", "false"),
+            "MEMORY_SEMANTIC_ENABLED",
+        ),
+        memory_embedding_model_path=source.get(
+            "MEMORY_EMBEDDING_MODEL_PATH", ""
+        ),
+        memory_semantic_threshold=_read_unit_float(
+            source.get(
+                "MEMORY_SEMANTIC_THRESHOLD",
+                str(DEFAULT_MEMORY_SEMANTIC_THRESHOLD),
+            ),
+            "MEMORY_SEMANTIC_THRESHOLD",
+        ),
         client_api_key=source.get("CLIENT_API_KEY", ""),
     )

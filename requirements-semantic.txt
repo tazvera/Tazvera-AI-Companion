@@ -1,0 +1,17 @@
+# Optional: local semantic memory retrieval (never required for base install).
+# Install only on machines that already have a downloaded sentence-transformers
+# model directory. The application will not download weights.
+#
+#   pip install -r requirements-semantic.txt
+#
+# Then set:
+#   MEMORY_SEMANTIC_ENABLED=true
+#   MEMORY_EMBEDDING_MODEL_PATH=/absolute/path/to/local/model/dir
+#
+# Recommended offline-capable multilingual models (download yourself, once):
+#   - sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+#   - intfloat/multilingual-e5-small
+#
+# Place the model files on disk first; the loader uses local_files_only=True.
+
+sentence-transformers>=3.0,<6
