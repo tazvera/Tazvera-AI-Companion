@@ -78,7 +78,11 @@ CHAT_PAGE = """<!DOCTYPE html>
       border-top: 1px solid var(--line);
       z-index: 10;
     }
-    main { padding-bottom: 110px; }
+    main { padding-bottom: 150px; }
+    /* The row of controls does not fit 390px, so it wraps and Send gets its own line. */
+    #f { flex-wrap: wrap; }
+    #f textarea { flex: 1 1 100%; }
+    #f button[type="submit"], #send { flex: 1 1 100%; }
   }
 </style>
 </head>
