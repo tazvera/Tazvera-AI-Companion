@@ -54,7 +54,7 @@ from local_vision import (
     LocalVisionAnalyzer,
     VisionRuntimeUnavailableError,
 )
-from machine import read_machine, warnings_for
+from machine import read_machine, suggested_env, warnings_for
 from selfcheck import build_selfcheck
 from vision_scene import SceneCache, scene_status
 from vision_describe import (
@@ -732,6 +732,7 @@ def create_app(
         fit = read_machine()
         payload = fit.to_dict()
         payload["warnings"] = warnings_for(fit, config)
+        payload["suggested_env"] = suggested_env(fit)
         return payload
 
     @application.get(
