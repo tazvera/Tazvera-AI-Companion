@@ -24,6 +24,7 @@ class WalletSnapshot:
     balance: str
     symbol: str
     source: str
+    net: str = "shardeum"
 
     def to_dict(self) -> dict:
         return {
@@ -31,11 +32,17 @@ class WalletSnapshot:
             "balance": self.balance,
             "symbol": self.symbol,
             "source": self.source,
+            "net": self.net,
             "read_only": True,
         }
 
 
-def read_balance(base_url: str, address: str, timeout: float = DEFAULT_TIMEOUT_SECONDS) -> WalletSnapshot:
+def read_balance(
+    base_url: str,
+    address: str,
+    net: str = "shardeum",
+    timeout: float = DEFAULT_TIMEOUT_SECONDS,
+) -> WalletSnapshot:
     if not base_url:
         raise WalletReadUnavailable(
             "No wallet read endpoint is configured. Set WALLET_READ_URL to the "
@@ -44,7 +51,8 @@ def read_balance(base_url: str, address: str, timeout: float = DEFAULT_TIMEOUT_S
     if not address:
         raise WalletReadUnavailable("No wallet address is configured. Set WALLET_ADDRESS.")
 
-    query = urllib.parse.urlencode({"address": address})
+    # The wallet endpoint takes a network and an address: /api/wallet-balance?net=…&address=…
+    query = urllib.parse.urlencode({"net": net, "address": address})
     url = f"{base_url.rstrip('/')}?{query}"
 
     try:
@@ -61,4 +69,5 @@ def read_balance(base_url: str, address: str, timeout: float = DEFAULT_TIMEOUT_S
         balance=str(body.get("balance")),
         symbol=str(body.get("symbol", "")),
         source=base_url,
+        net=net,
     )
