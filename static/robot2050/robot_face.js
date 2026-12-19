@@ -142,13 +142,8 @@
         ctx.fillRect(0, y, w, 1);
       }
 
-      // Status HUD
-      ctx.fillStyle = "rgba(76, 242, 126, 0.55)";
-      ctx.font = "600 11px system-ui, sans-serif";
-      ctx.fillText("TAZVERA VISOR", 14, h - 28);
-      ctx.fillStyle = "rgba(156, 163, 175, 0.7)";
-      ctx.font = "10px system-ui, sans-serif";
-      ctx.fillText("robot face · local · no identity", 14, h - 14);
+      // No text drawn on the face: the heading above already says the name, and
+      // a label that repeats it is decoration.
     }
 
     _drawChassis(ctx, t) {
