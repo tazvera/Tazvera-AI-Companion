@@ -168,7 +168,7 @@ def test_the_page_says_when_the_answer_came_in_another_language():
 def test_the_page_links_to_the_one_face():
     body = client().get("/ui").text
 
-    assert 'href="/robot2050"' in body
+    assert 'href="/face"' in body
     assert 'href="/avatar"' not in body
     assert 'href="/avatar3d"' not in body
 
