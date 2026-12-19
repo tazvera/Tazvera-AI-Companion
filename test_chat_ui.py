@@ -391,3 +391,13 @@ def test_a_link_can_open_face_mode():
 
     assert 'get("face") === "1"' in body
     assert 'class="card__label">Tazvera Visor' in body
+
+
+def test_every_answer_can_be_heard_liked_and_copied():
+    body = client().get("/ui").text
+
+    assert 'fetch("/voice/speak"' in body
+    assert 'title = "Good answer"' in body
+    assert 'title = "Bad answer"' in body
+    assert 'title = "Copy"' in body
+    assert 'localStorage.setItem("tazvera_vote:' in body

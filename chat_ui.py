@@ -103,6 +103,10 @@ CHAT_PAGE = """<!DOCTYPE html>
     background: var(--bg); color: var(--text);
     border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
   }
+  .msg .acts { margin-top: 6px; display: flex; gap: 10px; }
+  .msg .speak, .msg .act { background: transparent; border: 0; color: var(--dim); cursor: pointer; font-size: 13px; padding: 0; }
+  .msg .act.on { color: var(--accent); }
+  .msg .speak:hover { color: var(--accent); }
 </style>
 </head>
 <body>  <header>
@@ -1008,10 +1012,82 @@ CHAT_PAGE = """<!DOCTYPE html>
     try { window.localStorage.removeItem(STORE_KEY); } catch (e) {}
   }
 
+  // Every answer gets a speaker: press it to hear the same words.
+  function speak(text) {
+    return fetch("/voice/speak", {
+      method: "POST",
+      headers: apiHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ text: text, language: "auto", with_visemes: false })
+    })
+      .then(function (response) {
+        return response.json().then(function (body) { return { ok: response.ok, body: body }; });
+      })
+      .then(function (result) {
+        if (!result.ok) {
+          return { spoken: false, reason: (result.body && result.body.detail) ? String(result.body.detail) : "No voice runtime." };
+        }
+        var audio = new Audio("data:audio/wav;base64," + result.body.audio_base64);
+        audio.play();
+        return { spoken: true };
+      })
+      .catch(function () { return { spoken: false, reason: "Could not reach the voice endpoint." }; });
+  }
+
   function bubble(text, cls, meta) {
     var div = document.createElement("div");
     div.className = "msg " + cls;
     div.textContent = text;
+
+    if (cls !== "me") {
+      var speaker = document.createElement("button");
+      speaker.type = "button";
+      speaker.className = "speak";
+      speaker.title = "Hear this";
+      speaker.textContent = "🔊";
+      speaker.addEventListener("click", function () {
+        speaker.disabled = true;
+        speak(text).then(function (outcome) {
+          speaker.disabled = false;
+          if (!outcome.spoken) {
+            speaker.textContent = "🔇";
+            speaker.title = outcome.reason;
+          }
+        });
+      });
+
+      var up = document.createElement("button");
+      up.type = "button"; up.className = "act"; up.title = "Good answer"; up.textContent = "👍";
+
+      var down = document.createElement("button");
+      down.type = "button"; down.className = "act"; down.title = "Bad answer"; down.textContent = "👎";
+
+      var copy = document.createElement("button");
+      copy.type = "button"; copy.className = "act"; copy.title = "Copy"; copy.textContent = "⧉";
+      copy.addEventListener("click", function () {
+        var write = navigator.clipboard && navigator.clipboard.writeText
+          ? navigator.clipboard.writeText(text)
+          : Promise.reject(new Error("no clipboard"));
+        write.then(function () { copy.textContent = "✓"; })
+             .catch(function () { copy.title = "Could not copy"; });
+      });
+
+      // The verdict stays on this device: nothing about it is sent anywhere.
+      function vote(verdict) {
+        try { localStorage.setItem("tazvera_vote:" + text.slice(0, 60), verdict); } catch (e) {}
+        up.classList.toggle("on", verdict === "up");
+        down.classList.toggle("on", verdict === "down");
+      }
+      up.addEventListener("click", function () { vote("up"); });
+      down.addEventListener("click", function () { vote("down"); });
+
+      var actions = document.createElement("div");
+      actions.className = "acts";
+      actions.appendChild(speaker);
+      actions.appendChild(up);
+      actions.appendChild(down);
+      actions.appendChild(copy);
+      div.appendChild(actions);
+    }
     if (meta) {
       var m = document.createElement("div");
       m.className = "meta";

@@ -98,6 +98,32 @@
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
 
+      // A slow halo behind the head, so the face sits in light instead of a void.
+      const halo = ctx.createRadialGradient(w * 0.5, h * 0.44, 4, w * 0.5, h * 0.44, w * 0.34);
+      halo.addColorStop(0, "rgba(76, 242, 126, 0.16)");
+      halo.addColorStop(0.55, "rgba(76, 242, 126, 0.05)");
+      halo.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = halo;
+      ctx.fillRect(0, 0, w, h);
+
+      // A horizon line and a slow sweep, so the background is not dead flat.
+      ctx.strokeStyle = "rgba(76, 242, 126, 0.10)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.72);
+      ctx.lineTo(w, h * 0.72);
+      ctx.stroke();
+
+      const sweep = (t * 0.35) % (Math.PI * 2);
+      ctx.save();
+      ctx.translate(w * 0.5, h * 0.48);
+      ctx.rotate(sweep);
+      ctx.strokeStyle = "rgba(76, 242, 126, 0.14)";
+      ctx.beginPath();
+      ctx.arc(0, 0, w * 0.30, 0, Math.PI * 0.35);
+      ctx.stroke();
+      ctx.restore();
+
       // Faint orbit rings
       ctx.save();
       ctx.translate(w * 0.5, h * 0.48);
