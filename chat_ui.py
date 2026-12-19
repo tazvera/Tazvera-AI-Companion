@@ -101,6 +101,7 @@ CHAT_PAGE = """<!DOCTYPE html>
         <div class="row" style="margin-top:8px;gap:8px;">
           <input id="eyeQuestion" placeholder="काय विचारायचं? उदा. काय दिसतंय?" style="flex:1;" />
           <button type="button" id="eyeAsk">Ask about it</button>
+          <button type="button" id="eyeForget" class="ghost">Forget what you saw</button>
         </div>
         <small style="display:block;margin-top:6px;">
           One frame is sent to the vision model on this machine and not kept.
@@ -352,6 +353,32 @@ CHAT_PAGE = """<!DOCTYPE html>
 
   // What it saw goes into the message box, not into the conversation: the
   // person decides whether to send it.
+  // Opening the panel says whether the eyes can describe, and why not.
+  eyePanel.addEventListener("toggle", function () {
+    if (!eyePanel.open) return;
+    fetch("/vision/status", { headers: apiHeaders() })
+      .then(function (response) { return response.json(); })
+      .then(function (body) {
+        if (body.can_describe) return;
+        eyeText.className = "empty";
+        eyeText.textContent = (body.reasons || []).join(" ");
+      })
+      .catch(function () {});
+  });
+
+  document.getElementById("eyeForget").addEventListener("click", function () {
+    fetch("/vision/forget", { method: "POST", headers: apiHeaders() })
+      .then(function () {
+        lastScene = "";
+        eyeText.className = "empty";
+        eyeText.textContent = "Forgotten. Nothing about that frame was kept.";
+      })
+      .catch(function () {
+        eyeText.className = "empty";
+        eyeText.textContent = "Could not reach the API.";
+      });
+  });
+
   function eyeFrame() {
     var canvas = document.createElement("canvas");
     canvas.width = eyeVideo.videoWidth || 320;

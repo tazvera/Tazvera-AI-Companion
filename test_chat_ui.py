@@ -298,3 +298,12 @@ def test_the_page_can_ask_about_what_it_sees():
     assert 'fetch("/vision/ask"' in body
     assert "Press Look once so the camera is on, then ask." in body
     assert "question: question" in body
+
+
+def test_the_page_can_forget_what_it_saw():
+    body = client().get("/ui").text
+
+    assert 'id="eyeForget"' in body
+    assert 'fetch("/vision/forget", { method: "POST", headers: apiHeaders() })' in body
+    assert "Forgotten. Nothing about that frame was kept." in body
+    assert 'fetch("/vision/status", { headers: apiHeaders() })' in body
