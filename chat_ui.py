@@ -96,6 +96,7 @@ CHAT_PAGE = """<!DOCTYPE html>
           </label>
           <button type="button" id="eyeLook">Look</button>
           <button type="button" id="eyeStop" class="ghost">Stop</button>
+          <button type="button" id="eyeUse" class="ghost">Use in chat</button>
         </div>
         <small style="display:block;margin-top:6px;">
           One frame is sent to the vision model on this machine and not kept.
@@ -331,6 +332,7 @@ CHAT_PAGE = """<!DOCTYPE html>
       .then(function (response) {
         return response.json().then(function (body) {
           eyeText.className = response.ok ? "" : "empty";
+          lastScene = response.ok ? "मी बघितलं: " + body.text : "";
           eyeText.textContent = response.ok
             ? body.text + " · " + body.model + (body.stored ? "" : " · not kept")
             : (typeof body.detail === "string" ? body.detail : "Could not look.");
@@ -341,6 +343,21 @@ CHAT_PAGE = """<!DOCTYPE html>
         eyeText.textContent = "Could not use the camera.";
       });
   }
+
+  var lastScene = "";
+
+  // What it saw goes into the message box, not into the conversation: the
+  // person decides whether to send it.
+  document.getElementById("eyeUse").addEventListener("click", function () {
+    if (!lastScene) {
+      eyeText.className = "empty";
+      eyeText.textContent = "Look first, then use what I saw.";
+      return;
+    }
+    var box = document.getElementById("m");
+    box.value = box.value ? box.value + "\\n" + lastScene : lastScene;
+    box.focus();
+  });
 
   document.getElementById("eyeLook").addEventListener("click", eyeLook);
   document.getElementById("eyeStop").addEventListener("click", function () {

@@ -281,3 +281,11 @@ def test_the_page_can_look_through_the_camera():
     assert "Tick Allow the camera first." in body
     assert "camera_consent: true" in body
     assert "getTracks().forEach" in body, "the camera must be releasable"
+
+
+def test_what_the_eyes_saw_can_be_put_in_the_message_box():
+    body = client().get("/ui").text
+
+    assert 'id="eyeUse"' in body
+    assert "Look first, then use what I saw." in body
+    assert 'box.value = box.value ? box.value + "\\n" + lastScene : lastScene;' in body
