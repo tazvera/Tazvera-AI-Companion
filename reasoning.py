@@ -126,6 +126,26 @@ def _copy(language: str, key: str) -> tuple[str, str]:
     return table.get(key) or _STEP_COPY["en"][key]
 
 
+def _repeats_itself(answer: str, window: int = 5, limit: int = 3) -> bool:
+    """True when the same short sequence comes back again and again.
+
+    Counting words rather than characters keeps this cheap and language-agnostic:
+    a repeated five-word run three times is a loop, not emphasis.
+    """
+    words = answer.split()
+    if len(words) < window * limit:
+        return False
+
+    seen: dict[tuple[str, ...], int] = {}
+    for start in range(len(words) - window + 1):
+        chunk = tuple(words[start:start + window])
+        seen[chunk] = seen.get(chunk, 0) + 1
+        if seen[chunk] >= limit:
+            return True
+
+    return False
+
+
 class ReasoningEngine:
     """Plan steps and self-check answers without claiming a trained brain."""
 
@@ -212,6 +232,11 @@ class ReasoningEngine:
 
         if len(a) < 8 and len(q) > 40:
             issues.append("Answer is too thin for a detailed question.")
+
+        # A small model can fall into a loop and repeat one phrase until the
+        # cap: the answer looks long and says nothing. Catch that by shape.
+        if _repeats_itself(a):
+            issues.append("Answer repeats itself instead of finishing.")
 
         # If it was handed facts and used none of them, say so: a small model
         # often answers from habit while the right answer sat in the context.
