@@ -1,0 +1,122 @@
+"""One answer to "what works on this machine, and what do I do next".
+
+Every status endpoint already says its own truth. This collects them so a person
+does not have to visit five places to find out why the companion feels half
+finished.
+"""
+
+from dataclasses import asdict, dataclass, field
+
+
+@dataclass
+class Check:
+    name: str
+    works: bool
+    detail: str
+    fix: str = ""
+
+
+@dataclass
+class SelfCheck:
+    checks: list[Check] = field(default_factory=list)
+
+    def add(self, check: Check) -> None:
+        self.checks.append(check)
+
+    def to_dict(self) -> dict:
+        working = [c.name for c in self.checks if c.works]
+        missing = [c for c in self.checks if not c.works]
+        return {
+            "working": working,
+            "missing": [c.name for c in missing],
+            "checks": [asdict(c) for c in self.checks],
+            "next_steps": [c.fix for c in missing if c.fix],
+            "complete": not missing,
+        }
+
+
+def build_selfcheck(
+    model_name: str,
+    memory_ready: bool,
+    vision: dict,
+    voice: dict,
+    avatar_model: bool,
+    facts: int,
+    events: int,
+) -> dict:
+    """Turn the individual statuses into one list with the next step attached."""
+    report = SelfCheck()
+
+    report.add(
+        Check(
+            name="brain",
+            works=model_name not in ("", "none"),
+            detail=f"model: {model_name or 'none'}",
+            fix="Start Ollama and pull a model: ollama pull qwen2.5:3b",
+        )
+    )
+
+    report.add(
+        Check(
+            name="memory",
+            works=memory_ready,
+            detail="encrypted store ready" if memory_ready else "memory is off",
+            fix="Set MEMORY_ENABLED=true and MEMORY_ENCRYPTION_KEY",
+        )
+    )
+
+    report.add(
+        Check(
+            name="eyes_presence",
+            works=bool(vision.get("enabled")),
+            detail="camera cues" if vision.get("enabled") else "vision is off",
+            fix="Set VISION_ENABLED=true",
+        )
+    )
+
+    report.add(
+        Check(
+            name="eyes_description",
+            works=bool(vision.get("can_describe")),
+            detail=f"vision model: {vision.get('model') or 'none'}",
+            fix="Pull a vision model and set VISION_MODEL (about 4-5 GB)",
+        )
+    )
+
+    report.add(
+        Check(
+            name="ears",
+            works=bool(voice.get("speech_to_text")),
+            detail="speech to text ready" if voice.get("speech_to_text") else "no speech to text",
+            fix="pip install faster-whisper and set VOICE_ENABLED=true",
+        )
+    )
+
+    report.add(
+        Check(
+            name="mouth",
+            works=bool(voice.get("text_to_speech")),
+            detail="speech out ready" if voice.get("text_to_speech") else "no speech out",
+            fix="Install piper with a voice model and set VOICE_ENABLED=true",
+        )
+    )
+
+    report.add(
+        Check(
+            name="avatar",
+            works=avatar_model,
+            detail="a model file is present" if avatar_model else "no avatar model file",
+            fix="Put avatar.vrm or avatar.glb in static/avatar3d/models/",
+        )
+    )
+
+    report.add(
+        Check(
+            name="what_it_knows",
+            works=facts > 0 or events > 0,
+            detail=f"{facts} facts, {events} events",
+            fix="Add a fact on the page, or record an event with memory on",
+        )
+    )
+
+    return report.to_dict()
