@@ -1243,6 +1243,35 @@ def create_app(
                         reply = candidate
                         self_check_issues = retried_issues
 
+            # If it ignored the facts it was handed, one pointed retry usually
+            # fixes it: the answer was already in the context.
+            if any("does not use the facts" in issue for issue in self_check_issues) and told:
+                correction = (
+                    "[Correction] Use the facts you were given in the answer. "
+                    "Do not answer from habit."
+                )
+                try:
+                    retried = generate_with_attempts(
+                        brain,
+                        message,
+                        language,
+                        f"{memory_context}\n{correction}",
+                        attempts=1,
+                    )
+                except BrainError:
+                    retried = ""
+
+                if isinstance(retried, str) and retried.strip():
+                    candidate = retried[:MAX_REPLY_CHARS].rstrip()
+                    retried_issues = list(
+                        REASONING_ENGINE.self_check(
+                            message, candidate, language, given_facts=told
+                        ).issues
+                    )
+                    if not any("does not use the facts" in i for i in retried_issues):
+                        reply = candidate
+                        self_check_issues = retried_issues
+
             status = "ok"
 
         if pending_action is not None:
