@@ -365,4 +365,5 @@ def test_the_message_box_is_on_the_first_phone_screen():
 
     assert "@media (max-width: 640px)" in body
     assert "position: fixed" in body
-    assert "padding-bottom: 110px" in body
+    assert "padding-bottom: 150px" in body
+    assert "#f { flex-wrap: wrap; }" in body
