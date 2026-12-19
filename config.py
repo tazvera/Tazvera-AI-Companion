@@ -64,6 +64,10 @@ class Settings:
     # The chain facts ship with the project; a fresh install should know them.
     ecosystem_seed: bool = True
 
+    # Read-only wallet view. Empty means "not connected", and the route says so.
+    wallet_read_url: str = ""
+    wallet_address: str = ""
+
     # One password for one machine. Off by default so a local run is unchanged.
     auth_required: bool = False
     auth_password_hash: str = ""
@@ -212,6 +216,8 @@ def load_settings(
         chain_rpc_url=source.get("CHAIN_RPC_URL", DEFAULT_CHAIN_RPC_URL),
         memory_db_path=source.get("MEMORY_DB_PATH", DEFAULT_MEMORY_DB_PATH),
         knowledge_path=source.get("KNOWLEDGE_PATH", "knowledge.json"),
+        wallet_read_url=source.get("WALLET_READ_URL", ""),
+        wallet_address=source.get("WALLET_ADDRESS", ""),
         ecosystem_seed=_read_bool(
             source.get("ECOSYSTEM_SEED", "true"), "ECOSYSTEM_SEED"
         ),

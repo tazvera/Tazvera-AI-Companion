@@ -1,0 +1,54 @@
+"""Read-only wallet: it may look, it may not move anything."""
+
+import pytest
+from fastapi.testclient import TestClient
+
+from config import Settings
+from main import create_app
+from wallet_read import WalletReadUnavailable, read_balance
+
+
+def api(**overrides) -> TestClient:
+    return TestClient(
+        create_app(Settings(knowledge_path="knowledge.json", ecosystem_seed=False, **overrides))
+    )
+
+
+def test_without_a_configured_endpoint_it_says_so():
+    with pytest.raises(WalletReadUnavailable, match="WALLET_READ_URL"):
+        read_balance("", "0xabc")
+
+
+def test_without_an_address_it_says_so():
+    with pytest.raises(WalletReadUnavailable, match="WALLET_ADDRESS"):
+        read_balance("https://example.invalid/api", "")
+
+
+def test_the_route_is_read_only_and_reports_unavailable(monkeypatch):
+    response = api().get("/wallet/balance")
+
+    assert response.status_code == 503
+    assert "WALLET_READ_URL" in response.json()["detail"]
+
+
+def test_a_balance_is_returned_without_any_write_path(monkeypatch):
+    import wallet_read
+
+    monkeypatch.setattr(
+        wallet_read,
+        "read_balance",
+        lambda base, address, timeout=8.0: wallet_read.WalletSnapshot(
+            address=address, balance="12.5", symbol="TZV", source=base
+        ),
+    )
+    import main as main_module
+
+    monkeypatch.setattr(main_module, "read_balance", wallet_read.read_balance)
+
+    body = api(wallet_read_url="https://example.invalid/api", wallet_address="0xabc").get(
+        "/wallet/balance"
+    ).json()
+
+    assert body["balance"] == "12.5"
+    assert body["read_only"] is True
+    assert "key" not in body

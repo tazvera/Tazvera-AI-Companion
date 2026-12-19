@@ -62,6 +62,7 @@ from ecosystem import TOPICS, EcosystemFactError, coverage, topic_of, validate
 from ecosystem_seed import seed as seed_ecosystem_facts
 from ecosystem_eval import load_questions, run as run_ecosystem_eval
 from selfcheck import build_selfcheck
+from wallet_read import WalletReadUnavailable, read_balance
 from vision_scene import SceneCache, scene_status
 from vision_describe import (
     OllamaVisionDescriber,
@@ -846,6 +847,19 @@ def create_app(
         )
         report = run_ecosystem_eval(questions, knowledge_base.search)
         return report.to_dict()
+
+    @application.get(
+        "/wallet/balance",
+        dependencies=[Depends(require_client_key), Depends(require_session)],
+    )
+    def wallet_balance() -> dict[str, Any]:
+        """Read-only: a balance and nothing else. No key, no send, no signing."""
+        try:
+            snapshot = read_balance(config.wallet_read_url, config.wallet_address)
+        except WalletReadUnavailable as error:
+            raise HTTPException(status_code=503, detail=str(error)) from None
+
+        return snapshot.to_dict()
 
     @application.get(
         "/machine",
