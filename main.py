@@ -43,6 +43,7 @@ from auth import COOKIE_NAME, AuthError, SessionSigner, verify_password
 from conversation import ConversationStore
 from redact import redact_pii
 from persona import DEFAULT_PERSONA, PERSONAS, PersonaError, build_persona_directive, resolve_persona
+from device_actions import ActionRefused, run_action
 from device_bridge import DEVICE_ACTION_TYPE, DeviceBridgeError, DeviceQueue
 from lip_sync import visemes_from_wav
 from chain_intelligence import ChainNodeUnavailableError, TazveraChainMonitor
@@ -1855,6 +1856,27 @@ def create_app(
             ) from None
 
         return {"delivered": command.command_id, "name": command.name}
+
+    @application.post(
+        "/device/commands/{command_id}/execute",
+        dependencies=[Depends(require_client_key), Depends(require_session)],
+    )
+    def device_execute(command_id: str) -> dict[str, Any]:
+        """Perform one approved command, and only one of the safe actions.
+
+        Delivery happens first, so a command cannot be executed twice.
+        """
+        try:
+            command = device_queue.deliver(command_id)
+        except DeviceBridgeError:
+            raise HTTPException(
+                status_code=404, detail="No such command waiting."
+            ) from None
+
+        try:
+            return run_action(command).as_dict()
+        except ActionRefused as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
 
     @application.delete(
         "/device/commands",
