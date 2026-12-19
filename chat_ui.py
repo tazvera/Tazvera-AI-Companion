@@ -86,6 +86,24 @@ CHAT_PAGE = """<!DOCTYPE html>
         <div id="actList" class="empty">Open to load.</div>
       </div>
     </details>
+    <details class="panel" id="eyePanel">
+      <summary>What I see</summary>
+      <div class="panel__body">
+        <div id="eyeText" class="empty">Open to look.</div>
+        <div class="row" style="margin-top:8px;gap:8px;">
+          <label class="check">
+            <input type="checkbox" id="eyeConsent" /> Allow the camera
+          </label>
+          <button type="button" id="eyeLook">Look</button>
+          <button type="button" id="eyeStop" class="ghost">Stop</button>
+        </div>
+        <small style="display:block;margin-top:6px;">
+          One frame is sent to the vision model on this machine and not kept.
+          Without a vision model installed, this says so.
+        </small>
+        <video id="eyeVideo" playsinline muted style="display:none;width:100%;margin-top:8px;border-radius:8px;"></video>
+      </div>
+    </details>
     <details class="panel" id="evtPanel">
       <summary>What happened, and when</summary>
       <div class="panel__body">
@@ -259,6 +277,77 @@ CHAT_PAGE = """<!DOCTYPE html>
         memList.textContent = "Could not reach the API.";
       });
   }
+
+  var eyePanel = document.getElementById("eyePanel");
+  var eyeText = document.getElementById("eyeText");
+  var eyeVideo = document.getElementById("eyeVideo");
+  var eyeStream = null;
+
+  function eyeStop() {
+    if (eyeStream) {
+      eyeStream.getTracks().forEach(function (track) { track.stop(); });
+      eyeStream = null;
+    }
+    eyeVideo.srcObject = null;
+    eyeVideo.style.display = "none";
+  }
+
+  function eyeLook() {
+    if (!document.getElementById("eyeConsent").checked) {
+      eyeText.className = "empty";
+      eyeText.textContent = "Tick Allow the camera first.";
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      eyeText.className = "empty";
+      eyeText.textContent = "This browser has no camera access.";
+      return;
+    }
+
+    var start = eyeStream
+      ? Promise.resolve()
+      : navigator.mediaDevices.getUserMedia({ video: true }).then(function (stream) {
+          eyeStream = stream;
+          eyeVideo.srcObject = stream;
+          eyeVideo.style.display = "block";
+          return eyeVideo.play();
+        });
+
+    start
+      .then(function () {
+        var canvas = document.createElement("canvas");
+        canvas.width = eyeVideo.videoWidth || 320;
+        canvas.height = eyeVideo.videoHeight || 240;
+        canvas.getContext("2d").drawImage(eyeVideo, 0, 0, canvas.width, canvas.height);
+        var data = canvas.toDataURL("image/jpeg", 0.7).split(",")[1];
+        eyeText.className = "empty";
+        eyeText.textContent = "Looking…";
+        return fetch("/vision/describe", {
+          method: "POST",
+          headers: apiHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ frame_base64: data, camera_consent: true })
+        });
+      })
+      .then(function (response) {
+        return response.json().then(function (body) {
+          eyeText.className = response.ok ? "" : "empty";
+          eyeText.textContent = response.ok
+            ? body.text + " · " + body.model + (body.stored ? "" : " · not kept")
+            : (typeof body.detail === "string" ? body.detail : "Could not look.");
+        });
+      })
+      .catch(function () {
+        eyeText.className = "empty";
+        eyeText.textContent = "Could not use the camera.";
+      });
+  }
+
+  document.getElementById("eyeLook").addEventListener("click", eyeLook);
+  document.getElementById("eyeStop").addEventListener("click", function () {
+    eyeStop();
+    eyeText.className = "empty";
+    eyeText.textContent = "Camera stopped.";
+  });
 
   var evtPanel = document.getElementById("evtPanel");
   var evtList = document.getElementById("evtList");

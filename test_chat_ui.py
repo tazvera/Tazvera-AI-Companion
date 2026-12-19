@@ -271,3 +271,13 @@ def test_the_page_can_export_the_users_data():
     assert 'id="exportBtn"' in body
     assert 'fetch("/export", { headers: apiHeaders() })' in body
     assert "tazvera-export.json" in body
+
+
+def test_the_page_can_look_through_the_camera():
+    body = client().get("/ui").text
+
+    assert 'id="eyePanel"' in body
+    assert 'fetch("/vision/describe"' in body
+    assert "Tick Allow the camera first." in body
+    assert "camera_consent: true" in body
+    assert "getTracks().forEach" in body, "the camera must be releasable"
