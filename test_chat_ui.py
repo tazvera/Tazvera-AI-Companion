@@ -401,3 +401,12 @@ def test_every_answer_can_be_heard_liked_and_copied():
     assert 'title = "Bad answer"' in body
     assert 'title = "Copy"' in body
     assert 'localStorage.setItem("tazvera_vote:' in body
+
+
+def test_the_drawer_has_named_sections_and_fills_on_open():
+    body = client().get("/ui").text
+
+    assert '<h2 class="drawer__title">Status</h2>' in body
+    assert '<h2 class="drawer__title">Conversation</h2>' in body
+    for loader in ("loadActions()", "loadCoverage()", "loadEvents()", "loadKnowledge()", "loadMemories()"):
+        assert loader in body, loader
