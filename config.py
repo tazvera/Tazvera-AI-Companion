@@ -67,6 +67,7 @@ class Settings:
     # Read-only wallet view. Empty means "not connected", and the route says so.
     wallet_read_url: str = ""
     wallet_address: str = ""
+    wallet_net: str = "shardeum"
 
     # One password for one machine. Off by default so a local run is unchanged.
     auth_required: bool = False
@@ -218,6 +219,7 @@ def load_settings(
         knowledge_path=source.get("KNOWLEDGE_PATH", "knowledge.json"),
         wallet_read_url=source.get("WALLET_READ_URL", ""),
         wallet_address=source.get("WALLET_ADDRESS", ""),
+        wallet_net=source.get("WALLET_NET", "shardeum"),
         ecosystem_seed=_read_bool(
             source.get("ECOSYSTEM_SEED", "true"), "ECOSYSTEM_SEED"
         ),

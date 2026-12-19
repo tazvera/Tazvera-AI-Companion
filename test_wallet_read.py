@@ -37,8 +37,8 @@ def test_a_balance_is_returned_without_any_write_path(monkeypatch):
     monkeypatch.setattr(
         wallet_read,
         "read_balance",
-        lambda base, address, timeout=8.0: wallet_read.WalletSnapshot(
-            address=address, balance="12.5", symbol="TZV", source=base
+        lambda base, address, net="shardeum", timeout=8.0: wallet_read.WalletSnapshot(
+            address=address, balance="12.5", symbol="TZV", source=base, net=net
         ),
     )
     import main as main_module
@@ -52,3 +52,29 @@ def test_a_balance_is_returned_without_any_write_path(monkeypatch):
     assert body["balance"] == "12.5"
     assert body["read_only"] is True
     assert "key" not in body
+
+
+def test_the_adapter_asks_for_the_network_too(monkeypatch):
+    """The wallet endpoint is /api/wallet-balance?net=…&address=…."""
+    import urllib.parse
+
+    import wallet_read
+
+    captured = {}
+
+    class FakeResponse:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self): return b'{"balance": "1.5", "symbol": "BNB"}'
+
+    def fake_urlopen(url, timeout=None):
+        captured["url"] = url
+        return FakeResponse()
+
+    monkeypatch.setattr(wallet_read.urllib.request, "urlopen", fake_urlopen)
+
+    wallet_read.read_balance("https://wallet.example/api/wallet-balance", "0xabc", "bnb")
+
+    query = urllib.parse.parse_qs(urllib.parse.urlparse(captured["url"]).query)
+    assert query["net"] == ["bnb"]
+    assert query["address"] == ["0xabc"]

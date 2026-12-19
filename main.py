@@ -855,7 +855,9 @@ def create_app(
     def wallet_balance() -> dict[str, Any]:
         """Read-only: a balance and nothing else. No key, no send, no signing."""
         try:
-            snapshot = read_balance(config.wallet_read_url, config.wallet_address)
+            snapshot = read_balance(
+                config.wallet_read_url, config.wallet_address, config.wallet_net
+            )
         except WalletReadUnavailable as error:
             raise HTTPException(status_code=503, detail=str(error)) from None
 
