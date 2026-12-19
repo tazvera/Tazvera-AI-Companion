@@ -350,6 +350,12 @@ class EcosystemFactRequest(BaseModel):
     source: str = Field(..., min_length=1, max_length=300)
 
 
+class EcosystemImportRequest(BaseModel):
+    """A batch of chain or wallet facts."""
+
+    facts: list[EcosystemFactRequest] = Field(..., min_length=1, max_length=200)
+
+
 class LoginRequest(BaseModel):
     password: str = Field(..., min_length=1, max_length=200)
 
@@ -765,6 +771,41 @@ def create_app(
             source=fact.source,
         )
         return asdict(entry)
+
+    @application.post(
+        "/ecosystem/import",
+        dependencies=[Depends(require_client_key), Depends(require_session)],
+    )
+    def ecosystem_import(request: "EcosystemImportRequest") -> dict[str, Any]:
+        """Store several facts at once, and say which ones were refused.
+
+        Pasting a page of chain documentation one field at a time is how a good
+        idea gets abandoned, so the whole batch is validated together: the ones
+        that carry a source are stored, the ones that do not are listed back.
+        """
+        stored = []
+        refused = []
+
+        for index, item in enumerate(request.facts):
+            try:
+                fact = validate(item.model_dump())
+            except EcosystemFactError as error:
+                refused.append({"index": index, "title": item.title, "reason": str(error)})
+                continue
+
+            entry = knowledge_base.add(
+                title=f"{fact.topic}: {fact.title}",
+                body=fact.body,
+                source=fact.source,
+            )
+            stored.append(entry.id)
+
+        return {
+            "stored": len(stored),
+            "refused": len(refused),
+            "ids": stored,
+            "problems": refused,
+        }
 
     @application.get(
         "/ecosystem/coverage",
