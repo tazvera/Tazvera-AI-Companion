@@ -56,3 +56,31 @@ def test_the_report_says_what_happened():
     report = fit_context(parts(), budget=60).as_dict()
 
     assert "kept" in report and "dropped" in report and "chars" in report
+
+
+# --- the thread keeps its newest turns -------------------------------------
+
+
+def test_the_thread_is_trimmed_not_dropped():
+    from context_budget import trim_thread
+
+    thread = "user: पहिला\nassistant: उत्तर एक\nuser: दुसरा\nassistant: उत्तर दोन"
+
+    trimmed = trim_thread(thread, budget=30)
+
+    assert "उत्तर दोन" in trimmed, "the newest turn has to survive"
+    assert "पहिला" not in trimmed, "the oldest turn goes first"
+
+
+def test_a_thread_that_fits_is_untouched():
+    from context_budget import trim_thread
+
+    thread = "user: एक\nassistant: दोन"
+
+    assert trim_thread(thread, budget=1000) == thread
+
+
+def test_a_tiny_budget_returns_nothing_rather_than_a_fragment():
+    from context_budget import trim_thread
+
+    assert trim_thread("user: खूप लांब वाक्य आहे इथे", budget=3) == ""

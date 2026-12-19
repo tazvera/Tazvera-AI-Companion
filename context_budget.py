@@ -42,6 +42,28 @@ class BudgetedContext:
         return {"kept": self.kept, "dropped": self.dropped, "chars": len(self.text)}
 
 
+def trim_thread(text: str, budget: int) -> str:
+    """Keep the newest turns of a conversation that fit.
+
+    The thread used to be all-or-nothing: if the whole thing did not fit, every
+    turn was dropped and the model forgot what was said one message ago. The
+    recent turns matter more than the old ones, so the old ones go first.
+    """
+    lines = [line for line in (text or "").splitlines() if line.strip()]
+    if not lines:
+        return ""
+
+    kept: list[str] = []
+    used = 0
+    for line in reversed(lines):
+        if used + len(line) + 1 > budget:
+            break
+        kept.append(line)
+        used += len(line) + 1
+
+    return "\n".join(reversed(kept))
+
+
 def fit_context(parts: dict[str, str], budget: int = DEFAULT_BUDGET_CHARS) -> BudgetedContext:
     """Assemble the parts that fit, highest priority first.
 
@@ -59,6 +81,11 @@ def fit_context(parts: dict[str, str], budget: int = DEFAULT_BUDGET_CHARS) -> Bu
     for name, text in ordered:
         if not text:
             continue
+
+        remaining = budget - len(result.text)
+        if name == "thread" and len(text) > remaining > 0:
+            # Keep the newest turns rather than losing the whole exchange.
+            text = trim_thread(text, remaining - 1)
 
         candidate = f"{result.text}\n{text}" if result.text else text
         if len(candidate) > budget and name not in GUARANTEED:
