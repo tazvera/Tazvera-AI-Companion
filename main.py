@@ -1212,6 +1212,37 @@ def create_app(
                     message, reply or "", language, given_facts=told
                 ).issues
             )
+
+            # A loop is worth one retry with a stricter instruction: asking a
+            # small model to be brief stops a repeat far more often than showing
+            # the person a note about it.
+            if any("repeats itself" in issue for issue in self_check_issues):
+                correction = (
+                    "[Correction] Answer in at most three short sentences. "
+                    "Do not repeat the same words."
+                )
+                try:
+                    retried = generate_with_attempts(
+                        brain,
+                        message,
+                        language,
+                        f"{memory_context}\n{correction}",
+                        attempts=1,
+                    )
+                except BrainError:
+                    retried = ""
+
+                if isinstance(retried, str) and retried.strip():
+                    candidate = retried[:MAX_REPLY_CHARS].rstrip()
+                    retried_issues = list(
+                        REASONING_ENGINE.self_check(
+                            message, candidate, language, given_facts=told
+                        ).issues
+                    )
+                    if not any("repeats itself" in i for i in retried_issues):
+                        reply = candidate
+                        self_check_issues = retried_issues
+
             status = "ok"
 
         if pending_action is not None:
