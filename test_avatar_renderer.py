@@ -60,8 +60,12 @@ def test_the_renderer_sends_explicit_camera_consent():
     assert "camera_consent" in body
 
 
-def test_the_chat_page_links_to_the_avatar():
-    assert 'href="/avatar"' in client().get("/ui").text
+def test_the_old_2d_page_now_points_at_the_one_face():
+    """The 2D face is gone from the page; its route redirects."""
+    response = client().get("/avatar", follow_redirects=False)
+
+    assert response.status_code == 307
+    assert response.headers["location"] == "/robot2050"
 
 
 def test_the_page_actually_starts_the_renderer():

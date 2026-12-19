@@ -68,5 +68,9 @@ def test_it_talks_only_to_this_api():
     assert '"/vision/movement"' in body
 
 
-def test_the_chat_page_links_to_it():
-    assert 'href="/avatar3d"' in client().get("/ui").text
+def test_the_old_3d_page_now_points_at_the_one_face():
+    """There is one face; the 3D head is kept only as a redirect."""
+    response = client().get("/avatar3d", follow_redirects=False)
+
+    assert response.status_code == 307
+    assert response.headers["location"] == "/robot2050"
