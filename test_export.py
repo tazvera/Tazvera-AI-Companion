@@ -14,6 +14,7 @@ def memory_app(tmp_path):
             memory_encryption_key=Fernet.generate_key().decode(),
             memory_db_path=str(tmp_path / "mem.db"),
             knowledge_path=str(tmp_path / "knowledge.json"),
+            ecosystem_seed=False,
         )
     )
 
@@ -47,7 +48,11 @@ def test_everything_stored_is_in_the_export(tmp_path):
 def test_the_export_needs_the_client_key(tmp_path):
     locked = TestClient(
         create_app(
-            Settings(client_api_key="s3cret", knowledge_path=str(tmp_path / "k.json"))
+            Settings(
+                client_api_key="s3cret",
+                knowledge_path=str(tmp_path / "k.json"),
+                ecosystem_seed=False,
+            )
         )
     )
 

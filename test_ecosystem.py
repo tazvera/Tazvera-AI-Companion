@@ -10,7 +10,14 @@ from main import create_app
 
 def api(tmp_path) -> TestClient:
     # A fresh fact file per test: the store is real and would otherwise carry over.
-    return TestClient(create_app(Settings(knowledge_path=str(tmp_path / "knowledge.json"))))
+    return TestClient(
+        create_app(
+            Settings(
+                knowledge_path=str(tmp_path / "knowledge.json"),
+                ecosystem_seed=False,  # these tests count their own facts
+            )
+        )
+    )
 
 
 def fact(**overrides) -> dict:

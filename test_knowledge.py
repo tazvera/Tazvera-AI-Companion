@@ -9,7 +9,14 @@ from main import create_app
 
 
 def client(tmp_path) -> TestClient:
-    return TestClient(create_app(Settings(knowledge_path=str(tmp_path / "knowledge.json"))))
+    return TestClient(
+        create_app(
+            Settings(
+                knowledge_path=str(tmp_path / "knowledge.json"),
+                ecosystem_seed=False,  # this file counts what it puts in itself
+            )
+        )
+    )
 
 
 # --- the store -------------------------------------------------------------
@@ -123,7 +130,10 @@ def test_a_relevant_fact_reaches_the_provider(tmp_path):
 
     provider = Recorder()
     api = TestClient(
-        create_app(Settings(knowledge_path=str(tmp_path / "k.json")), provider=provider)
+        create_app(
+            Settings(knowledge_path=str(tmp_path / "k.json"), ecosystem_seed=False),
+            provider=provider,
+        )
     )
     api.post("/knowledge", json={"title": "पुणे", "body": "पुणे महाराष्ट्रात आहे.", "source": "विश्वकोश"})
 

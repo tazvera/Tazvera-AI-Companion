@@ -61,6 +61,8 @@ class Settings:
     memory_db_path: str = DEFAULT_MEMORY_DB_PATH
     # Curated facts live in their own file, next to the memory database.
     knowledge_path: str = "knowledge.json"
+    # The chain facts ship with the project; a fresh install should know them.
+    ecosystem_seed: bool = True
 
     # One password for one machine. Off by default so a local run is unchanged.
     auth_required: bool = False
@@ -210,6 +212,9 @@ def load_settings(
         chain_rpc_url=source.get("CHAIN_RPC_URL", DEFAULT_CHAIN_RPC_URL),
         memory_db_path=source.get("MEMORY_DB_PATH", DEFAULT_MEMORY_DB_PATH),
         knowledge_path=source.get("KNOWLEDGE_PATH", "knowledge.json"),
+        ecosystem_seed=_read_bool(
+            source.get("ECOSYSTEM_SEED", "true"), "ECOSYSTEM_SEED"
+        ),
         auth_required=_read_bool(
             source.get("AUTH_REQUIRED", "false"), "AUTH_REQUIRED"
         ),

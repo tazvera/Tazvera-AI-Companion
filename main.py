@@ -59,6 +59,7 @@ from local_vision import (
 )
 from machine import read_machine, suggested_env, warnings_for
 from ecosystem import TOPICS, EcosystemFactError, coverage, topic_of, validate
+from ecosystem_seed import seed as seed_ecosystem_facts
 from ecosystem_eval import load_questions, run as run_ecosystem_eval
 from selfcheck import build_selfcheck
 from vision_scene import SceneCache, scene_status
@@ -517,6 +518,13 @@ def create_app(
     application.state.events = event_store
 
     knowledge_base = KnowledgeBase(path=config.knowledge_path)
+    # The chain facts ship with the project; a fresh install should know them.
+    # ECOSYSTEM_SEED=false keeps a store exactly as the caller left it.
+    if config.ecosystem_seed:
+        seed_ecosystem_facts(
+            knowledge_base,
+            Path(__file__).resolve().parent / "training" / "ecosystem_facts.jsonl",
+        )
     application.state.knowledge = knowledge_base
 
     embedding_provider = None
