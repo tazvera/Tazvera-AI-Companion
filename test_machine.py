@@ -88,3 +88,30 @@ def test_the_endpoint_includes_the_warnings_list():
     body = TestClient(create_app(Settings(knowledge_path="knowledge.json"))).get("/machine").json()
 
     assert isinstance(body["warnings"], list)
+
+
+# --- settings that fit, ready to copy --------------------------------------
+
+
+def test_a_small_machine_is_told_to_leave_vision_off():
+    from machine import suggested_env
+
+    settings = suggested_env(fits(free_disk_gb=6.0, total_ram_gb=4.0))
+
+    assert settings["VISION_ENABLED"] == "false"
+    assert settings["AI_MODEL"] in {"qwen2.5:0.5b", "qwen2.5:1.5b"}
+
+
+def test_a_big_machine_is_told_it_can_use_vision():
+    from machine import suggested_env
+
+    settings = suggested_env(fits(free_disk_gb=200.0, total_ram_gb=32.0))
+
+    assert settings["VISION_ENABLED"] == "true"
+    assert settings["AI_MODEL"] == "qwen3.5:4b"
+
+
+def test_the_endpoint_includes_the_suggested_settings():
+    body = TestClient(create_app(Settings(knowledge_path="knowledge.json"))).get("/machine").json()
+
+    assert set(body["suggested_env"]) == {"AI_MODEL", "VISION_ENABLED"}

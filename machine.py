@@ -111,6 +111,23 @@ def warnings_for(fit: MachineFit, config) -> list[str]:
     return warnings
 
 
+def suggested_env(fit: MachineFit) -> dict[str, str]:
+    """The settings that fit this machine, ready to copy into the environment.
+
+    Advice that has to be translated into variable names is advice that gets
+    skipped, so this returns the names and values directly.
+    """
+    settings = {"AI_MODEL": fit.recommended_text_model}
+
+    if fit.vision_model_fits:
+        settings["VISION_ENABLED"] = "true"
+    else:
+        # Turning it on would only produce 503s and a slow machine.
+        settings["VISION_ENABLED"] = "false"
+
+    return settings
+
+
 def read_machine(path: str = "/") -> MachineFit:
     """The real numbers, from this machine."""
     free_disk_gb = shutil.disk_usage(path).free / (1024 ** 3)
