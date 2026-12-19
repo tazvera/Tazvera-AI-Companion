@@ -65,6 +65,21 @@ CHAT_PAGE = """<!DOCTYPE html>
   .mem .row button:first-child { background: var(--accent); color: #f7fffd; border-color: var(--accent); }
   .empty { color: var(--dim); font-size: 13.5px; }
   .check input { accent-color: var(--accent); }
+
+  /* On a phone the message box has to be on the first screen, not below it. */
+  @media (max-width: 640px) {
+    #f {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 10px 14px;
+      background: var(--bg);
+      border-top: 1px solid var(--line);
+      z-index: 10;
+    }
+    main { padding-bottom: 110px; }
+  }
 </style>
 </head>
 <body>

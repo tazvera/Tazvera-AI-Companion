@@ -358,3 +358,11 @@ def test_the_form_cannot_navigate_away_and_lose_the_message():
 
     assert '<form id="f" onsubmit="return false">' in body
     assert 'var key = (keyBox && keyBox.value ? keyBox.value : "").trim();' in body
+
+
+def test_the_message_box_is_on_the_first_phone_screen():
+    body = client().get("/ui").text
+
+    assert "@media (max-width: 640px)" in body
+    assert "position: fixed" in body
+    assert "padding-bottom: 110px" in body
