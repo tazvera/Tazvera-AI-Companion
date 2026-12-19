@@ -72,6 +72,7 @@ CHAT_PAGE = """<!DOCTYPE html>
     <h1>Tazvera AI Companion</h1>
     <div id="brain" class="sub">Checking the local model…</div>
     <div id="caps" class="sub">Checking what this machine can do…</div>
+    <div id="nextStep" class="sub"></div>
     <div class="sub">Runs on this machine. Nothing leaves it. · <a href="/robot2050">Robot</a> · <a href="/avatar">Avatar</a> · <a href="/avatar3d">Avatar 3D</a></div>
   </header>
   <main>
@@ -215,6 +216,17 @@ CHAT_PAGE = """<!DOCTYPE html>
             : "avatar no model file"
         ];
         capsBox.textContent = parts.join(" · ");
+
+        // One next step, so the line is a to-do and not just a verdict.
+        fetch("/selfcheck", { headers: apiHeaders() })
+          .then(function (response) { return response.json(); })
+          .then(function (check) {
+            var box = document.getElementById("nextStep");
+            box.textContent = check.complete
+              ? "Everything this machine can do is on."
+              : "Next: " + (check.next_steps[0] || "");
+          })
+          .catch(function () {});
       })
       .catch(function () { capsBox.textContent = "Could not read /capabilities."; });
   }

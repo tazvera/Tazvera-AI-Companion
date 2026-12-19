@@ -316,3 +316,12 @@ def test_the_status_line_separates_ears_mouth_and_eyes():
     assert "(no TTS)" in body
     assert "(can describe)" in body
     assert "(no vision model)" in body
+
+
+def test_the_page_shows_one_next_step():
+    body = client().get("/ui").text
+
+    assert 'id="nextStep"' in body
+    assert 'fetch("/selfcheck", { headers: apiHeaders() })' in body
+    assert '"Next: " + (check.next_steps[0] || "")' in body
+    assert "Everything this machine can do is on." in body
