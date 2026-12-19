@@ -71,3 +71,10 @@ def test_the_face_has_no_decorative_labels():
     assert "not a human face" not in body
     assert "No skin, no identity" not in body
     assert 'class="badge"' not in body
+
+
+def test_the_face_can_be_embedded_without_its_own_title():
+    page = (__import__("pathlib").Path(__file__).resolve().parent / "static" / "robot2050" / "index.html").read_text(encoding="utf-8")
+
+    assert "body.embedded .header h1" in page
+    assert 'get("embed") === "1"' in page

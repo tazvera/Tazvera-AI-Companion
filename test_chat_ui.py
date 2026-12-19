@@ -364,7 +364,7 @@ def test_the_first_screen_is_face_and_message_box_only():
     """One screen: the face on top, typing at the bottom, everything else behind a menu."""
     body = client().get("/ui").text
 
-    assert '<iframe id="faceFrame" src="/face"' in body
+    assert '<iframe id="faceFrame" src="/face?embed=1"' in body
     assert '<div id="drawer" hidden>' in body
     assert 'id="menuBtn"' in body
     assert "height: 100dvh; overflow: hidden" in body
@@ -384,3 +384,10 @@ def test_the_shell_uses_the_dark_palette():
 
     assert "--bg: #050806;" in body
     assert "--accent: #4cf27e;" in body
+
+
+def test_a_link_can_open_face_mode():
+    body = client().get("/ui").text
+
+    assert 'get("face") === "1"' in body
+    assert 'class="card__label">Tazvera Visor' in body
