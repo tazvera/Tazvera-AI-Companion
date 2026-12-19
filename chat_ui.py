@@ -712,6 +712,46 @@ CHAT_PAGE = """<!DOCTYPE html>
           row.appendChild(buttons);
           actList.appendChild(row);
         });
+
+        // Approved commands are queued; this is where one is actually run.
+        fetch("/device/commands", { headers: apiHeaders() })
+          .then(function (response) { return response.json(); })
+          .then(function (body) {
+            (body.commands || []).forEach(function (command) {
+              var row = document.createElement("div");
+              row.className = "mem";
+              var left = document.createElement("div");
+              var title = document.createElement("div");
+              title.textContent = "Approved: " + command.name;
+              var meta = document.createElement("small");
+              meta.textContent = "waiting to run";
+              left.appendChild(title);
+              left.appendChild(meta);
+
+              var run = document.createElement("button");
+              run.type = "button";
+              run.textContent = "Run";
+              run.addEventListener("click", function () {
+                fetch("/device/commands/" + encodeURIComponent(command.command_id) + "/execute", {
+                  method: "POST",
+                  headers: apiHeaders()
+                })
+                  .then(function (response) { return response.json(); })
+                  .then(function (result) {
+                    meta.textContent = result.executed
+                      ? "ran: " + JSON.stringify(result.result)
+                      : (result.detail || "could not run");
+                    run.disabled = true;
+                  })
+                  .catch(function () { meta.textContent = "could not reach the API"; });
+              });
+
+              row.appendChild(left);
+              row.appendChild(run);
+              actList.appendChild(row);
+            });
+          })
+          .catch(function () {});
       })
       .catch(function () {
         actList.className = "empty";

@@ -333,3 +333,12 @@ def test_the_page_shows_a_setting_that_does_not_fit():
     assert 'id="machineWarn"' in body
     assert 'fetch("/machine", { headers: apiHeaders() })' in body
     assert "(machine.warnings && machine.warnings[0])" in body
+
+
+def test_the_page_can_run_an_approved_command():
+    body = client().get("/ui").text
+
+    assert "/execute" in body
+    assert 'title.textContent = "Approved: " + command.name;' in body
+    assert "waiting to run" in body
+    assert 'run.textContent = "Run";' in body
