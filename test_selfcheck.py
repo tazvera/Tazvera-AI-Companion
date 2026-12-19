@@ -77,3 +77,40 @@ def test_the_endpoint_answers_on_a_bare_machine():
     assert body["complete"] is False
     assert "brain" in body["missing"]
     assert any("Ollama" in step for step in body["next_steps"])
+
+
+# --- it must not recommend what the machine cannot hold ---------------------
+
+
+def test_a_small_machine_is_not_told_to_download_a_vision_model():
+    body = report(
+        machine={
+            "vision_model_fits": False,
+            "recommended_text_model": "qwen2.5:0.5b",
+            "notes": [],
+        }
+    )
+
+    vision_check = [c for c in body["checks"] if c["name"] == "eyes_description"][0]
+    assert "does not fit" in vision_check["fix"]
+    assert "ollama pull llava" not in vision_check["fix"].lower()
+
+
+def test_the_brain_advice_follows_the_machine():
+    body = report(
+        machine={
+            "vision_model_fits": True,
+            "recommended_text_model": "qwen2.5:0.5b",
+            "notes": [],
+        }
+    )
+
+    brain_check = [c for c in body["checks"] if c["name"] == "brain"][0]
+    assert "qwen2.5:0.5b" in brain_check["fix"]
+
+
+def test_without_a_machine_report_nothing_changes():
+    body = report()
+
+    vision_check = [c for c in body["checks"] if c["name"] == "eyes_description"][0]
+    assert "VISION_MODEL" in vision_check["fix"]
