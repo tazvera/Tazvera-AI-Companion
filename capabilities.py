@@ -49,6 +49,10 @@ def describe(settings: Settings, provider_name: str) -> dict[str, Any]:
         "vision": {
             "enabled": settings.vision_enabled,
             "local_backend": vision_backend,
+            # Presence cues and "what is in front of me" are different things,
+            # and only the second one needs a vision model.
+            "model": settings.vision_model or None,
+            "can_describe": bool(settings.vision_enabled and settings.vision_model),
         },
         "avatar": _avatar_state(),
         "chain": {

@@ -102,3 +102,21 @@ def test_the_report_counts_what_is_stored(tmp_path):
 
     assert body["knowledge"]["entries"] == 1
     assert body["events"]["count"] == 1
+
+
+def test_the_report_says_whether_the_eyes_can_describe(tmp_path):
+    plain = client()
+    assert plain.get("/capabilities").json()["vision"]["can_describe"] is False
+
+    seeing = client(vision_enabled=True, vision_model="llava")
+    vision = seeing.get("/capabilities").json()["vision"]
+
+    assert vision["model"] == "llava"
+    assert vision["can_describe"] is True
+
+
+def test_a_vision_model_alone_is_not_enough(tmp_path):
+    body = client(vision_model="llava").get("/capabilities").json()
+
+    assert body["vision"]["model"] == "llava"
+    assert body["vision"]["can_describe"] is False, "vision is still off"
