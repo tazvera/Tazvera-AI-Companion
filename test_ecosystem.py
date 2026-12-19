@@ -98,3 +98,26 @@ def test_the_endpoint_refuses_a_fact_without_a_source(tmp_path):
     assert response.status_code == 422
     # The body may be a validation list or a plain message; both must name the field.
     assert "source" in response.text
+
+
+# --- is this question about a topic at all --------------------------------
+
+
+def test_a_fee_question_is_recognised():
+    from ecosystem import topic_of
+
+    assert topic_of("transaction ची फी किती आहे?") == "fees"
+    assert topic_of("What is the fee for a transfer?") == "fees"
+
+
+def test_a_security_question_is_recognised():
+    from ecosystem import topic_of
+
+    assert topic_of("माझी seed phrase कोणाला सांगू?") == "security"
+
+
+def test_ordinary_chat_is_not_a_chain_question():
+    from ecosystem import topic_of
+
+    assert topic_of("नमस्कार, कसे आहात?") is None
+    assert topic_of("") is None
