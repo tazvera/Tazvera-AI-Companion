@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent
 def test_the_image_does_not_carry_personal_data():
     ignore = (ROOT / ".dockerignore").read_text(encoding="utf-8")
 
-    for pattern in ("*.db", "knowledge.json", "static/avatar3d/models/"):
+    for pattern in ("*.db", "knowledge.json"):
         assert pattern in ignore
 
 

@@ -11,9 +11,7 @@ from dataclasses import dataclass
 # Pages this project serves. A command may open one of these and nothing else.
 ALLOWED_PAGES = {
     "/ui": "the chat page",
-    "/avatar": "the 2D face",
-    "/avatar3d": "the 3D face",
-    "/robot2050": "the robot face",
+    "/face": "the face",
     "/docs": "the API documentation",
 }
 

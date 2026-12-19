@@ -898,7 +898,6 @@ def create_app(
             memory_ready=bool(config.memory_enabled and memory_store is not None),
             vision=vision,
             voice=voice,
-            avatar_model=bool(_avatar_state()["model_present"]),
             facts=len(knowledge_base.all()),
             events=len(event_store.list_events(limit=100)) if event_store else 0,
         )

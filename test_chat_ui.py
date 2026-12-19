@@ -173,16 +173,6 @@ def test_the_page_links_to_the_one_face():
     assert 'href="/avatar3d"' not in body
 
 
-def test_the_page_says_whether_an_avatar_file_was_found():
-    body = client().get("/ui").text
-
-    assert "c.avatar" in body
-    assert "avatar no model file" in body
-
-
-# --- the conversation survives a refresh -----------------------------------
-
-
 def test_the_page_keeps_the_conversation_across_a_refresh():
     body = client().get("/ui").text
 

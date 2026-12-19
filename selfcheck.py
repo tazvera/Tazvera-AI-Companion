@@ -40,7 +40,6 @@ def build_selfcheck(
     memory_ready: bool,
     vision: dict,
     voice: dict,
-    avatar_model: bool,
     facts: int,
     events: int,
     machine: dict | None = None,
@@ -112,15 +111,6 @@ def build_selfcheck(
             works=bool(voice.get("text_to_speech")),
             detail="speech out ready" if voice.get("text_to_speech") else "no speech out",
             fix="Install piper with a voice model and set VOICE_ENABLED=true",
-        )
-    )
-
-    report.add(
-        Check(
-            name="avatar",
-            works=avatar_model,
-            detail="a model file is present" if avatar_model else "no avatar model file",
-            fix="Put avatar.vrm or avatar.glb in static/avatar3d/models/",
         )
     )
 
