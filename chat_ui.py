@@ -23,7 +23,7 @@ CHAT_PAGE = """<!DOCTYPE html>
   }
   * { box-sizing: border-box; }
   body {
-    margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+    margin: 0; height: 100vh; overflow: hidden; background: var(--bg); color: var(--text);
     font-family: "Segoe UI", "Noto Sans Devanagari", system-ui, sans-serif;
     display: flex; flex-direction: column; align-items: center;
   }
@@ -32,7 +32,7 @@ CHAT_PAGE = """<!DOCTYPE html>
   .sub a { color: var(--accent); text-decoration: none; }
   .sub a:hover { text-decoration: underline; }
   .sub { font-size: 13px; color: var(--dim); }
-  main { width: 100%; max-width: 720px; flex: 1; padding: 8px 18px 18px; display: flex; flex-direction: column; gap: 12px; }
+  main { width: 100%; max-width: 720px; flex: 1; min-height: 0; overflow-y: auto; padding: 8px 18px 18px; display: flex; flex-direction: column; gap: 12px; }
   #log { flex: 1; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding: 4px 0; min-height: 240px; }
   .msg { padding: 11px 14px; border-radius: 12px; max-width: 88%; white-space: pre-wrap; line-height: 1.5; font-size: 15px; }
   .me { align-self: flex-end; background: var(--accent); color: #f7fffd; }
@@ -70,24 +70,21 @@ CHAT_PAGE = """<!DOCTYPE html>
   /* The message box stays at the bottom of the screen at every width: a person
      should never have to scroll to find the only control that matters. */
   #f {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    padding: 10px 14px;
-    background: var(--bg);
-    border-top: 1px solid var(--line);
-    z-index: 10;
+    flex: none;
+    width: 100%;
     max-width: 720px;
-    margin: 0 auto;
+    padding: 6px 18px 12px;
   }
-  main { padding-bottom: 150px; }
 
   @media (max-width: 640px) {
     /* The row of controls does not fit 390px, so it wraps and Send gets its own line. */
     #f { flex-wrap: wrap; }
     #f textarea { flex: 1 1 100%; }
-    #f button[type="submit"], #send { flex: 1 1 100%; }
+    /* The controls row is wider than a phone, so it wraps and Send takes a line. */
+    #f .row { flex-wrap: wrap; }
+    #f .row > * { flex: 1 1 auto; min-width: 0; }
+    #key { flex: 1 1 100% !important; }
+    #send { flex: 1 1 100%; padding: 12px; font-size: 15px; }
   }
 </style>
 </head>
@@ -100,6 +97,29 @@ CHAT_PAGE = """<!DOCTYPE html>
     <div id="machineWarn" class="sub"></div>
     <div class="sub">Runs on this machine. Nothing leaves it. · <a href="/face">Face</a></div>
   </header>
+  <form id="f" onsubmit="return false">
+      <textarea id="m" placeholder="तुमचा संदेश लिहा…" rows="1" required></textarea>
+      <div class="row">
+        <label class="check" title="Store this message in encrypted memory on this machine">
+          <input type="checkbox" id="remember"> Remember
+        </label>
+        <input id="key" type="password" autocomplete="off" placeholder="Client key (only if set)"
+           style="flex:0 0 170px;" />
+    <select id="persona" aria-label="Persona" title="How the companion speaks">
+          <option value="alpha">Bhau</option>
+          <option value="beta">Tai</option>
+          <option value="gamma">Guru</option>
+          <option value="delta">Mitra</option>
+        </select>
+        <select id="lang" aria-label="Language">
+          <option value="auto">Auto</option>
+          <option value="mr">मराठी</option>
+          <option value="hi">हिंदी</option>
+          <option value="en">English</option>
+        </select>
+        <button id="send" type="submit">Send</button>
+      </div>
+  </form>
   <main>
     <div id="log" aria-live="polite"></div>
   <div class="row" style="gap:8px;">
@@ -201,31 +221,8 @@ CHAT_PAGE = """<!DOCTYPE html>
         <div id="memList" class="empty">Open to load.</div>
       </div>
     </details>
-    <form id="f" onsubmit="return false">
-      <textarea id="m" placeholder="तुमचा संदेश लिहा…" rows="1" required></textarea>
-      <div class="row">
-        <label class="check" title="Store this message in encrypted memory on this machine">
-          <input type="checkbox" id="remember"> Remember
-        </label>
-        <input id="key" type="password" autocomplete="off" placeholder="Client key (only if set)"
-           style="flex:0 0 170px;" />
-    <select id="persona" aria-label="Persona" title="How the companion speaks">
-          <option value="alpha">Bhau</option>
-          <option value="beta">Tai</option>
-          <option value="gamma">Guru</option>
-          <option value="delta">Mitra</option>
-        </select>
-        <select id="lang" aria-label="Language">
-          <option value="auto">Auto</option>
-          <option value="mr">मराठी</option>
-          <option value="hi">हिंदी</option>
-          <option value="en">English</option>
-        </select>
-        <button id="send" type="submit">Send</button>
-      </div>
-    </form>
-    <div class="err" id="err"></div>
   </main>
+  <div class="err" id="err"></div>
 <script>
   var brainBox = document.getElementById("brain");
 
