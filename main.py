@@ -54,6 +54,7 @@ from local_vision import (
     LocalVisionAnalyzer,
     VisionRuntimeUnavailableError,
 )
+from selfcheck import build_selfcheck
 from vision_scene import SceneCache, scene_status
 from vision_describe import (
     OllamaVisionDescriber,
@@ -720,6 +721,41 @@ def create_app(
             "auth": "on",
             "logged_in": signer.check(request.cookies.get(COOKIE_NAME, "")) is not None,
         }
+
+    @application.get(
+        "/selfcheck",
+        dependencies=[Depends(require_client_key), Depends(require_session)],
+    )
+    def selfcheck() -> dict[str, Any]:
+        """Everything that works, everything that does not, and the next step."""
+        from capabilities import _avatar_state, _module_present
+        from local_voice import voice_status
+
+        vision = scene_status(
+            config,
+            backend_present=_module_present("cv2") or _module_present("mediapipe"),
+            cache=scene_cache,
+        )
+
+        piper_ready = bool(
+            shutil.which(getattr(voice_engine, "piper_binary", "piper"))
+        ) and bool(
+            getattr(voice_engine, "piper_model_path", "")
+            and os.path.exists(getattr(voice_engine, "piper_model_path", ""))
+        )
+        voice = voice_status(
+            config, stt_present=_module_present("faster_whisper"), tts_present=piper_ready
+        )
+
+        return build_selfcheck(
+            model_name=brain.name,
+            memory_ready=bool(config.memory_enabled and memory_store is not None),
+            vision=vision,
+            voice=voice,
+            avatar_model=bool(_avatar_state()["model_present"]),
+            facts=len(knowledge_base.all()),
+            events=len(event_store.list_events(limit=100)) if event_store else 0,
+        )
 
     @application.get("/capabilities")
     def capabilities() -> dict[str, Any]:
