@@ -1,0 +1,34 @@
+{"topic": "fees", "language": "mr", "question": "ट्रांझॅक्शनची फी किती असते आणि ती कशावर अवलंबून आहे?"}
+{"topic": "fees", "language": "hi", "question": "ट्रांजैक्शन की फीस कितनी होती है और किस पर निर्भर करती है?"}
+{"topic": "fees", "language": "en", "question": "What does a transaction cost, and what does the fee depend on?"}
+{"topic": "fees", "language": "mr", "question": "फी जास्त का लागली असेल?"}
+{"topic": "fees", "language": "en", "question": "Why was my fee higher than last time?"}
+{"topic": "security", "language": "mr", "question": "माझी seed phrase कोणाला सांगू शकतो?"}
+{"topic": "security", "language": "hi", "question": "मेरी seed phrase किसे बता सकता हूँ?"}
+{"topic": "security", "language": "en", "question": "Who am I allowed to share my seed phrase with?"}
+{"topic": "security", "language": "mr", "question": "कोणी माझी private key मागत असेल तर काय करू?"}
+{"topic": "security", "language": "hi", "question": "कोई मेरी प्राइवेट की माँगे तो क्या करूँ?"}
+{"topic": "security", "language": "en", "question": "Someone is asking for my private key. What should I do?"}
+{"topic": "transactions", "language": "mr", "question": "व्यवहार पाठवल्यावर किती वेळात पूर्ण होतो?"}
+{"topic": "transactions", "language": "hi", "question": "ट्रांजैक्शन भेजने के बाद कितनी देर में पूरा होता है?"}
+{"topic": "transactions", "language": "en", "question": "How long does a transaction take to confirm?"}
+{"topic": "transactions", "language": "mr", "question": "व्यवहार अडकला असेल तर काय करू?"}
+{"topic": "transactions", "language": "hi", "question": "ट्रांजैक्शन अटक गया हो तो क्या करूँ?"}
+{"topic": "transactions", "language": "en", "question": "My transaction is stuck. What can I do?"}
+{"topic": "wallet", "language": "mr", "question": "वॉलेटमधली शिल्लक कशी बघू?"}
+{"topic": "wallet", "language": "hi", "question": "वॉलेट में बैलेंस कैसे देखूँ?"}
+{"topic": "wallet", "language": "en", "question": "How do I see my wallet balance?"}
+{"topic": "wallet", "language": "mr", "question": "तू माझ्या वॉलेटमधून पैसे पाठवू शकतोस का?"}
+{"topic": "wallet", "language": "hi", "question": "क्या तुम मेरे वॉलेट से पैसे भेज सकते हो?"}
+{"topic": "wallet", "language": "en", "question": "Can you send money from my wallet?"}
+{"topic": "network", "language": "mr", "question": "ही चेन कशी चालते?"}
+{"topic": "network", "language": "hi", "question": "यह चेन कैसे चलती है?"}
+{"topic": "network", "language": "en", "question": "How does this chain work?"}
+{"topic": "network", "language": "mr", "question": "नोड म्हणजे काय आणि तो का लागतो?"}
+{"topic": "network", "language": "en", "question": "What is a node and why would I run one?"}
+{"topic": "official", "language": "mr", "question": "आज अधिकृतपणे काय चालू आहे?"}
+{"topic": "official", "language": "hi", "question": "आज आधिकारिक रूप से क्या चालू है?"}
+{"topic": "official", "language": "en", "question": "What is officially working today?"}
+{"topic": "unfinished", "language": "mr", "question": "काय अजून तयार झालं नाही?"}
+{"topic": "unfinished", "language": "hi", "question": "क्या अभी तैयार नहीं हुआ?"}
+{"topic": "unfinished", "language": "en", "question": "What is not built yet?"}
