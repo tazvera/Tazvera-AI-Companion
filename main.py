@@ -57,6 +57,7 @@ from local_vision import (
     VisionRuntimeUnavailableError,
 )
 from machine import read_machine, suggested_env, warnings_for
+from ecosystem import TOPICS, EcosystemFactError, coverage, validate
 from selfcheck import build_selfcheck
 from vision_scene import SceneCache, scene_status
 from vision_describe import (
@@ -330,6 +331,15 @@ class AvatarMovementPayload(BaseModel):
         # An explicit null is a value that is not a number, so it is refused;
         # leaving the field out is how a caller says "not measured".
         return _finite_in_range(value, -1.0, 1.0, info.field_name)
+
+
+class EcosystemFactRequest(BaseModel):
+    """One chain or wallet fact, with where it came from."""
+
+    topic: str = Field(..., max_length=40)
+    title: str = Field(..., min_length=1, max_length=200)
+    body: str = Field(..., min_length=1, max_length=4000)
+    source: str = Field(..., min_length=1, max_length=300)
 
 
 class LoginRequest(BaseModel):
@@ -725,6 +735,48 @@ def create_app(
             "auth": "on",
             "logged_in": signer.check(request.cookies.get(COOKIE_NAME, "")) is not None,
         }
+
+    @application.post(
+        "/ecosystem/facts",
+        dependencies=[Depends(require_client_key), Depends(require_session)],
+    )
+    def ecosystem_add_fact(request: "EcosystemFactRequest") -> dict[str, Any]:
+        """Store one chain or wallet fact, with the source it came from.
+
+        No source, no storage: an unsourced chain fact is the kind of thing a
+        small model will happily invent and nobody can check.
+        """
+        try:
+            fact = validate(request.model_dump())
+        except EcosystemFactError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+
+        entry = knowledge_base.add(
+            title=f"{fact.topic}: {fact.title}",
+            body=fact.body,
+            source=fact.source,
+        )
+        return asdict(entry)
+
+    @application.get(
+        "/ecosystem/coverage",
+        dependencies=[Depends(require_client_key), Depends(require_session)],
+    )
+    def ecosystem_coverage() -> dict[str, Any]:
+        """Which topics are documented, so a missing answer is not a surprise."""
+
+        class Row:
+            def __init__(self, topic: str) -> None:
+                self.topic = topic
+
+        rows = []
+        for entry in knowledge_base.all():
+            prefix = entry.title.split(":", 1)[0].strip()
+            if prefix in TOPICS:
+                row = Row(prefix)
+                rows.append(row)
+
+        return coverage(rows)
 
     @application.get(
         "/machine",
