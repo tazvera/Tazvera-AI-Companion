@@ -21,6 +21,8 @@ Written from the code and a real run, not from a plan. If a line here says
 | Safety | works | instruction overrides and key requests refused; secrets and PII redacted |
 | 2D face | works | `/avatar` |
 | Robot visor face | works | `/robot2050`, drawn with canvas, no CDN |
+| Presence cues | works | `/vision/analyze`, no model needed, nothing stored |
+| Scene description | works with a model | `/vision/describe`, `/vision/ask`, `/vision/look`; needs `VISION_MODEL` |
 | 3D model loader | works | `/avatar3d`, local `.glb`/`.vrm`, ARKit and VRoid morph names |
 | Lip sync | works | WAV in, mouth-shape timeline out, plays against the audio |
 | Capabilities report | works | `/capabilities` says what is on and what is missing |
@@ -55,7 +57,7 @@ Written from the code and a real run, not from a plan. If a line here says
 
 ## The honest summary
 
-The foundation is real and tested: 951 automated tests, a server that starts,
+The foundation is real and tested: 964 automated tests, a server that starts,
 pages that render, and failures that say what went wrong instead of pretending.
 The parts that would make it look like 2050 — a photoreal face, a strong
 Marathi model, a voice — need files and models that are not in this repository.

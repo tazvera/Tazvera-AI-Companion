@@ -52,6 +52,7 @@ from local_vision import (
     LocalVisionAnalyzer,
     VisionRuntimeUnavailableError,
 )
+from vision_scene import SceneCache, scene_status
 from vision_describe import (
     OllamaVisionDescriber,
     answer_about_frame,
@@ -236,6 +237,8 @@ class VisionFrameRequest(BaseModel):
     camera_consent: bool = False
     question: str = Field(default="", max_length=500)
     language: "Language" = DEFAULT_LANGUAGE
+    # Answer from the last description instead of uploading the frame again.
+    use_last_scene: bool = False
 
 
 PERSONA_CHOICES = ("auto", "alpha", "beta", "gamma", "delta")
@@ -502,6 +505,9 @@ def create_app(
         max_duration_seconds=float(config.voice_max_seconds),
     )
     application.state.voice = voice_engine
+
+    scene_cache = SceneCache()
+    application.state.scene_cache = scene_cache
 
     vision_analyzer = vision or LocalVisionAnalyzer(
         max_frame_bytes=config.vision_max_bytes
@@ -1429,6 +1435,97 @@ def create_app(
 
         return payload
 
+    @application.get(
+        "/vision/status",
+        dependencies=[Depends(require_client_key), Depends(require_session)],
+    )
+    def vision_status() -> dict[str, Any]:
+        """Whether the eyes can describe, and what is missing if they cannot."""
+        from capabilities import _module_present
+
+        return scene_status(
+            config,
+            backend_present=_module_present("cv2") or _module_present("mediapipe"),
+            cache=scene_cache,
+        )
+
+    @application.post(
+        "/vision/forget",
+        dependencies=[Depends(require_client_key), Depends(require_session)],
+    )
+    def vision_forget() -> dict[str, Any]:
+        """Drop the last description. It was only ever in memory."""
+        scene_cache.forget()
+        return {"forgotten": True, "stored": False}
+
+    @application.post(
+        "/vision/look",
+        dependencies=[Depends(require_client_key), Depends(require_session)],
+    )
+    def vision_look(request: VisionFrameRequest) -> dict[str, Any]:
+        """Presence and description together, the way the eyes work.
+
+        The presence cue is local and cheap; the description needs a vision
+        model. If only the first is possible, that is what comes back, labelled.
+        """
+        if not config.vision_enabled:
+            raise HTTPException(
+                status_code=503,
+                detail="Vision is disabled. Set VISION_ENABLED=true to enable it.",
+            )
+
+        if not request.camera_consent:
+            raise HTTPException(
+                status_code=403, detail="Explicit camera consent is required."
+            )
+
+        try:
+            frame = base64.b64decode(request.frame_base64, validate=True)
+        except (binascii.Error, ValueError):
+            raise HTTPException(
+                status_code=422, detail="frame_base64 is not valid base64."
+            ) from None
+
+        if len(frame) > config.vision_max_bytes:
+            raise HTTPException(
+                status_code=413,
+                detail=(
+                    f"Frame is {len(frame)} bytes; the limit is "
+                    f"{config.vision_max_bytes}."
+                ),
+            )
+
+        payload: dict[str, Any] = {"stored": False}
+
+        try:
+            cue = vision_analyzer.analyze_frame(
+                frame_bytes=frame, camera_consent=request.camera_consent
+            )
+            payload["cue"] = asdict(cue.signal)
+        except (CameraConsentError, VisionRuntimeUnavailableError, ValueError):
+            payload["cue"] = None
+
+        if not config.vision_model:
+            payload["description"] = None
+            payload["detail"] = (
+                "No vision model is configured; only the presence cue is available."
+            )
+            return payload
+
+        try:
+            description = OllamaVisionDescriber(
+                model=config.vision_model, max_frame_bytes=config.vision_max_bytes
+            ).describe(frame, question=request.question)
+        except (SceneDescriptionError, VisionModelUnavailableError) as error:
+            payload["description"] = None
+            payload["detail"] = str(error)
+            return payload
+
+        scene_cache.keep(description.text, description.model)
+        payload["description"] = description.text
+        payload["model"] = description.model
+        return payload
+
     @application.post(
         "/vision/describe",
         dependencies=[Depends(require_client_key), Depends(require_session)],
@@ -1465,6 +1562,15 @@ def create_app(
                 status_code=422, detail="frame_base64 is not valid base64."
             ) from None
 
+        if len(frame) > config.vision_max_bytes:
+            raise HTTPException(
+                status_code=413,
+                detail=(
+                    f"Frame is {len(frame)} bytes; the limit is "
+                    f"{config.vision_max_bytes}."
+                ),
+            )
+
         try:
             describer = OllamaVisionDescriber(
                 model=config.vision_model, max_frame_bytes=config.vision_max_bytes
@@ -1475,6 +1581,7 @@ def create_app(
         except VisionModelUnavailableError as error:
             raise HTTPException(status_code=503, detail=str(error)) from None
 
+        scene_cache.keep(description.text, description.model)
         return description.as_dict()
 
     @application.post(
@@ -1515,7 +1622,35 @@ def create_app(
             ) from None
 
         try:
-            return answer_about_frame(
+            if request.use_last_scene:
+                scene = scene_cache.get()
+                if scene is None:
+                    raise HTTPException(
+                        status_code=409,
+                        detail="Nothing was seen recently; look first or send a frame.",
+                    )
+                if brain.name == "none":
+                    return {
+                        "description": scene["text"],
+                        "reply": "",
+                        "model": scene["model"],
+                        "answered": False,
+                        "stored": False,
+                        "detail": "No local model is connected, so only the description is returned.",
+                    }
+                return {
+                    "description": scene["text"],
+                    "reply": brain.generate(
+                        request.question,
+                        request.language if request.language != "auto" else DEFAULT_LANGUAGE,
+                        context=f"[What the camera sees right now]\n{scene['text']}",
+                    ),
+                    "model": scene["model"],
+                    "answered": True,
+                    "stored": False,
+                }
+
+            result = answer_about_frame(
                 describer=OllamaVisionDescriber(
                     model=config.vision_model, max_frame_bytes=config.vision_max_bytes
                 ),
@@ -1524,6 +1659,8 @@ def create_app(
                 question=request.question,
                 language=request.language if request.language != "auto" else DEFAULT_LANGUAGE,
             )
+            scene_cache.keep(result["description"], result["model"])
+            return result
         except SceneDescriptionError as error:
             raise HTTPException(status_code=422, detail=str(error)) from None
         except VisionModelUnavailableError as error:
