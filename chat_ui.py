@@ -177,7 +177,7 @@ CHAT_PAGE = """<!DOCTYPE html>
         <div id="memList" class="empty">Open to load.</div>
       </div>
     </details>
-    <form id="f">
+    <form id="f" onsubmit="return false">
       <textarea id="m" placeholder="तुमचा संदेश लिहा…" rows="1" required></textarea>
       <div class="row">
         <label class="check" title="Store this message in encrypted memory on this machine">
@@ -284,7 +284,7 @@ CHAT_PAGE = """<!DOCTYPE html>
   // The key is optional and lives only in this input, never in storage.
   function apiHeaders(extra) {
     var headers = extra || {};
-    var key = keyBox.value.trim();
+    var key = (keyBox && keyBox.value ? keyBox.value : "").trim();
     if (key) headers["X-Tazvera-Key"] = key;
     return headers;
   }
