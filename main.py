@@ -1208,7 +1208,9 @@ def create_app(
             # moved, or an answer that ignores the question. It labels the reply
             # and never rewrites or blocks it.
             self_check_issues = list(
-                REASONING_ENGINE.self_check(message, reply or "", language).issues
+                REASONING_ENGINE.self_check(
+                    message, reply or "", language, given_facts=told
+                ).issues
             )
             status = "ok"
 

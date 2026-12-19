@@ -182,6 +182,7 @@ class ReasoningEngine:
         question: str,
         answer: str,
         language: str = "en",
+        given_facts: str = "",
     ) -> SelfCheckResult:
         q = (question or "").strip()
         a = (answer or "").strip()
@@ -211,6 +212,12 @@ class ReasoningEngine:
 
         if len(a) < 8 and len(q) > 40:
             issues.append("Answer is too thin for a detailed question.")
+
+        # If it was handed facts and used none of them, say so: a small model
+        # often answers from habit while the right answer sat in the context.
+        fact_tokens = _tokens(given_facts) if given_facts else set()
+        if fact_tokens and a_tokens and not (fact_tokens & a_tokens):
+            issues.append("Answer does not use the facts it was given.")
 
         ok = not issues
         hint = None
