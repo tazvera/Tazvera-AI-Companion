@@ -835,8 +835,16 @@ def create_app(
             config, stt_present=_module_present("faster_whisper"), tts_present=piper_ready
         )
 
+        ecosystem_questions = load_questions(
+            Path(__file__).resolve().parent / "training" / "ecosystem_questions.jsonl"
+        )
+        ecosystem_report = run_ecosystem_eval(
+            ecosystem_questions, knowledge_base.search
+        ).to_dict()
+
         return build_selfcheck(
             machine=read_machine().to_dict(),
+            ecosystem=ecosystem_report,
             model_name=brain.name,
             memory_ready=bool(config.memory_enabled and memory_store is not None),
             vision=vision,
