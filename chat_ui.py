@@ -67,18 +67,23 @@ CHAT_PAGE = """<!DOCTYPE html>
   .check input { accent-color: var(--accent); }
 
   /* On a phone the message box has to be on the first screen, not below it. */
+  /* The message box stays at the bottom of the screen at every width: a person
+     should never have to scroll to find the only control that matters. */
+  #f {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 10px 14px;
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+    z-index: 10;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  main { padding-bottom: 150px; }
+
   @media (max-width: 640px) {
-    #f {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      padding: 10px 14px;
-      background: var(--bg);
-      border-top: 1px solid var(--line);
-      z-index: 10;
-    }
-    main { padding-bottom: 150px; }
     /* The row of controls does not fit 390px, so it wraps and Send gets its own line. */
     #f { flex-wrap: wrap; }
     #f textarea { flex: 1 1 100%; }
