@@ -44,6 +44,7 @@ def build_selfcheck(
     facts: int,
     events: int,
     machine: dict | None = None,
+    ecosystem: dict | None = None,
 ) -> dict:
     """Turn the individual statuses into one list with the next step attached."""
     report = SelfCheck()
@@ -122,6 +123,21 @@ def build_selfcheck(
             fix="Put avatar.vrm or avatar.glb in static/avatar3d/models/",
         )
     )
+
+    if ecosystem is not None:
+        answered = int(ecosystem.get("answered", 0))
+        total = int(ecosystem.get("total", 0))
+        report.add(
+            Check(
+                name="chain_knowledge",
+                works=bool(total and answered == total),
+                detail=f"{answered} of {total} chain questions answered from sourced facts",
+                fix=(
+                    "Add chain and wallet facts with a source: "
+                    "POST /ecosystem/facts, or the panel on /ui"
+                ),
+            )
+        )
 
     report.add(
         Check(

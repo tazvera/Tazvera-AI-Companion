@@ -114,3 +114,26 @@ def test_without_a_machine_report_nothing_changes():
 
     vision_check = [c for c in body["checks"] if c["name"] == "eyes_description"][0]
     assert "VISION_MODEL" in vision_check["fix"]
+
+
+def test_chain_knowledge_is_reported():
+    body = report(
+        ecosystem={"answered": 0, "total": 34},
+    )
+
+    check = [c for c in body["checks"] if c["name"] == "chain_knowledge"][0]
+    assert check["works"] is False
+    assert "0 of 34" in check["detail"]
+    assert "/ecosystem/facts" in check["fix"]
+
+
+def test_chain_knowledge_counts_as_working_when_every_question_is_covered():
+    body = report(ecosystem={"answered": 34, "total": 34})
+
+    assert "chain_knowledge" in body["working"]
+
+
+def test_without_an_ecosystem_report_nothing_is_claimed():
+    body = report()
+
+    assert "chain_knowledge" not in [c["name"] for c in body["checks"]]
