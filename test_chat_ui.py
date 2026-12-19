@@ -289,3 +289,12 @@ def test_what_the_eyes_saw_can_be_put_in_the_message_box():
     assert 'id="eyeUse"' in body
     assert "Look first, then use what I saw." in body
     assert 'box.value = box.value ? box.value + "\\n" + lastScene : lastScene;' in body
+
+
+def test_the_page_can_ask_about_what_it_sees():
+    body = client().get("/ui").text
+
+    assert 'id="eyeAsk"' in body
+    assert 'fetch("/vision/ask"' in body
+    assert "Press Look once so the camera is on, then ask." in body
+    assert "question: question" in body
