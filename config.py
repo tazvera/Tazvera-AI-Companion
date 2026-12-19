@@ -45,6 +45,8 @@ class Settings:
     voice_max_bytes: int = DEFAULT_VOICE_MAX_BYTES
     voice_max_seconds: int = DEFAULT_VOICE_MAX_SECONDS
     vision_max_bytes: int = DEFAULT_VISION_MAX_BYTES
+    # Empty means no vision model: /vision/describe answers 503, never downloads.
+    vision_model: str = ""
     vision_max_sequence_frames: int = DEFAULT_VISION_MAX_SEQUENCE_FRAMES
     rate_limit_requests: int = DEFAULT_RATE_LIMIT_REQUESTS
     rate_limit_window_seconds: int = DEFAULT_RATE_LIMIT_WINDOW_SECONDS
@@ -163,6 +165,7 @@ def load_settings(
             source.get("VOICE_MAX_SECONDS", str(DEFAULT_VOICE_MAX_SECONDS)),
             "VOICE_MAX_SECONDS",
         ),
+        vision_model=source.get("VISION_MODEL", "").strip(),
         vision_max_bytes=_read_positive_int(
             source.get("VISION_MAX_BYTES", str(DEFAULT_VISION_MAX_BYTES)),
             "VISION_MAX_BYTES",
