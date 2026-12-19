@@ -63,6 +63,13 @@ def _created_at_key(value: str) -> float:
         return float("-inf")
 
 
+# An absolute floor of zero means "any shared word counts", which was the old
+# behaviour. The real cut is relative: an entry that scores less than half of the
+# best entry is noise next to it, and a small model will answer the noise.
+DEFAULT_MIN_SCORE = 0.0
+RELATIVE_FLOOR = 0.5
+
+
 class MemoryRetriever:
     """Rank memories against the current question without external services."""
 
@@ -71,6 +78,7 @@ class MemoryRetriever:
         entries: Iterable[MemoryEntry],
         query: str,
         limit: int = 5,
+        min_score: float = DEFAULT_MIN_SCORE,
     ) -> list[MemoryEntry]:
         """Return only memories with lexical evidence for the query.
 
@@ -131,6 +139,15 @@ class MemoryRetriever:
             ranked.append(
                 (score, _created_at_key(entry.created_at), entry.id, entry)
             )
+
+        # A weak match is worse than no match: it puts a sentence in front of a
+        # small model that has almost nothing to do with the question, and the
+        # model answers it anyway. The best entry always survives; the weak tail
+        # behind it does not.
+        if ranked:
+            best = max(item[0] for item in ranked)
+            cut = max(min_score, best * RELATIVE_FLOOR)
+            ranked = [item for item in ranked if item[0] >= cut]
 
         ranked.sort(key=lambda item: (-item[0], -item[1], item[2]))
         return [item[3] for item in ranked[:limit]]
