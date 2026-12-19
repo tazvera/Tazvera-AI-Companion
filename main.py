@@ -18,6 +18,7 @@ Haar-cascade vision reports face presence only; attention and posture are
 """
 
 import base64
+from pathlib import Path
 import shutil
 import os
 from datetime import datetime, timezone
@@ -58,6 +59,7 @@ from local_vision import (
 )
 from machine import read_machine, suggested_env, warnings_for
 from ecosystem import TOPICS, EcosystemFactError, coverage, topic_of, validate
+from ecosystem_eval import load_questions, run as run_ecosystem_eval
 from selfcheck import build_selfcheck
 from vision_scene import SceneCache, scene_status
 from vision_describe import (
@@ -783,6 +785,18 @@ def create_app(
                 rows.append(row)
 
         return coverage(rows)
+
+    @application.get(
+        "/ecosystem/eval",
+        dependencies=[Depends(require_client_key), Depends(require_session)],
+    )
+    def ecosystem_eval() -> dict[str, Any]:
+        """How many of the chain questions the stored facts can answer."""
+        questions = load_questions(
+            Path(__file__).resolve().parent / "training" / "ecosystem_questions.jsonl"
+        )
+        report = run_ecosystem_eval(questions, knowledge_base.search)
+        return report.to_dict()
 
     @application.get(
         "/machine",
