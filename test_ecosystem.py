@@ -121,3 +121,60 @@ def test_ordinary_chat_is_not_a_chain_question():
 
     assert topic_of("नमस्कार, कसे आहात?") is None
     assert topic_of("") is None
+
+
+# --- importing a batch -----------------------------------------------------
+
+
+def test_a_batch_is_stored_and_counted(tmp_path):
+    client = api(tmp_path)
+    response = client.post(
+        "/ecosystem/import",
+        json={
+            "facts": [
+                fact(topic="fees", title="Fee"),
+                fact(topic="wallet", title="Balance"),
+            ]
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["stored"] == 2
+    assert body["refused"] == 0
+
+    coverage_body = client.get("/ecosystem/coverage").json()
+    assert coverage_body["counts"]["fees"] == 1
+    assert coverage_body["counts"]["wallet"] == 1
+
+
+def test_a_batch_with_a_bad_entry_stores_the_rest(tmp_path):
+    """One unsourced fact must not throw away the good ones in the batch."""
+    client = api(tmp_path)
+    response = client.post(
+        "/ecosystem/import",
+        json={
+            "facts": [
+                fact(topic="fees", title="Fee"),
+                {
+                    "topic": "fees",
+                    "title": "Unchecked claim",
+                    "body": "A fee is always zero.",
+                    "source": "  ",
+                },
+            ]
+        },
+    )
+
+    body = response.json()
+
+    assert response.status_code == 200
+    assert body["stored"] == 1
+    assert body["refused"] == 1
+    assert body["problems"][0]["title"] == "Unchecked claim"
+
+
+def test_an_empty_batch_is_refused(tmp_path):
+    response = api(tmp_path).post("/ecosystem/import", json={"facts": []})
+
+    assert response.status_code == 422
