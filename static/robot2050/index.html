@@ -114,11 +114,11 @@
       <canvas id="face" width="360" height="360" aria-label="Futuristic robot companion face"></canvas>
       <p class="hint">
         A robot visor face. Local only. No skin, no identity, no cloud model.
-        Gaze / blink / mouth / head come from avatar state (or the demo controls below).
+        Gaze / blink / mouth / head come from the companion's state.
       </p>
     </div>
 
-    <div class="card">
+    <div class="card" id="demoCard" hidden>
       <div class="grid">
         <button type="button" data-demo="idle" class="active">Idle</button>
         <button type="button" data-demo="talk">Talking</button>
@@ -141,6 +141,11 @@
   <script src="/static/robot2050/robot_face.js"></script>
   <script>
     const canvas = document.getElementById("face");
+    // The controls are for testing. A person using the face should just see it.
+    if (new URLSearchParams(location.search).get("demo") === "1") {
+      document.getElementById("demoCard").hidden = false;
+    }
+
     const face = new Robot2050Face(canvas);
 
     const demos = {

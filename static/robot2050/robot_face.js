@@ -1,5 +1,5 @@
 /**
- * Tazvera Robot 2050 — procedural futuristic companion face.
+ * Tazvera Visor — procedural companion face.
  * Driven only by AvatarRenderState numbers. No human mesh, no biometrics.
  */
 (function (global) {
@@ -145,7 +145,7 @@
       // Status HUD
       ctx.fillStyle = "rgba(76, 242, 126, 0.55)";
       ctx.font = "600 11px system-ui, sans-serif";
-      ctx.fillText("TAZVERA · 2050", 14, h - 28);
+      ctx.fillText("TAZVERA VISOR", 14, h - 28);
       ctx.fillStyle = "rgba(156, 163, 175, 0.7)";
       ctx.font = "10px system-ui, sans-serif";
       ctx.fillText("robot face · local · no identity", 14, h - 14);

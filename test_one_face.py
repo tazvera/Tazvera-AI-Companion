@@ -45,3 +45,20 @@ def test_the_page_offers_one_face_link():
     assert 'href="/face"' in body
     assert 'href="/avatar"' not in body
     assert 'href="/avatar3d"' not in body
+
+
+def test_the_face_does_not_show_a_year():
+    body = client().get("/face").text
+    script = (__import__("pathlib").Path(__file__).resolve().parent / "static" / "robot2050" / "robot_face.js").read_text(encoding="utf-8")
+
+    # The class name may keep its old identifier; the visible label may not.
+    assert "TAZVERA · 2050" not in body
+    assert "TAZVERA VISOR" in body
+    assert 'fillText("TAZVERA VISOR"' in script
+
+
+def test_the_demo_controls_are_hidden_until_asked_for():
+    body = client().get("/face").text
+
+    assert 'id="demoCard" hidden' in body
+    assert 'get("demo") === "1"' in body
