@@ -49,3 +49,42 @@ def test_the_endpoint_answers_with_real_numbers():
     assert body["recommended_text_model"]
     assert isinstance(body["notes"], list)
     assert "vision_model_fits" in body
+
+
+# --- settings that ask for more than the machine has ------------------------
+
+
+def test_vision_on_a_machine_that_cannot_hold_it_is_flagged():
+    from config import Settings
+    from machine import warnings_for
+
+    fit = fits(free_disk_gb=6.0, total_ram_gb=4.0)
+    warnings = warnings_for(fit, Settings(vision_enabled=True, vision_model="llava"))
+
+    assert any("cannot hold a vision model" in w for w in warnings)
+    assert any("does not fit" in w for w in warnings)
+
+
+def test_voice_on_a_small_machine_is_flagged():
+    from config import Settings
+    from machine import warnings_for
+
+    fit = fits(free_disk_gb=50.0, total_ram_gb=4.0)
+    warnings = warnings_for(fit, Settings(voice_enabled=True))
+
+    assert any("under 8 GB" in w for w in warnings)
+
+
+def test_a_fitting_machine_gets_no_warnings():
+    from config import Settings
+    from machine import warnings_for
+
+    fit = fits(free_disk_gb=200.0, total_ram_gb=32.0)
+
+    assert warnings_for(fit, Settings(vision_enabled=True, vision_model="llava")) == []
+
+
+def test_the_endpoint_includes_the_warnings_list():
+    body = TestClient(create_app(Settings(knowledge_path="knowledge.json"))).get("/machine").json()
+
+    assert isinstance(body["warnings"], list)

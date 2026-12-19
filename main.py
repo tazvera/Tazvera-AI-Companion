@@ -54,7 +54,7 @@ from local_vision import (
     LocalVisionAnalyzer,
     VisionRuntimeUnavailableError,
 )
-from machine import read_machine
+from machine import read_machine, warnings_for
 from selfcheck import build_selfcheck
 from vision_scene import SceneCache, scene_status
 from vision_describe import (
@@ -729,7 +729,10 @@ def create_app(
     )
     def machine_fit() -> dict[str, Any]:
         """What this machine can hold, and what to leave off if it is small."""
-        return read_machine().to_dict()
+        fit = read_machine()
+        payload = fit.to_dict()
+        payload["warnings"] = warnings_for(fit, config)
+        return payload
 
     @application.get(
         "/selfcheck",

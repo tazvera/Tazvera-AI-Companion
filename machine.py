@@ -82,6 +82,35 @@ def fits(free_disk_gb: float, total_ram_gb: float) -> MachineFit:
     )
 
 
+def warnings_for(fit: MachineFit, config) -> list[str]:
+    """Settings that ask this machine for more than it can give.
+
+    A flag being on does not make the hardware bigger. Saying so here means the
+    mismatch is visible before a request fails.
+    """
+    warnings = []
+
+    if getattr(config, "vision_enabled", False) and not fit.vision_model_fits:
+        warnings.append(
+            "Vision is on, but this machine cannot hold a vision model. "
+            "Presence cues will work; descriptions will not."
+        )
+
+    if getattr(config, "voice_enabled", False) and fit.total_ram_gb < 8:
+        warnings.append(
+            "Voice is on with under 8 GB of memory. Speech models load on top of "
+            "the text model; expect slowness or a swap."
+        )
+
+    model = (getattr(config, "vision_model", "") or "").strip()
+    if model and not fit.vision_model_fits:
+        warnings.append(
+            f"VISION_MODEL is set to {model}, which does not fit on this machine."
+        )
+
+    return warnings
+
+
 def read_machine(path: str = "/") -> MachineFit:
     """The real numbers, from this machine."""
     free_disk_gb = shutil.disk_usage(path).free / (1024 ** 3)
