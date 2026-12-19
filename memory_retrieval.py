@@ -70,6 +70,24 @@ DEFAULT_MIN_SCORE = 0.0
 RELATIVE_FLOOR = 0.5
 
 
+def _matches(token: str, document_tokens: set[str]) -> bool:
+    """Exact match, or the same stem with a suffix attached.
+
+    Marathi and Hindi glue endings onto words: "ट्रांझॅक्शनची" is "ट्रांझॅक्शन"
+    with a case ending. Exact matching alone misses those, and the fact that
+    would have answered the question is never retrieved.
+    """
+    if token in document_tokens:
+        return True
+    if len(token) < 4:
+        return False
+    return any(
+        len(candidate) >= 4
+        and (candidate.startswith(token) or token.startswith(candidate))
+        for candidate in document_tokens
+    )
+
+
 class MemoryRetriever:
     """Rank memories against the current question without external services."""
 
@@ -124,7 +142,9 @@ class MemoryRetriever:
 
         for entry, document in zip(unique_entries, documents):
             document_tokens = set(document)
-            matched = [token for token in query_tokens if token in document_tokens]
+            matched = [
+                token for token in query_tokens if _matches(token, document_tokens)
+            ]
             if not matched:
                 continue
 
