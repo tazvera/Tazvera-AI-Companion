@@ -51,10 +51,11 @@ def test_the_face_does_not_show_a_year():
     body = client().get("/face").text
     script = (__import__("pathlib").Path(__file__).resolve().parent / "static" / "robot2050" / "robot_face.js").read_text(encoding="utf-8")
 
-    # The class name may keep its old identifier; the visible label may not.
+    # The class name may keep its old identifier; nothing visible may claim a year.
     assert "TAZVERA · 2050" not in body
     assert "TAZVERA VISOR" in body
-    assert 'fillText("TAZVERA VISOR"' in script
+    assert 'fillText("TAZVERA VISOR"' not in script, "no text is drawn on the face"
+    assert "no identity" not in script
 
 
 def test_the_demo_controls_are_hidden_until_asked_for():
