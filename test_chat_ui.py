@@ -307,3 +307,12 @@ def test_the_page_can_forget_what_it_saw():
     assert 'fetch("/vision/forget", { method: "POST", headers: apiHeaders() })' in body
     assert "Forgotten. Nothing about that frame was kept." in body
     assert 'fetch("/vision/status", { headers: apiHeaders() })' in body
+
+
+def test_the_status_line_separates_ears_mouth_and_eyes():
+    body = client().get("/ui").text
+
+    assert "(no STT)" in body
+    assert "(no TTS)" in body
+    assert "(can describe)" in body
+    assert "(no vision model)" in body

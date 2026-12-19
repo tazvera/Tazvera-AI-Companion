@@ -204,8 +204,12 @@ CHAT_PAGE = """<!DOCTYPE html>
         function state(on) { return on ? "on" : "off"; }
         var parts = [
           "memory " + state(c.memory.ready),
-          "voice " + state(c.voice.enabled) + (c.voice.text_to_speech ? "" : " (no TTS)"),
-          "vision " + state(c.vision.enabled) + (c.vision.local_backend ? "" : " (no OpenCV)"),
+          "voice " + state(c.voice.enabled)
+            + (c.voice.speech_to_text ? "" : " (no STT)")
+            + (c.voice.text_to_speech ? "" : " (no TTS)"),
+          "vision " + state(c.vision.enabled)
+            + (c.vision.can_describe ? " (can describe)" : " (no vision model)")
+            + (c.vision.local_backend ? "" : " (no OpenCV)"),
           c.avatar && c.avatar.model_present
             ? "avatar " + c.avatar.model_file
             : "avatar no model file"
