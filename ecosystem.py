@@ -63,6 +63,36 @@ def validate(fact: dict) -> EcosystemFact:
     return EcosystemFact(topic=topic, title=title[:200], body=body[:4000], source=source[:300])
 
 
+# Words that mean "this is a question about that topic", in the three
+# languages this project answers in. Deliberately short: a false positive only
+# adds an honest note, a false negative lets the model invent.
+TOPIC_WORDS = {
+    "fees": ("फी", "शुल्क", "fee", "fees", "गॅस", "gas", "किती लागतं", "cost"),
+    "security": (
+        "seed phrase", "सीड फ्रेज", "private key", "प्रायव्हेट की", "पासवर्ड",
+        "password", "सुरक्षित", "security", "scam", "फसवणूक",
+    ),
+    "transactions": (
+        "transaction", "व्यवहार", "ट्रांझॅक्शन", "sign", "साइन", "confirm",
+        "पाठव", "transfer", "भेज",
+    ),
+    "wallet": ("wallet", "वॉलेट", "बटुवा", "balance", "शिल्लक", "बैलेंस"),
+    "network": ("network", "नेटवर्क", "node", "नोड", "chain", "चेन"),
+}
+
+
+def topic_of(message: str) -> str | None:
+    """The topic a question is about, if it is about one at all."""
+    text = (message or "").lower()
+    if not text.strip():
+        return None
+
+    for topic, words in TOPIC_WORDS.items():
+        if any(word.lower() in text for word in words):
+            return topic
+    return None
+
+
 def coverage(facts) -> dict:
     """Which topics are documented, and which are still empty.
 

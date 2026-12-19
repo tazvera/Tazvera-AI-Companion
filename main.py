@@ -57,7 +57,7 @@ from local_vision import (
     VisionRuntimeUnavailableError,
 )
 from machine import read_machine, suggested_env, warnings_for
-from ecosystem import TOPICS, EcosystemFactError, coverage, validate
+from ecosystem import TOPICS, EcosystemFactError, coverage, topic_of, validate
 from selfcheck import build_selfcheck
 from vision_scene import SceneCache, scene_status
 from vision_describe import (
@@ -137,6 +137,12 @@ RATE_LIMITED_PATHS = frozenset(
         "/avatar/state",
     }
 )
+
+ECOSYSTEM_NOTICES = {
+    "mr": "\n\nटीप: या विषयाबद्दल माझ्याकडे स्रोतासह अधिकृत नोंद नाही.",
+    "hi": "\n\nटिप्पणी: इस विषय पर मेरे पास स्रोत के साथ आधिकारिक जानकारी नहीं है।",
+    "en": "\n\nNote: I have no documented answer on this topic yet.",
+}
 
 Language = Literal["auto", "hi", "mr", "en"]
 DEFAULT_LANGUAGE = "mr"
@@ -1293,6 +1299,20 @@ def create_app(
                     if not issue_still_present(marker, retried_issues):
                         reply = candidate
                         self_check_issues = retried_issues
+
+            # A chain question with nothing documented gets said out loud: a
+            # wrong fee or a wrong key instruction costs money.
+            asked_topic = topic_of(message)
+            if asked_topic is not None:
+                documented = any(
+                    entry.title.split(":", 1)[0].strip() == asked_topic
+                    for entry in knowledge_base.all()
+                )
+                if not documented:
+                    reply += ECOSYSTEM_NOTICES.get(language, ECOSYSTEM_NOTICES["en"])
+                    self_check_issues.append(
+                        f"No documented facts on '{asked_topic}'."
+                    )
 
             status = "ok"
 
