@@ -351,3 +351,12 @@ def test_the_page_can_add_chain_facts():
     assert 'fetch("/ecosystem/facts"' in body
     assert 'fetch("/ecosystem/coverage", { headers: apiHeaders() })' in body
     assert "A fact needs a title, a body and a source." in body
+
+
+def test_the_page_can_import_a_batch():
+    body = client().get("/ui").text
+
+    assert 'id="ecoImport"' in body
+    assert 'fetch("/ecosystem/import"' in body
+    assert "That is not valid JSON." in body
+    assert "Fix the refused titles and send them again." in body
