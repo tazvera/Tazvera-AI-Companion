@@ -35,11 +35,13 @@ def test_nothing_comes_from_the_internet():
         assert "cdn." not in text
 
 
-def test_it_says_it_is_not_a_human_face():
+def test_it_says_only_what_is_useful():
+    """The badge that argued with nobody was removed; the useful line stays."""
     body = (STATIC / "index.html").read_text(encoding="utf-8")
 
-    assert "not a human face" in body
-    assert "no identity" in body
+    assert "Runs on this machine. Nothing leaves it." in body
+    assert "not a human face" not in body
+    assert "no identity" not in body
 
 
 def test_it_reads_the_avatar_state_contract():

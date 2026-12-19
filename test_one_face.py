@@ -62,3 +62,11 @@ def test_the_demo_controls_are_hidden_until_asked_for():
 
     assert 'id="demoCard" hidden' in body
     assert 'get("demo") === "1"' in body
+
+
+def test_the_face_has_no_decorative_labels():
+    body = client().get("/face").text
+
+    assert "not a human face" not in body
+    assert "No skin, no identity" not in body
+    assert 'class="badge"' not in body
