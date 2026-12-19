@@ -222,3 +222,35 @@ def test_no_facts_means_no_grounding_claim():
     check = ReasoningEngine().self_check("नमस्कार, कसे आहात?", "मी ठीक आहे भाई.", "mr")
 
     assert "Answer does not use the facts it was given." not in check.issues
+
+
+# --- a loop is not a long answer ------------------------------------------
+
+
+def test_a_repeating_answer_is_labelled():
+    from reasoning import ReasoningEngine
+
+    loop = "मी तुला सांगतो की हे काम आहे " * 4
+    check = ReasoningEngine().self_check("हे काम काय आहे?", loop, "mr")
+
+    assert "Answer repeats itself instead of finishing." in check.issues
+
+
+def test_an_ordinary_long_answer_is_not_labelled():
+    from reasoning import ReasoningEngine
+
+    answer = (
+        "पुणे महाराष्ट्रात आहे. तिथे अनेक ऐतिहासिक ठिकाणं आहेत. "
+        "लोक मराठी बोलतात आणि पावसाळ्यात हिरवाई दिसते."
+    )
+    check = ReasoningEngine().self_check("पुण्याबद्दल सांग.", answer, "mr")
+
+    assert "Answer repeats itself instead of finishing." not in check.issues
+
+
+def test_a_short_answer_cannot_loop():
+    from reasoning import ReasoningEngine
+
+    check = ReasoningEngine().self_check("काय?", "हो हो हो हो हो.", "mr")
+
+    assert "Answer repeats itself instead of finishing." not in check.issues
