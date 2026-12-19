@@ -185,3 +185,40 @@ def test_a_clean_answer_has_no_issues():
     ).json()
 
     assert body["self_check_issues"] == []
+
+
+# --- did it use the facts it was handed ------------------------------------
+
+
+def test_an_answer_that_uses_the_facts_is_clean():
+    from reasoning import ReasoningEngine
+
+    check = ReasoningEngine().self_check(
+        "पुणे कुठे आहे?",
+        "पुणे हे महाराष्ट्रात आहे असं मला सांगितलं गेलं आहे.",
+        "mr",
+        given_facts="पुणे महाराष्ट्रात आहे.",
+    )
+
+    assert "Answer does not use the facts it was given." not in check.issues
+
+
+def test_an_answer_that_ignores_the_facts_is_labelled():
+    from reasoning import ReasoningEngine
+
+    check = ReasoningEngine().self_check(
+        "पुणे कुठे आहे?",
+        "मला माहीत नाही, कदाचित दुसरीकडे असेल असं वाटतं भाई.",
+        "mr",
+        given_facts="पुणे महाराष्ट्रात आहे.",
+    )
+
+    assert "Answer does not use the facts it was given." in check.issues
+
+
+def test_no_facts_means_no_grounding_claim():
+    from reasoning import ReasoningEngine
+
+    check = ReasoningEngine().self_check("नमस्कार, कसे आहात?", "मी ठीक आहे भाई.", "mr")
+
+    assert "Answer does not use the facts it was given." not in check.issues
