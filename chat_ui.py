@@ -36,15 +36,18 @@ CHAT_PAGE = """<!DOCTYPE html>
   .sub a:hover { text-decoration: underline; }
   .sub { font-size: 13px; color: var(--dim); }
   main { width: 100%; max-width: 720px; flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 6px 18px 10px; display: flex; flex-direction: column; gap: 12px; }
-  #faceWrap { display: none; flex: 0 0 40%; min-height: 180px; width: 100%; max-width: 720px; justify-content: center; padding: 4px 18px 0; }
+  #faceWrap { display: none; flex: 0 0 42%; min-height: 190px; width: 100%; max-width: 720px; justify-content: center; padding: 6px 14px 0; }
+  #faceWrap .card { width: 100%; height: 100%; border: 1px solid var(--line); border-radius: 16px;
+    background: radial-gradient(120% 120% at 50% 0%, #0d2b22 0%, #070d0b 70%); overflow: hidden; position: relative; }
+  #faceWrap .card__label { position: absolute; top: 10px; left: 14px; font-size: 11px; color: var(--dim); letter-spacing: .04em; }
   body.face-mode #faceWrap { display: flex; }
   #faceFrame { width: 100%; height: 100%; border: 0; border-radius: 14px; background: #0b0f14; }
   #drawer { position: fixed; inset: 0; z-index: 30; background: var(--bg); overflow-y: auto; padding: 14px 18px 24px; }
   .drawer__head { display: flex; align-items: center; justify-content: space-between; max-width: 720px; margin: 0 auto 10px; }
   .drawer__body { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
   #log { flex: 1; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding: 4px 0; min-height: 240px; }
-  .msg { padding: 11px 14px; border-radius: 12px; max-width: 88%; white-space: pre-wrap; line-height: 1.5; font-size: 15px; }
-  .me { align-self: flex-end; background: var(--accent); color: #f7fffd; }
+  .msg { padding: 11px 14px; border-radius: 14px; max-width: 85%; white-space: pre-wrap; line-height: 1.5; font-size: 14.5px; }
+  .me { align-self: flex-end; background: #0d5c46; color: #eafff4; }
   .bot { align-self: flex-start; background: var(--surface); border: 1px solid var(--line); }
   .msg.warn { border-left: 3px solid #FCD34D; opacity: 0.92; }
   .meta { font-size: 11.5px; color: var(--dim); margin-top: 6px; letter-spacing: .02em; }
@@ -111,7 +114,10 @@ CHAT_PAGE = """<!DOCTYPE html>
   </header>
 
   <div id="faceWrap">
-    <iframe id="faceFrame" src="/face" title="Face"></iframe>
+    <div class="card">
+      <span class="card__label">Tazvera Visor</span>
+      <iframe id="faceFrame" src="/face?embed=1" title="Face"></iframe>
+    </div>
   </div>
 
   <main>
@@ -334,7 +340,9 @@ CHAT_PAGE = """<!DOCTYPE html>
     try { localStorage.setItem(FACE_KEY, on ? "1" : "0"); } catch (error) { /* private mode */ }
   }
 
-  try { setFaceMode(localStorage.getItem(FACE_KEY) === "1"); } catch (error) { setFaceMode(false); }
+  // ?face=1 opens straight into face mode, so a link can carry the choice.
+  var wantsFace = new URLSearchParams(location.search).get("face") === "1";
+  try { setFaceMode(wantsFace || localStorage.getItem(FACE_KEY) === "1"); } catch (error) { setFaceMode(wantsFace); }
   faceBtn.addEventListener("click", function () {
     setFaceMode(!document.body.classList.contains("face-mode"));
   });

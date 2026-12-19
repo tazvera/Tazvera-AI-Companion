@@ -102,7 +102,9 @@
     }
     .row { margin-top: 8px; }
     input[type="range"] { width: 100%; }
-  </style>
+    body.embedded .header h1,
+  body.embedded .hint { display: none; }
+</style>
 </head>
 <body>
   <div class="shell">
@@ -136,6 +138,9 @@
 
   <script src="/static/robot2050/robot_face.js"></script>
   <script>
+    if (new URLSearchParams(location.search).get("embed") === "1") {
+      document.body.classList.add("embedded");
+    }
     const canvas = document.getElementById("face");
     // The controls are for testing. A person using the face should just see it.
     if (new URLSearchParams(location.search).get("demo") === "1") {
