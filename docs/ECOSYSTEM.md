@@ -33,6 +33,15 @@ POST /ecosystem/facts
 
 No source, no storage: the request is refused with the field named.
 
+## Pasting a whole page at once
+
+`docs/ecosystem_template.json` has one entry per topic in the exact shape
+`POST /ecosystem/import` expects. Replace the example lines with your own text
+and source, then send the file as the request body.
+
+Every entry is still checked: an entry without a source is refused and named in
+the response, and the rest of the batch is stored.
+
 ## Seeing what is missing
 
 ```

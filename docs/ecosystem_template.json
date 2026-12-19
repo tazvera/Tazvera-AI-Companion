@@ -1,0 +1,46 @@
+{
+  "facts": [
+    {
+      "topic": "network",
+      "title": "Example: what the chain is",
+      "body": "Replace this line with the official description of the network.",
+      "source": "EXAMPLE - replace with the document this came from"
+    },
+    {
+      "topic": "transactions",
+      "title": "Example: how a transfer confirms",
+      "body": "Replace this line with how confirmation actually works.",
+      "source": "EXAMPLE - replace with the document this came from"
+    },
+    {
+      "topic": "security",
+      "title": "Example: what never to share",
+      "body": "Replace this line with the official security guidance.",
+      "source": "EXAMPLE - replace with the document this came from"
+    },
+    {
+      "topic": "fees",
+      "title": "Example: what a transfer costs",
+      "body": "Replace this line with the official fee explanation.",
+      "source": "EXAMPLE - replace with the document this came from"
+    },
+    {
+      "topic": "wallet",
+      "title": "Example: what the wallet does",
+      "body": "Replace this line with what the wallet does and does not do.",
+      "source": "EXAMPLE - replace with the document this came from"
+    },
+    {
+      "topic": "official",
+      "title": "Example: what is live today",
+      "body": "Replace this line with what is officially working now.",
+      "source": "EXAMPLE - replace with the document this came from"
+    },
+    {
+      "topic": "unfinished",
+      "title": "Example: what is not built",
+      "body": "Replace this line with what is not built yet.",
+      "source": "EXAMPLE - replace with the document this came from"
+    }
+  ]
+}
