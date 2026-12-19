@@ -342,3 +342,12 @@ def test_the_page_can_run_an_approved_command():
     assert 'title.textContent = "Approved: " + command.name;' in body
     assert "waiting to run" in body
     assert 'run.textContent = "Run";' in body
+
+
+def test_the_page_can_add_chain_facts():
+    body = client().get("/ui").text
+
+    assert 'id="ecoPanel"' in body
+    assert 'fetch("/ecosystem/facts"' in body
+    assert 'fetch("/ecosystem/coverage", { headers: apiHeaders() })' in body
+    assert "A fact needs a title, a body and a source." in body
