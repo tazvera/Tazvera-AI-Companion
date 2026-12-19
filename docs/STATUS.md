@@ -10,6 +10,7 @@ Written from the code and a real run, not from a plan. If a line here says
 | API, validation, rate limits | works | per-route body caps, 429 on abuse |
 | Encrypted memory + consent | works | SQLite + Fernet; memory without a key refuses to start |
 | Permission gate + device queue | works | nothing reaches a device before approval |
+| Device actions | works | an approved command may open a page, set the face or speak — nothing else |
 | Language detection | works | 20 languages, calibrated confidence |
 | Reply language check | works | one corrective retry, then `language_mismatch` is labelled |
 | Conversation thread | works | six turns per session, in memory, `DELETE /chat/session/{id}` |
@@ -61,7 +62,7 @@ Written from the code and a real run, not from a plan. If a line here says
 
 ## The honest summary
 
-The foundation is real and tested: 1000 automated tests, a server that starts,
+The foundation is real and tested: 1008 automated tests, a server that starts,
 pages that render, and failures that say what went wrong instead of pretending.
 The parts that would make it look like 2050 — a photoreal face, a strong
 Marathi model, a voice — need files and models that are not in this repository.
