@@ -92,6 +92,7 @@ from config import Settings, load_settings
 from knowledge_base import KnowledgeBase, KnowledgeError
 from long_term_memory import EncryptedEventStore, EventConsentError, EventKeyError
 from memory_retrieval import MemoryRetriever
+from reply_retry import issue_still_present, marker_for, next_correction
 from reasoning import ReasoningEngine
 from semantic_memory import (
     build_memory_retriever,
@@ -1213,14 +1214,12 @@ def create_app(
                 ).issues
             )
 
-            # A loop is worth one retry with a stricter instruction: asking a
-            # small model to be brief stops a repeat far more often than showing
-            # the person a note about it.
-            if any("repeats itself" in issue for issue in self_check_issues):
-                correction = (
-                    "[Correction] Answer in at most three short sentences. "
-                    "Do not repeat the same words."
-                )
+            # One retry, chosen from the table in reply_retry.py: a loop, an
+            # ignored fact, or an answer too thin for the question. The retry is
+            # kept only if it clears the issue it was sent for.
+            correction = next_correction(self_check_issues)
+            if correction is not None:
+                marker = marker_for(correction)
                 try:
                     retried = generate_with_attempts(
                         brain,
@@ -1239,36 +1238,7 @@ def create_app(
                             message, candidate, language, given_facts=told
                         ).issues
                     )
-                    if not any("repeats itself" in i for i in retried_issues):
-                        reply = candidate
-                        self_check_issues = retried_issues
-
-            # If it ignored the facts it was handed, one pointed retry usually
-            # fixes it: the answer was already in the context.
-            if any("does not use the facts" in issue for issue in self_check_issues) and told:
-                correction = (
-                    "[Correction] Use the facts you were given in the answer. "
-                    "Do not answer from habit."
-                )
-                try:
-                    retried = generate_with_attempts(
-                        brain,
-                        message,
-                        language,
-                        f"{memory_context}\n{correction}",
-                        attempts=1,
-                    )
-                except BrainError:
-                    retried = ""
-
-                if isinstance(retried, str) and retried.strip():
-                    candidate = retried[:MAX_REPLY_CHARS].rstrip()
-                    retried_issues = list(
-                        REASONING_ENGINE.self_check(
-                            message, candidate, language, given_facts=told
-                        ).issues
-                    )
-                    if not any("does not use the facts" in i for i in retried_issues):
+                    if not issue_still_present(marker, retried_issues):
                         reply = candidate
                         self_check_issues = retried_issues
 
