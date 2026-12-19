@@ -106,3 +106,80 @@ def test_an_unreachable_model_is_a_503_not_a_crash():
     ).post("/vision/describe", json=frame())
 
     assert response.status_code == 503
+
+
+# --- looking, then answering ----------------------------------------------
+
+
+class FakeDescriber:
+    name = "fake-vision"
+
+    def __init__(self, text="एक माणूस टेबलासमोर बसलेला आहे."):
+        self.text = text
+        self.questions = []
+
+    def describe(self, frame, question=""):
+        self.questions.append(question)
+        return SceneDescription(text=self.text, model="fake-vision")
+
+
+class FakeBrain:
+    name = "fake-brain"
+
+    def __init__(self):
+        self.contexts = []
+
+    def generate(self, message, language, context=""):
+        self.contexts.append(context)
+        return "टेबलासमोर एक माणूस बसलेला दिसतो."
+
+
+def test_the_description_reaches_the_answer():
+    from vision_describe import answer_about_frame
+
+    brain = FakeBrain()
+    result = answer_about_frame(FakeDescriber(), brain, FRAME, "काय दिसतंय?")
+
+    assert result["answered"] is True
+    assert "बसलेला" in brain.contexts[0]
+    assert result["stored"] is False
+
+
+def test_without_a_model_only_the_description_comes_back():
+    from vision_describe import answer_about_frame
+
+    class NoBrain:
+        name = "none"
+
+    result = answer_about_frame(FakeDescriber(), NoBrain(), FRAME, "काय दिसतंय?")
+
+    assert result["answered"] is False
+    assert result["reply"] == ""
+    assert result["description"]
+
+
+def test_a_question_is_required():
+    from vision_describe import answer_about_frame
+
+    with pytest.raises(SceneDescriptionError):
+        answer_about_frame(FakeDescriber(), FakeBrain(), FRAME, "   ")
+
+
+def test_ask_needs_consent():
+    response = api().post(
+        "/vision/ask",
+        json={
+            "frame_base64": base64.b64encode(FRAME).decode("ascii"),
+            "camera_consent": False,
+            "question": "काय दिसतंय?",
+        },
+    )
+
+    assert response.status_code == 403
+
+
+def test_ask_without_a_vision_model_says_which_setting():
+    response = api(vision_model="").post("/vision/ask", json={**frame(), "question": "काय दिसतंय?"})
+
+    assert response.status_code == 503
+    assert "VISION_MODEL" in response.json()["detail"]

@@ -119,3 +119,46 @@ class OllamaVisionDescriber:
             )
 
         return SceneDescription(text=text[:2000], model=self.model)
+
+
+def answer_about_frame(
+    describer: SceneDescriber,
+    brain,
+    frame: bytes,
+    question: str,
+    language: str = "mr",
+) -> dict:
+    """Look, then answer the question with what was seen.
+
+    The description is passed to the model as context for this one answer and
+    then dropped: it is not stored, not remembered, and not added to the thread.
+    """
+    clean_question = (question or "").strip()
+    if not clean_question:
+        raise SceneDescriptionError("A question is needed to answer about a frame.")
+
+    scene = describer.describe(frame, question=clean_question)
+
+    if getattr(brain, "name", "none") == "none":
+        return {
+            "description": scene.text,
+            "reply": "",
+            "model": scene.model,
+            "answered": False,
+            "stored": False,
+            "detail": "No local model is connected, so only the description is returned.",
+        }
+
+    reply = brain.generate(
+        clean_question,
+        language,
+        context=f"[What the camera sees right now]\n{scene.text}",
+    )
+
+    return {
+        "description": scene.text,
+        "reply": reply,
+        "model": scene.model,
+        "answered": True,
+        "stored": False,
+    }

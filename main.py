@@ -54,6 +54,7 @@ from local_vision import (
 )
 from vision_describe import (
     OllamaVisionDescriber,
+    answer_about_frame,
     SceneDescriptionError,
     VisionModelUnavailableError,
 )
@@ -234,6 +235,7 @@ class VisionFrameRequest(BaseModel):
     frame_base64: str = Field(..., max_length=6_000_000)
     camera_consent: bool = False
     question: str = Field(default="", max_length=500)
+    language: "Language" = DEFAULT_LANGUAGE
 
 
 PERSONA_CHOICES = ("auto", "alpha", "beta", "gamma", "delta")
@@ -1474,6 +1476,58 @@ def create_app(
             raise HTTPException(status_code=503, detail=str(error)) from None
 
         return description.as_dict()
+
+    @application.post(
+        "/vision/ask",
+        dependencies=[Depends(require_client_key), Depends(require_session)],
+    )
+    def vision_ask(request: VisionFrameRequest) -> dict[str, Any]:
+        """Look at a frame and answer a question about it.
+
+        The description is used for this answer only: not stored, not remembered,
+        and not added to the conversation thread.
+        """
+        if not config.vision_enabled:
+            raise HTTPException(
+                status_code=503,
+                detail="Vision is disabled. Set VISION_ENABLED=true to enable it.",
+            )
+
+        if not request.camera_consent:
+            raise HTTPException(
+                status_code=403, detail="Explicit camera consent is required."
+            )
+
+        if not config.vision_model:
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "No vision model is configured. Pull one locally with "
+                    "`ollama pull llava` and set VISION_MODEL=llava."
+                ),
+            )
+
+        try:
+            frame = base64.b64decode(request.frame_base64, validate=True)
+        except (binascii.Error, ValueError):
+            raise HTTPException(
+                status_code=422, detail="frame_base64 is not valid base64."
+            ) from None
+
+        try:
+            return answer_about_frame(
+                describer=OllamaVisionDescriber(
+                    model=config.vision_model, max_frame_bytes=config.vision_max_bytes
+                ),
+                brain=brain,
+                frame=frame,
+                question=request.question,
+                language=request.language if request.language != "auto" else DEFAULT_LANGUAGE,
+            )
+        except SceneDescriptionError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+        except VisionModelUnavailableError as error:
+            raise HTTPException(status_code=503, detail=str(error)) from None
 
     @application.post(
         "/vision/analyze",
