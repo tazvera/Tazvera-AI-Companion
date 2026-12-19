@@ -88,6 +88,33 @@ CHAT_PAGE = """<!DOCTYPE html>
         <div id="actList" class="empty">Open to load.</div>
       </div>
     </details>
+    <details class="panel" id="ecoPanel">
+      <summary>Chain and wallet facts</summary>
+      <div class="panel__body">
+        <div id="ecoCoverage" class="empty">Open to load.</div>
+        <div class="row" style="margin-top:8px;gap:6px;">
+          <select id="ecoTopic" style="flex:0 0 120px;">
+            <option value="network">network</option>
+            <option value="transactions">transactions</option>
+            <option value="security">security</option>
+            <option value="fees">fees</option>
+            <option value="wallet">wallet</option>
+            <option value="official">official</option>
+            <option value="unfinished">unfinished</option>
+          </select>
+          <input id="ecoTitle" placeholder="Title" style="flex:0 0 30%;" />
+          <input id="ecoSource" placeholder="Source (required)" style="flex:1;" />
+        </div>
+        <div class="row" style="margin-top:6px;">
+          <input id="ecoBody" placeholder="The fact, in plain words" style="flex:1;" />
+          <button type="button" id="ecoAdd">Add fact</button>
+        </div>
+        <small style="display:block;margin-top:6px;">
+          No source, no storage. The companion answers about the chain only from
+          these facts, and says so when a topic is empty.
+        </small>
+      </div>
+    </details>
     <details class="panel" id="eyePanel">
       <summary>What I see</summary>
       <div class="panel__body">
@@ -309,6 +336,65 @@ CHAT_PAGE = """<!DOCTYPE html>
         memList.textContent = "Could not reach the API.";
       });
   }
+
+  var ecoPanel = document.getElementById("ecoPanel");
+  var ecoCoverage = document.getElementById("ecoCoverage");
+
+  function loadCoverage() {
+    fetch("/ecosystem/coverage", { headers: apiHeaders() })
+      .then(function (response) { return response.json(); })
+      .then(function (body) {
+        ecoCoverage.className = body.missing.length ? "empty" : "";
+        ecoCoverage.textContent = body.missing.length
+          ? "Not documented yet: " + body.missing.join(", ")
+          : "Every topic has at least one sourced fact.";
+      })
+      .catch(function () {
+        ecoCoverage.className = "empty";
+        ecoCoverage.textContent = "Could not reach the API.";
+      });
+  }
+
+  document.getElementById("ecoAdd").addEventListener("click", function () {
+    var title = document.getElementById("ecoTitle").value.trim();
+    var body = document.getElementById("ecoBody").value.trim();
+    var source = document.getElementById("ecoSource").value.trim();
+    if (!title || !body || !source) {
+      ecoCoverage.className = "empty";
+      ecoCoverage.textContent = "A fact needs a title, a body and a source.";
+      return;
+    }
+    fetch("/ecosystem/facts", {
+      method: "POST",
+      headers: apiHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({
+        topic: document.getElementById("ecoTopic").value,
+        title: title,
+        body: body,
+        source: source
+      })
+    })
+      .then(function (response) {
+        if (!response.ok) {
+          return response.json().then(function (b) {
+            ecoCoverage.className = "empty";
+            ecoCoverage.textContent = typeof b.detail === "string" ? b.detail : "Could not store that fact.";
+          });
+        }
+        document.getElementById("ecoTitle").value = "";
+        document.getElementById("ecoBody").value = "";
+        document.getElementById("ecoSource").value = "";
+        loadCoverage();
+      })
+      .catch(function () {
+        ecoCoverage.className = "empty";
+        ecoCoverage.textContent = "Could not reach the API.";
+      });
+  });
+
+  ecoPanel.addEventListener("toggle", function () {
+    if (ecoPanel.open) loadCoverage();
+  });
 
   var eyePanel = document.getElementById("eyePanel");
   var eyeText = document.getElementById("eyeText");
