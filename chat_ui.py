@@ -98,6 +98,10 @@ CHAT_PAGE = """<!DOCTYPE html>
           <button type="button" id="eyeStop" class="ghost">Stop</button>
           <button type="button" id="eyeUse" class="ghost">Use in chat</button>
         </div>
+        <div class="row" style="margin-top:8px;gap:8px;">
+          <input id="eyeQuestion" placeholder="काय विचारायचं? उदा. काय दिसतंय?" style="flex:1;" />
+          <button type="button" id="eyeAsk">Ask about it</button>
+        </div>
         <small style="display:block;margin-top:6px;">
           One frame is sent to the vision model on this machine and not kept.
           Without a vision model installed, this says so.
@@ -348,6 +352,62 @@ CHAT_PAGE = """<!DOCTYPE html>
 
   // What it saw goes into the message box, not into the conversation: the
   // person decides whether to send it.
+  function eyeFrame() {
+    var canvas = document.createElement("canvas");
+    canvas.width = eyeVideo.videoWidth || 320;
+    canvas.height = eyeVideo.videoHeight || 240;
+    canvas.getContext("2d").drawImage(eyeVideo, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.7).split(",")[1];
+  }
+
+  document.getElementById("eyeAsk").addEventListener("click", function () {
+    var question = document.getElementById("eyeQuestion").value.trim();
+    if (!question) {
+      eyeText.className = "empty";
+      eyeText.textContent = "Type a question about what I should look at.";
+      return;
+    }
+    if (!document.getElementById("eyeConsent").checked) {
+      eyeText.className = "empty";
+      eyeText.textContent = "Tick Allow the camera first.";
+      return;
+    }
+    if (!eyeStream) {
+      eyeText.className = "empty";
+      eyeText.textContent = "Press Look once so the camera is on, then ask.";
+      return;
+    }
+    eyeText.className = "empty";
+    eyeText.textContent = "Looking and thinking…";
+    fetch("/vision/ask", {
+      method: "POST",
+      headers: apiHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({
+        frame_base64: eyeFrame(),
+        camera_consent: true,
+        question: question
+      })
+    })
+      .then(function (response) {
+        return response.json().then(function (body) {
+          if (!response.ok) {
+            eyeText.className = "empty";
+            eyeText.textContent = typeof body.detail === "string" ? body.detail : "Could not answer.";
+            return;
+          }
+          lastScene = "मी बघितलं: " + body.description;
+          eyeText.className = "";
+          eyeText.textContent = body.answered
+            ? body.reply + " (saw: " + body.description + ")"
+            : body.description + " · " + body.detail;
+        });
+      })
+      .catch(function () {
+        eyeText.className = "empty";
+        eyeText.textContent = "Could not reach the API.";
+      });
+  });
+
   document.getElementById("eyeUse").addEventListener("click", function () {
     if (!lastScene) {
       eyeText.className = "empty";
