@@ -25,6 +25,7 @@ Written from the code and a real run, not from a plan. If a line here says
 | Scene description | works with a model | `/vision/describe`, `/vision/ask`, `/vision/look`; needs `VISION_MODEL` |
 | 3D model loader | works | `/avatar3d`, local `.glb`/`.vrm`, ARKit and VRoid morph names |
 | Lip sync | works | WAV in, mouth-shape timeline out, plays against the audio |
+| Voice status | works | `/voice/status` names the missing piece for ears and mouth separately |
 | Capabilities report | works | `/capabilities` says what is on and what is missing |
 | Model evaluation | works | `training/evaluate_local.py`, 16 synthetic cases, dataset-only by default |
 | Training data export | works | conversations to validated JSONL, secrets and PII scrubbed |
@@ -57,7 +58,7 @@ Written from the code and a real run, not from a plan. If a line here says
 
 ## The honest summary
 
-The foundation is real and tested: 964 automated tests, a server that starts,
+The foundation is real and tested: 968 automated tests, a server that starts,
 pages that render, and failures that say what went wrong instead of pretending.
 The parts that would make it look like 2050 — a photoreal face, a strong
 Marathi model, a voice — need files and models that are not in this repository.

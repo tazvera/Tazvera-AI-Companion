@@ -270,3 +270,38 @@ class LocalVoiceEngine:
             mime_type="audio/wav",
             backend="piper_local",
         )
+
+
+def voice_status(
+    config,
+    stt_present: bool,
+    tts_present: bool,
+) -> dict:
+    """Why the ears or the mouth cannot work, in one place.
+
+    Speech in and speech out fail for different reasons, so they are reported
+    separately rather than as one boolean.
+    """
+    enabled = bool(getattr(config, "voice_enabled", False))
+
+    reasons = []
+    if not enabled:
+        reasons.append("Voice is off: set VOICE_ENABLED=true.")
+
+    if not stt_present:
+        reasons.append(
+            "Speech to text needs faster-whisper installed locally."
+        )
+    if not tts_present:
+        reasons.append(
+            "Text to speech needs the piper binary and a voice model file."
+        )
+
+    return {
+        "enabled": enabled,
+        "speech_to_text": bool(enabled and stt_present),
+        "text_to_speech": bool(enabled and tts_present),
+        "reasons": reasons,
+        "max_audio_bytes": getattr(config, "voice_max_bytes", 0),
+        "max_seconds": getattr(config, "voice_max_seconds", 0),
+    }

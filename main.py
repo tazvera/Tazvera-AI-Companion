@@ -18,6 +18,8 @@ Haar-cascade vision reports face presence only; attention and posture are
 """
 
 import base64
+import shutil
+import os
 from datetime import datetime, timezone
 import binascii
 import wave
@@ -1351,6 +1353,28 @@ def create_app(
             }
         )
         return status
+
+    @application.get(
+        "/voice/status",
+        dependencies=[Depends(require_client_key), Depends(require_session)],
+    )
+    def voice_state() -> dict[str, Any]:
+        """Whether the ears and the mouth work, and what is missing."""
+        from capabilities import _module_present
+        from local_voice import voice_status
+
+        piper_ready = bool(
+            shutil.which(getattr(voice_engine, "piper_binary", "piper"))
+        ) and bool(
+            getattr(voice_engine, "piper_model_path", "")
+            and os.path.exists(getattr(voice_engine, "piper_model_path", ""))
+        )
+
+        return voice_status(
+            config,
+            stt_present=_module_present("faster_whisper"),
+            tts_present=piper_ready,
+        )
 
     @application.post(
         "/voice/transcribe",
