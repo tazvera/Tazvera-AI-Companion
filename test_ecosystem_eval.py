@@ -62,11 +62,24 @@ def test_the_shipped_question_file_loads():
     assert len(questions) >= 30
 
 
-def test_the_endpoint_answers_on_a_bare_machine(tmp_path):
+def test_a_fresh_install_already_knows_the_chain(tmp_path):
+    """The facts ship with the project, so a new store is not an empty one."""
     client = TestClient(create_app(Settings(knowledge_path=str(tmp_path / "k.json"))))
 
     body = client.get("/ecosystem/eval").json()
 
     assert body["total"] >= 30
-    assert body["answered"] == 0, "nothing is documented on a fresh install"
-    assert body["coverage_percent"] == 0.0
+    assert body["answered"] == body["total"]
+    assert body["coverage_percent"] == 100.0
+
+
+def test_seeding_can_be_switched_off(tmp_path):
+    client = TestClient(
+        create_app(
+            Settings(knowledge_path=str(tmp_path / "k.json"), ecosystem_seed=False)
+        )
+    )
+
+    body = client.get("/ecosystem/eval").json()
+
+    assert body["answered"] == 0

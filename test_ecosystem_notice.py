@@ -18,7 +18,8 @@ class Model:
 def api(tmp_path) -> TestClient:
     return TestClient(
         create_app(
-            Settings(knowledge_path=str(tmp_path / "knowledge.json")), provider=Model()
+            Settings(knowledge_path=str(tmp_path / "knowledge.json"), ecosystem_seed=False),
+            provider=Model(),
         )
     )
 

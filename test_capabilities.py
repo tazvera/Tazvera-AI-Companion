@@ -5,6 +5,7 @@ from main import create_app
 
 
 def client(**settings) -> TestClient:
+    settings.setdefault("ecosystem_seed", False)  # counts are about this test
     return TestClient(create_app(Settings(**settings)))
 
 

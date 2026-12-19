@@ -73,9 +73,18 @@ def test_connected_provider_reply_is_returned():
     assert body["status"] == "ok"
 
 
-def test_provider_receives_the_message_and_resolved_language():
+def test_provider_receives_the_message_and_resolved_language(tmp_path):
     provider = FakeProvider()
-    client = TestClient(create_app(Settings(), provider=provider))
+    # No shipped facts and a fresh store: this test counts provider calls, and a
+    # grounding retry would add one.
+    client = TestClient(
+        create_app(
+            Settings(
+                knowledge_path=str(tmp_path / "k.json"), ecosystem_seed=False
+            ),
+            provider=provider,
+        )
+    )
 
     client.post("/chat", json={"message": "नमस्कार"})
     client.post("/chat", json={"message": "hello", "language": "en"})
