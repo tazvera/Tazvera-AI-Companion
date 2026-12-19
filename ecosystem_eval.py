@@ -72,7 +72,9 @@ def run(questions, search) -> KnowledgeReport:
     for row in questions:
         topic = row.get("topic", "")
         question = row.get("question", "")
-        hits = search(question, limit=1)
+        # Several candidates, not one: the companion is given a few facts in
+        # context anyway, and a same-topic hit among them is an answer.
+        hits = search(question, limit=10)
 
         matched = ""
         answered = False
