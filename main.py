@@ -32,7 +32,7 @@ from typing import Any, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, RedirectResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
@@ -1082,20 +1082,20 @@ def create_app(
     if static_dir.is_dir():
         application.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
 
-        @application.get("/avatar", include_in_schema=False)
-        def avatar_page() -> FileResponse:
-            """The avatar face. Renders locally; the camera starts only on a click."""
-            return FileResponse(static_dir / "avatar" / "index.html")
-
-        @application.get("/avatar3d", include_in_schema=False)
-        def avatar_3d_page() -> FileResponse:
-            """The WebGL head. No Three.js, no CDN, no remote script."""
-            return FileResponse(static_dir / "avatar3d" / "index.html")
-
         @application.get("/robot2050", include_in_schema=False)
         def robot_2050_page() -> FileResponse:
-            """The 2050 visor face: a robot, not a human 3D likeness."""
+            """The one face this project shows: a 2050 visor, not a human likeness."""
             return FileResponse(static_dir / "robot2050" / "index.html")
+
+        @application.get("/avatar", include_in_schema=False)
+        def avatar_page() -> RedirectResponse:
+            """The old 2D face. There is one face now, so old links point at it."""
+            return RedirectResponse("/robot2050", status_code=307)
+
+        @application.get("/avatar3d", include_in_schema=False)
+        def avatar_3d_page() -> RedirectResponse:
+            """The old 3D head. Kept as a redirect so a bookmark still works."""
+            return RedirectResponse("/robot2050", status_code=307)
 
     @application.get("/")
     def home() -> dict[str, str]:
