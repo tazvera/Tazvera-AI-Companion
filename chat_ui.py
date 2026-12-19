@@ -45,6 +45,7 @@ CHAT_PAGE = """<!DOCTYPE html>
   #drawer { position: fixed; inset: 0; z-index: 30; background: var(--bg); overflow-y: auto; padding: 14px 18px 24px; }
   .drawer__head { display: flex; align-items: center; justify-content: space-between; max-width: 720px; margin: 0 auto 10px; }
   .drawer__body { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+  .drawer__title { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin: 6px 0 0; }
   #log { flex: 1; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding: 4px 0; min-height: 240px; }
   .msg { padding: 11px 14px; border-radius: 14px; max-width: 85%; white-space: pre-wrap; line-height: 1.5; font-size: 14.5px; }
   .me { align-self: flex-end; background: #0d5c46; color: #eafff4; }
@@ -158,11 +159,13 @@ CHAT_PAGE = """<!DOCTYPE html>
       <button type="button" id="drawerClose" class="ghost">Close</button>
     </div>
     <div class="drawer__body">
+    <h2 class="drawer__title">Status</h2>
     <div id="brain" class="sub">Checking the local model…</div>
     <div id="caps" class="sub">Checking what this machine can do…</div>
     <div id="nextStep" class="sub"></div>
     <div id="machineWarn" class="sub"></div>
     <div class="sub">Runs on this machine. Nothing leaves it. · <a href="/face">Face</a></div>
+  <h2 class="drawer__title">Conversation</h2>
   <div class="row" style="gap:8px;">
     <button type="button" id="clear-chat" class="ghost">Clear conversation</button>
     <button type="button" id="exportBtn" class="ghost">Export my data</button>
@@ -357,6 +360,17 @@ CHAT_PAGE = """<!DOCTYPE html>
   });
   document.getElementById("drawerClose").addEventListener("click", function () {
     drawer.hidden = true;
+  });
+
+  // Opening the menu fills every section once, so nothing is stale on arrival.
+  document.getElementById("menuBtn").addEventListener("click", function () {
+    try {
+      loadActions();
+      loadCoverage();
+      loadEvents();
+      loadKnowledge();
+      loadMemories();
+    } catch (error) { /* a section that is off stays empty */ }
   });
 
   var form = document.getElementById("f");
