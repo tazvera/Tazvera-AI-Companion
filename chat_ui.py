@@ -109,7 +109,11 @@ CHAT_PAGE = """<!DOCTYPE html>
           <input id="ecoBody" placeholder="The fact, in plain words" style="flex:1;" />
           <button type="button" id="ecoAdd">Add fact</button>
         </div>
-        <small style="display:block;margin-top:6px;">
+        <div class="row" style="margin-top:8px;">
+          <textarea id="ecoBatch" rows="4" placeholder='Paste the batch JSON: {"facts": [ ... ]}' style="flex:1;"></textarea>
+          <button type="button" id="ecoImport">Import batch</button>
+        </div>
+        <small id="ecoNote" style="display:block;margin-top:6px;">
           No source, no storage. The companion answers about the chain only from
           these facts, and says so when a topic is empty.
         </small>
@@ -354,6 +358,40 @@ CHAT_PAGE = """<!DOCTYPE html>
         ecoCoverage.textContent = "Could not reach the API.";
       });
   }
+
+  document.getElementById("ecoImport").addEventListener("click", function () {
+    var note = document.getElementById("ecoNote");
+    var raw = document.getElementById("ecoBatch").value.trim();
+    if (!raw) {
+      note.textContent = "Paste the batch JSON first.";
+      return;
+    }
+
+    var payload;
+    try {
+      payload = JSON.parse(raw);
+    } catch (error) {
+      note.textContent = "That is not valid JSON.";
+      return;
+    }
+
+    fetch("/ecosystem/import", {
+      method: "POST",
+      headers: apiHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify(payload)
+    })
+      .then(function (response) { return response.json().then(function (b) { return { ok: response.ok, b: b }; }); })
+      .then(function (result) {
+        if (!result.ok) {
+          note.textContent = typeof result.b.detail === "string" ? result.b.detail : "The batch was refused.";
+          return;
+        }
+        note.textContent = "Stored " + result.b.stored + ", refused " + result.b.refused +
+          (result.b.refused ? ". Fix the refused titles and send them again." : ".");
+        loadCoverage();
+      })
+      .catch(function () { note.textContent = "Could not reach the API."; });
+  });
 
   document.getElementById("ecoAdd").addEventListener("click", function () {
     var title = document.getElementById("ecoTitle").value.trim();
