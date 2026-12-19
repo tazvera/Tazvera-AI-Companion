@@ -325,3 +325,11 @@ def test_the_page_shows_one_next_step():
     assert 'fetch("/selfcheck", { headers: apiHeaders() })' in body
     assert '"Next: " + (check.next_steps[0] || "")' in body
     assert "Everything this machine can do is on." in body
+
+
+def test_the_page_shows_a_setting_that_does_not_fit():
+    body = client().get("/ui").text
+
+    assert 'id="machineWarn"' in body
+    assert 'fetch("/machine", { headers: apiHeaders() })' in body
+    assert "(machine.warnings && machine.warnings[0])" in body
