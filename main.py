@@ -54,6 +54,7 @@ from local_vision import (
     LocalVisionAnalyzer,
     VisionRuntimeUnavailableError,
 )
+from machine import read_machine
 from selfcheck import build_selfcheck
 from vision_scene import SceneCache, scene_status
 from vision_describe import (
@@ -721,6 +722,14 @@ def create_app(
             "auth": "on",
             "logged_in": signer.check(request.cookies.get(COOKIE_NAME, "")) is not None,
         }
+
+    @application.get(
+        "/machine",
+        dependencies=[Depends(require_client_key), Depends(require_session)],
+    )
+    def machine_fit() -> dict[str, Any]:
+        """What this machine can hold, and what to leave off if it is small."""
+        return read_machine().to_dict()
 
     @application.get(
         "/selfcheck",
