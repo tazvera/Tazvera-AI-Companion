@@ -21,7 +21,6 @@ def report(**overrides) -> dict:
         memory_ready=False,
         vision=VISION_OFF,
         voice=VOICE_OFF,
-        avatar_model=False,
         facts=0,
         events=0,
     )
@@ -36,9 +35,9 @@ def test_a_bare_machine_reports_everything_missing():
     assert body["working"] == []
     assert set(body["missing"]) == {
         "brain", "memory", "eyes_presence", "eyes_description",
-        "ears", "mouth", "avatar", "what_it_knows",
+        "ears", "mouth", "what_it_knows",
     }
-    assert len(body["next_steps"]) == 8
+    assert len(body["next_steps"]) == 7
 
 
 def test_a_finished_machine_reports_complete():
@@ -47,7 +46,6 @@ def test_a_finished_machine_reports_complete():
         memory_ready=True,
         vision={"enabled": True, "can_describe": True, "model": "llava"},
         voice={"speech_to_text": True, "text_to_speech": True},
-        avatar_model=True,
         facts=3,
         events=2,
     )

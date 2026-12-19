@@ -243,9 +243,6 @@ CHAT_PAGE = """<!DOCTYPE html>
           "vision " + state(c.vision.enabled)
             + (c.vision.can_describe ? " (can describe)" : " (no vision model)")
             + (c.vision.local_backend ? "" : " (no OpenCV)"),
-          c.avatar && c.avatar.model_present
-            ? "avatar " + c.avatar.model_file
-            : "avatar no model file"
         ];
         capsBox.textContent = parts.join(" · ");
 
