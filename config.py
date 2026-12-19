@@ -47,6 +47,9 @@ class Settings:
     vision_max_bytes: int = DEFAULT_VISION_MAX_BYTES
     # Empty means no vision model: /vision/describe answers 503, never downloads.
     vision_model: str = ""
+    # How much context a small model can usefully read before it stops
+    # following the instructions at the top.
+    context_budget_chars: int = 2000
     vision_max_sequence_frames: int = DEFAULT_VISION_MAX_SEQUENCE_FRAMES
     rate_limit_requests: int = DEFAULT_RATE_LIMIT_REQUESTS
     rate_limit_window_seconds: int = DEFAULT_RATE_LIMIT_WINDOW_SECONDS
@@ -166,6 +169,9 @@ def load_settings(
             "VOICE_MAX_SECONDS",
         ),
         vision_model=source.get("VISION_MODEL", "").strip(),
+        context_budget_chars=_read_positive_int(
+            source.get("CONTEXT_BUDGET_CHARS", "2000"), "CONTEXT_BUDGET_CHARS"
+        ),
         vision_max_bytes=_read_positive_int(
             source.get("VISION_MAX_BYTES", str(DEFAULT_VISION_MAX_BYTES)),
             "VISION_MAX_BYTES",

@@ -40,6 +40,7 @@ from capabilities import describe as describe_capabilities
 from chat_ui import CHAT_PAGE
 import safety
 from auth import COOKIE_NAME, AuthError, SessionSigner, verify_password
+from context_budget import fit_context
 from conversation import ConversationStore
 from redact import redact_pii
 from persona import DEFAULT_PERSONA, PERSONAS, PersonaError, build_persona_directive, resolve_persona
@@ -1107,10 +1108,11 @@ def create_app(
 
         # Events and facts are separate stores, so they are added whatever the
         # memory flag says: a fact you typed is useful even with memory off.
+        past_context = ""
         if event_store is not None:
             past = event_store.as_context(message, limit=3)
             if past:
-                memory_context = f"{memory_context}\n{past}" if memory_context else past
+                past_context = past
 
         told = knowledge_base.as_context(message, limit=3)
         if told:
@@ -1119,27 +1121,33 @@ def create_app(
         # Enrich context with language directive only when the directive's
         # target language matches a language we can actually reply in.
         # This avoids "reply in Gujarati" while the reply channel is English.
+        language_directive = ""
         if (
             brain_ctx is not None
             and brain_ctx.system_directive
             and brain_ctx.target_language in REPLY_SUPPORTED_LANGUAGES
         ):
-            memory_context = (
-                f"[Language directive] {brain_ctx.system_directive}\n"
-                + memory_context
-            )
+            language_directive = f"[Language directive] {brain_ctx.system_directive}"
 
         # Who the companion is being goes first: it colours the reply, and it
         # is a choice the user made, never something read off their face.
         thread = conversations.as_context(request.session_id) if request.session_id else ""
         persona_directive = build_persona_directive(request.persona, language)
-        memory_context = (
-            f"[Persona]\n{persona_directive}\n" + memory_context
-            if memory_context
-            else f"[Persona]\n{persona_directive}"
+
+        # A small model stops reading once the prompt is long, so the parts are
+        # ranked and the weakest one is dropped whole rather than cut in half.
+        budgeted = fit_context(
+            {
+                "persona": f"[Persona]\n{persona_directive}",
+                "language": language_directive,
+                "thread": thread,
+                "facts": told,
+                "events": past_context,
+                "memory": memory_context,
+            },
+            budget=config.context_budget_chars,
         )
-        if thread:
-            memory_context = f"{memory_context}\n{thread}"
+        memory_context = budgeted.text
 
         try:
             brain_reply = generate_with_attempts(
