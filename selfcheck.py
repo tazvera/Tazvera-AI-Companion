@@ -43,16 +43,21 @@ def build_selfcheck(
     avatar_model: bool,
     facts: int,
     events: int,
+    machine: dict | None = None,
 ) -> dict:
     """Turn the individual statuses into one list with the next step attached."""
     report = SelfCheck()
+
+    suggested = "qwen2.5:3b"
+    if machine is not None and machine.get("recommended_text_model"):
+        suggested = machine["recommended_text_model"]
 
     report.add(
         Check(
             name="brain",
             works=model_name not in ("", "none"),
             detail=f"model: {model_name or 'none'}",
-            fix="Start Ollama and pull a model: ollama pull qwen2.5:3b",
+            fix=f"Start Ollama and pull a model: ollama pull {suggested}",
         )
     )
 
@@ -74,12 +79,20 @@ def build_selfcheck(
         )
     )
 
+    # Never tell someone to download what their machine cannot hold.
+    vision_fix = "Pull a vision model and set VISION_MODEL (about 4-5 GB)"
+    if machine is not None and machine.get("vision_model_fits") is False:
+        vision_fix = (
+            "A vision model does not fit on this machine; leave vision off. "
+            "Presence cues work without one."
+        )
+
     report.add(
         Check(
             name="eyes_description",
             works=bool(vision.get("can_describe")),
             detail=f"vision model: {vision.get('model') or 'none'}",
-            fix="Pull a vision model and set VISION_MODEL (about 4-5 GB)",
+            fix=vision_fix,
         )
     )
 

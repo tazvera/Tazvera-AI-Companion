@@ -757,6 +757,7 @@ def create_app(
         )
 
         return build_selfcheck(
+            machine=read_machine().to_dict(),
             model_name=brain.name,
             memory_ready=bool(config.memory_enabled and memory_store is not None),
             vision=vision,
