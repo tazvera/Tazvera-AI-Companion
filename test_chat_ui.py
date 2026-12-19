@@ -360,11 +360,27 @@ def test_the_form_cannot_navigate_away_and_lose_the_message():
     assert 'var key = (keyBox && keyBox.value ? keyBox.value : "").trim();' in body
 
 
-def test_the_message_box_is_on_the_first_phone_screen():
+def test_the_first_screen_is_face_and_message_box_only():
+    """One screen: the face on top, typing at the bottom, everything else behind a menu."""
     body = client().get("/ui").text
 
-    assert "@media (max-width: 640px)" in body
-    assert "flex: none" in body
-    assert "height: 100vh; overflow: hidden" in body
-    assert "#f { flex-wrap: wrap; }" in body
-    assert "overflow-y: auto" in body
+    assert '<iframe id="faceFrame" src="/face"' in body
+    assert '<div id="drawer" hidden>' in body
+    assert 'id="menuBtn"' in body
+    assert "height: 100dvh; overflow: hidden" in body
+
+
+def test_the_face_is_off_until_the_eye_button_asks_for_it():
+    body = client().get("/ui").text
+
+    assert 'id="faceBtn"' in body
+    assert 'aria-pressed="false"' in body
+    assert "body.face-mode #faceWrap { display: flex; }" in body
+    assert 'localStorage.setItem(FACE_KEY' in body
+
+
+def test_the_shell_uses_the_dark_palette():
+    body = client().get("/ui").text
+
+    assert "--bg: #050806;" in body
+    assert "--accent: #4cf27e;" in body

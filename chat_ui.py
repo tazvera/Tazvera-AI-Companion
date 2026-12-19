@@ -13,26 +13,35 @@ CHAT_PAGE = """<!DOCTYPE html>
 <title>Tazvera AI Companion</title>
 <style>
   :root {
-    --bg: #f6f4ef;
-    --surface: #ffffff;
-    --line: #ddd8cd;
-    --text: #1d2430;
-    --dim: #6d7787;
-    --accent: #0f766e;
-    --warn: #9a3412;
+    --bg: #050806;
+    --surface: #0b100d;
+    --line: #016b57;
+    --text: #ffffff;
+    --dim: #a3b3a8;
+    --accent: #4cf27e;
+    --warn: #fca5a5;
   }
   * { box-sizing: border-box; }
   body {
-    margin: 0; height: 100vh; overflow: hidden; background: var(--bg); color: var(--text);
+    margin: 0; height: 100dvh; overflow: hidden; background: var(--bg); color: var(--text);
     font-family: "Segoe UI", "Noto Sans Devanagari", system-ui, sans-serif;
     display: flex; flex-direction: column; align-items: center;
   }
-  header { width: 100%; max-width: 720px; padding: 22px 18px 10px; }
-  h1 { font-size: 19px; margin: 0 0 4px; font-weight: 600; }
+  header { width: 100%; max-width: 720px; padding: 12px 18px 8px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .topbar__actions { display: flex; gap: 8px; }
+  #menuBtn, #faceBtn { background: transparent; color: var(--text); border: 1px solid var(--line); padding: 6px 12px; font-size: 16px; }
+  #faceBtn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+  h1 { font-size: 16px; margin: 0; font-weight: 700; white-space: nowrap; }
   .sub a { color: var(--accent); text-decoration: none; }
   .sub a:hover { text-decoration: underline; }
   .sub { font-size: 13px; color: var(--dim); }
-  main { width: 100%; max-width: 720px; flex: 1; min-height: 0; overflow-y: auto; padding: 8px 18px 18px; display: flex; flex-direction: column; gap: 12px; }
+  main { width: 100%; max-width: 720px; flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 6px 18px 10px; display: flex; flex-direction: column; gap: 12px; }
+  #faceWrap { display: none; flex: 0 0 40%; min-height: 180px; width: 100%; max-width: 720px; justify-content: center; padding: 4px 18px 0; }
+  body.face-mode #faceWrap { display: flex; }
+  #faceFrame { width: 100%; height: 100%; border: 0; border-radius: 14px; background: #0b0f14; }
+  #drawer { position: fixed; inset: 0; z-index: 30; background: var(--bg); overflow-y: auto; padding: 14px 18px 24px; }
+  .drawer__head { display: flex; align-items: center; justify-content: space-between; max-width: 720px; margin: 0 auto 10px; }
+  .drawer__body { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
   #log { flex: 1; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding: 4px 0; min-height: 240px; }
   .msg { padding: 11px 14px; border-radius: 12px; max-width: 88%; white-space: pre-wrap; line-height: 1.5; font-size: 15px; }
   .me { align-self: flex-end; background: var(--accent); color: #f7fffd; }
@@ -86,17 +95,29 @@ CHAT_PAGE = """<!DOCTYPE html>
     #key { flex: 1 1 100% !important; }
     #send { flex: 1 1 100%; padding: 12px; font-size: 15px; }
   }
+  #key, #knowTitle, #knowBody, #knowSource, #ecoTitle, #ecoBody, #ecoSource,
+  #ecoBatch, #evtText, #evtWhen, #eyeQuestion, #m {
+    background: var(--bg); color: var(--text);
+    border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
+  }
 </style>
 </head>
-<body>
-  <header>
+<body>  <header>
     <h1>Tazvera AI Companion</h1>
-    <div id="brain" class="sub">Checking the local model…</div>
-    <div id="caps" class="sub">Checking what this machine can do…</div>
-    <div id="nextStep" class="sub"></div>
-    <div id="machineWarn" class="sub"></div>
-    <div class="sub">Runs on this machine. Nothing leaves it. · <a href="/face">Face</a></div>
+    <div class="topbar__actions">
+      <button type="button" id="faceBtn" aria-label="Face" title="Tazvera Visor" aria-pressed="false">👁</button>
+      <button type="button" id="menuBtn" aria-label="Settings" title="Settings">☰</button>
+    </div>
   </header>
+
+  <div id="faceWrap">
+    <iframe id="faceFrame" src="/face" title="Face"></iframe>
+  </div>
+
+  <main>
+    <div id="log" aria-live="polite"></div>
+  </main>
+
   <form id="f" onsubmit="return false">
       <textarea id="m" placeholder="तुमचा संदेश लिहा…" rows="1" required></textarea>
       <div class="row">
@@ -120,8 +141,18 @@ CHAT_PAGE = """<!DOCTYPE html>
         <button id="send" type="submit">Send</button>
       </div>
   </form>
-  <main>
-    <div id="log" aria-live="polite"></div>
+
+  <div id="drawer" hidden>
+    <div class="drawer__head">
+      <strong>Settings</strong>
+      <button type="button" id="drawerClose" class="ghost">Close</button>
+    </div>
+    <div class="drawer__body">
+    <div id="brain" class="sub">Checking the local model…</div>
+    <div id="caps" class="sub">Checking what this machine can do…</div>
+    <div id="nextStep" class="sub"></div>
+    <div id="machineWarn" class="sub"></div>
+    <div class="sub">Runs on this machine. Nothing leaves it. · <a href="/face">Face</a></div>
   <div class="row" style="gap:8px;">
     <button type="button" id="clear-chat" class="ghost">Clear conversation</button>
     <button type="button" id="exportBtn" class="ghost">Export my data</button>
@@ -221,9 +252,10 @@ CHAT_PAGE = """<!DOCTYPE html>
         <div id="memList" class="empty">Open to load.</div>
       </div>
     </details>
-  </main>
-  <div class="err" id="err"></div>
-<script>
+    </div>
+  </div>
+
+  <script>
   var brainBox = document.getElementById("brain");
 
   function showBrain() {
@@ -293,6 +325,28 @@ CHAT_PAGE = """<!DOCTYPE html>
   showCaps();
 
   var log = document.getElementById("log");
+  var FACE_KEY = "tazvera_face_mode";
+  var faceBtn = document.getElementById("faceBtn");
+
+  function setFaceMode(on) {
+    document.body.classList.toggle("face-mode", Boolean(on));
+    faceBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    try { localStorage.setItem(FACE_KEY, on ? "1" : "0"); } catch (error) { /* private mode */ }
+  }
+
+  try { setFaceMode(localStorage.getItem(FACE_KEY) === "1"); } catch (error) { setFaceMode(false); }
+  faceBtn.addEventListener("click", function () {
+    setFaceMode(!document.body.classList.contains("face-mode"));
+  });
+
+  var drawer = document.getElementById("drawer");
+  document.getElementById("menuBtn").addEventListener("click", function () {
+    drawer.hidden = false;
+  });
+  document.getElementById("drawerClose").addEventListener("click", function () {
+    drawer.hidden = true;
+  });
+
   var form = document.getElementById("f");
   var input = document.getElementById("m");
   var lang = document.getElementById("lang");
