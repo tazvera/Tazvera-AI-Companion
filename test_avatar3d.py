@@ -73,4 +73,4 @@ def test_the_old_3d_page_now_points_at_the_one_face():
     response = client().get("/avatar3d", follow_redirects=False)
 
     assert response.status_code == 307
-    assert response.headers["location"] == "/robot2050"
+    assert response.headers["location"] == "/face"

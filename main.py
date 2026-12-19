@@ -1082,20 +1082,25 @@ def create_app(
     if static_dir.is_dir():
         application.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
 
-        @application.get("/robot2050", include_in_schema=False)
-        def robot_2050_page() -> FileResponse:
-            """The one face this project shows: a 2050 visor, not a human likeness."""
+        @application.get("/face", include_in_schema=False)
+        def face_page() -> FileResponse:
+            """The one face this project shows: a visor, not a human likeness."""
             return FileResponse(static_dir / "robot2050" / "index.html")
+
+        @application.get("/robot2050", include_in_schema=False)
+        def robot_2050_page() -> RedirectResponse:
+            """The old name for the face. Kept so an old bookmark still works."""
+            return RedirectResponse("/face", status_code=307)
 
         @application.get("/avatar", include_in_schema=False)
         def avatar_page() -> RedirectResponse:
             """The old 2D face. There is one face now, so old links point at it."""
-            return RedirectResponse("/robot2050", status_code=307)
+            return RedirectResponse("/face", status_code=307)
 
         @application.get("/avatar3d", include_in_schema=False)
         def avatar_3d_page() -> RedirectResponse:
             """The old 3D head. Kept as a redirect so a bookmark still works."""
-            return RedirectResponse("/robot2050", status_code=307)
+            return RedirectResponse("/face", status_code=307)
 
     @application.get("/")
     def home() -> dict[str, str]:
