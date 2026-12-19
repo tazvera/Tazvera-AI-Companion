@@ -360,3 +360,10 @@ def test_the_page_can_import_a_batch():
     assert 'fetch("/ecosystem/import"' in body
     assert "That is not valid JSON." in body
     assert "Fix the refused titles and send them again." in body
+
+
+def test_the_form_cannot_navigate_away_and_lose_the_message():
+    body = client().get("/ui").text
+
+    assert '<form id="f" onsubmit="return false">' in body
+    assert 'var key = (keyBox && keyBox.value ? keyBox.value : "").trim();' in body
