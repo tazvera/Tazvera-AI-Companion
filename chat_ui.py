@@ -164,7 +164,7 @@ CHAT_PAGE = """<!DOCTYPE html>
     <div id="caps" class="sub">Checking what this machine can do…</div>
     <div id="nextStep" class="sub"></div>
     <div id="machineWarn" class="sub"></div>
-    <div class="sub">Runs on this machine. Nothing leaves it. · <a href="/face">Face</a></div>
+    <div class="sub">Runs on this machine. Nothing leaves it. · <a href="/face">Face</a> · <a href="/wallet">Wallet</a> · <a href="/chain">Chain</a></div>
   <h2 class="drawer__title">Wallet</h2>
     <div id="walletLine" class="sub">Not read yet.</div>
 

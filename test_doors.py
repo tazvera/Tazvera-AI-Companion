@@ -35,3 +35,10 @@ def test_the_face_is_shared_not_copied(tmp_path):
     assert "/face" in api.get("/ui").text
     assert "getContext(" not in api.get("/wallet").text
     assert "getContext(" not in api.get("/chain").text
+
+
+def test_the_companion_links_to_the_other_doors(tmp_path):
+    body = client(tmp_path).get("/ui").text
+
+    for door in ("/face", "/wallet", "/chain"):
+        assert f'href="{door}"' in body, door
