@@ -418,3 +418,9 @@ def test_the_drawer_shows_a_read_only_wallet_balance():
     assert '<h2 class="drawer__title">Wallet</h2>' in body
     assert 'fetch("/wallet/balance"' in body
     assert "read-only" in body
+
+
+def test_the_wallet_line_says_when_it_was_read():
+    body = client().get("/ui").text
+
+    assert "read \" + result.body.fetched_at.slice(11, 19)" in body

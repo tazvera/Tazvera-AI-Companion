@@ -409,8 +409,9 @@ CHAT_PAGE = """<!DOCTYPE html>
           line.textContent = "Not connected: " + String(result.body.detail || "no wallet endpoint.");
           return;
         }
+        var when = result.body.fetched_at ? " · read " + result.body.fetched_at.slice(11, 19) + " UTC" : "";
         line.textContent = result.body.balance + " " + result.body.symbol +
-          " · " + result.body.net + " · read-only";
+          " · " + result.body.net + " · read-only" + when;
       })
       .catch(function () { line.textContent = "Could not read the wallet."; });
   }
