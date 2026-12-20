@@ -62,6 +62,7 @@ from ecosystem import TOPICS, EcosystemFactError, coverage, topic_of, validate
 from ecosystem_seed import seed as seed_ecosystem_facts
 from ecosystem_eval import load_questions, run as run_ecosystem_eval
 from selfcheck import build_selfcheck
+from wallet_context import asks_about_balance, context_line
 from wallet_read import WalletReadUnavailable, read_balance
 from vision_scene import SceneCache, scene_status
 from vision_describe import (
@@ -1266,6 +1267,19 @@ def create_app(
                 past_context = past
 
         told = knowledge_base.as_context(message, limit=3)
+
+        # The wallet is read only when the question is about it, so an ordinary
+        # chat never waits on a network call.
+        if config.wallet_read_url and config.wallet_address and asks_about_balance(message):
+            try:
+                snapshot = read_balance(
+                    config.wallet_read_url, config.wallet_address, config.wallet_net
+                )
+            except WalletReadUnavailable:
+                pass
+            else:
+                line = context_line(snapshot)
+                told = f"{told}\n{line}" if told else line
         if told:
             memory_context = f"{memory_context}\n{told}" if memory_context else told
 
