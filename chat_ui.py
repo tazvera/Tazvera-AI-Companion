@@ -384,6 +384,13 @@ CHAT_PAGE = """<!DOCTYPE html>
   var keyBox = document.getElementById("key");
 
   // The key is optional and lives only in this input, never in storage.
+  // The key is remembered on this device only, so the other doors can send it too.
+  var KEY_STORE = "tazvera_key";
+  try { keyBox.value = localStorage.getItem(KEY_STORE) || ""; } catch (error) { /* private mode */ }
+  keyBox.addEventListener("change", function () {
+    try { localStorage.setItem(KEY_STORE, keyBox.value.trim()); } catch (error) { /* private mode */ }
+  });
+
   function apiHeaders(extra) {
     var headers = extra || {};
     var key = (keyBox && keyBox.value ? keyBox.value : "").trim();

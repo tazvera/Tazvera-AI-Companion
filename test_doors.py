@@ -42,3 +42,21 @@ def test_the_companion_links_to_the_other_doors(tmp_path):
 
     for door in ("/face", "/wallet", "/chain"):
         assert f'href="{door}"' in body, door
+
+
+def test_the_doors_can_send_the_client_key(tmp_path):
+    api = client(tmp_path)
+
+    for door in ("/wallet", "/chain"):
+        body = api.get(door).text
+        assert "X-Tazvera-Key" in body, door
+        assert 'localStorage.getItem("tazvera_key")' in body, door
+
+    assert 'localStorage.setItem(KEY_STORE' in api.get("/ui").text
+
+
+def test_a_door_without_the_key_says_where_to_put_it(tmp_path):
+    body = client(tmp_path).get("/wallet").text
+
+    assert "Key needed" in body
+    assert 'href="/ui"' in body
