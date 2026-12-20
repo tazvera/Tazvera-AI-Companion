@@ -410,3 +410,11 @@ def test_the_drawer_has_named_sections_and_fills_on_open():
     assert '<h2 class="drawer__title">Conversation</h2>' in body
     for loader in ("loadActions()", "loadCoverage()", "loadEvents()", "loadKnowledge()", "loadMemories()"):
         assert loader in body, loader
+
+
+def test_the_drawer_shows_a_read_only_wallet_balance():
+    body = client().get("/ui").text
+
+    assert '<h2 class="drawer__title">Wallet</h2>' in body
+    assert 'fetch("/wallet/balance"' in body
+    assert "read-only" in body

@@ -165,6 +165,9 @@ CHAT_PAGE = """<!DOCTYPE html>
     <div id="nextStep" class="sub"></div>
     <div id="machineWarn" class="sub"></div>
     <div class="sub">Runs on this machine. Nothing leaves it. · <a href="/face">Face</a></div>
+  <h2 class="drawer__title">Wallet</h2>
+    <div id="walletLine" class="sub">Not read yet.</div>
+
   <h2 class="drawer__title">Conversation</h2>
   <div class="row" style="gap:8px;">
     <button type="button" id="clear-chat" class="ghost">Clear conversation</button>
@@ -370,6 +373,7 @@ CHAT_PAGE = """<!DOCTYPE html>
       loadEvents();
       loadKnowledge();
       loadMemories();
+      loadWallet();
     } catch (error) { /* a section that is off stays empty */ }
   });
 
@@ -391,6 +395,25 @@ CHAT_PAGE = """<!DOCTYPE html>
   var remember = document.getElementById("remember");
   var memPanel = document.getElementById("memPanel");
   var memList = document.getElementById("memList");
+
+  // Read-only: a balance, and nothing else. The AI cannot move money.
+  function loadWallet() {
+    var line = document.getElementById("walletLine");
+    line.textContent = "Reading…";
+    fetch("/wallet/balance", { headers: apiHeaders() })
+      .then(function (response) {
+        return response.json().then(function (body) { return { ok: response.ok, body: body }; });
+      })
+      .then(function (result) {
+        if (!result.ok) {
+          line.textContent = "Not connected: " + String(result.body.detail || "no wallet endpoint.");
+          return;
+        }
+        line.textContent = result.body.balance + " " + result.body.symbol +
+          " · " + result.body.net + " · read-only";
+      })
+      .catch(function () { line.textContent = "Could not read the wallet."; });
+  }
 
   function loadMemories() {
     memList.className = "";
