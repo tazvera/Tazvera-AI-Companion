@@ -45,6 +45,7 @@ def build_selfcheck(
     machine: dict | None = None,
     ecosystem: dict | None = None,
     wallet_ready: bool = False,
+    coverage: dict | None = None,
 ) -> dict:
     """Turn the individual statuses into one list with the next step attached."""
     report = SelfCheck()
@@ -140,6 +141,18 @@ def build_selfcheck(
             fix="Set WALLET_READ_URL and WALLET_ADDRESS to read a balance.",
         )
     )
+
+    if coverage is not None:
+        answered = int(coverage.get("answered", 0))
+        total = int(coverage.get("total", 0))
+        report.add(
+            Check(
+                name="knowledge_coverage",
+                works=total > 0 and answered == total,
+                detail=f"{answered} of {total} shipped questions answered from a sourced fact",
+                fix="Add the missing facts with POST /ecosystem/facts, source included.",
+            )
+        )
 
     report.add(
         Check(

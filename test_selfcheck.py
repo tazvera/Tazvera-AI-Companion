@@ -136,3 +136,14 @@ def test_without_an_ecosystem_report_nothing_is_claimed():
     body = report()
 
     assert "chain_knowledge" not in [c["name"] for c in body["checks"]]
+
+
+def test_the_self_check_reports_knowledge_coverage():
+    body = report(
+        facts=32,
+        coverage={"answered": 60, "total": 60},
+    )
+
+    check = [c for c in body["checks"] if c["name"] == "knowledge_coverage"][0]
+    assert check["works"] is True
+    assert "60 of 60" in check["detail"]

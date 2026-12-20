@@ -925,10 +925,20 @@ def create_app(
             ecosystem_questions, knowledge_base.search
         ).to_dict()
 
+        wallet_questions = load_questions(
+            Path(__file__).resolve().parent / "training" / "wallet_questions.jsonl"
+        )
+        wallet_report = run_ecosystem_eval(wallet_questions, knowledge_base.search).to_dict()
+        coverage_report = {
+            "answered": ecosystem_report["answered"] + wallet_report["answered"],
+            "total": ecosystem_report["total"] + wallet_report["total"],
+        }
+
         return build_selfcheck(
             machine=read_machine().to_dict(),
             ecosystem=ecosystem_report,
             wallet_ready=bool(config.wallet_read_url and config.wallet_address),
+            coverage=coverage_report,
             model_name=brain.name,
             memory_ready=bool(config.memory_enabled and memory_store is not None),
             vision=vision,
