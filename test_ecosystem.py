@@ -185,3 +185,17 @@ def test_an_empty_batch_is_refused(tmp_path):
     response = api(tmp_path).post("/ecosystem/import", json={"facts": []})
 
     assert response.status_code == 422
+
+
+def test_the_chain_page_lists_every_topic(tmp_path):
+    body = api(tmp_path).get("/chain").text
+
+    for topic in TOPICS:
+        assert topic in body
+    assert "sourced fact" in body
+
+
+def test_an_empty_topic_says_so(tmp_path):
+    body = api(tmp_path).get("/chain").text
+
+    assert "no sourced fact yet" in body
