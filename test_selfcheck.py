@@ -35,9 +35,9 @@ def test_a_bare_machine_reports_everything_missing():
     assert body["working"] == []
     assert set(body["missing"]) == {
         "brain", "memory", "eyes_presence", "eyes_description",
-        "ears", "mouth", "what_it_knows",
+        "ears", "mouth", "wallet", "what_it_knows",
     }
-    assert len(body["next_steps"]) == 7
+    assert len(body["next_steps"]) == 8
 
 
 def test_a_finished_machine_reports_complete():
@@ -48,6 +48,7 @@ def test_a_finished_machine_reports_complete():
         voice={"speech_to_text": True, "text_to_speech": True},
         facts=3,
         events=2,
+        wallet_ready=True,
     )
 
     assert body["complete"] is True

@@ -44,6 +44,7 @@ def build_selfcheck(
     events: int,
     machine: dict | None = None,
     ecosystem: dict | None = None,
+    wallet_ready: bool = False,
 ) -> dict:
     """Turn the individual statuses into one list with the next step attached."""
     report = SelfCheck()
@@ -128,6 +129,17 @@ def build_selfcheck(
                 ),
             )
         )
+
+    report.add(
+        Check(
+            name="wallet",
+            works=wallet_ready,
+            detail="a read-only balance endpoint is configured"
+            if wallet_ready
+            else "no wallet endpoint is configured",
+            fix="Set WALLET_READ_URL and WALLET_ADDRESS to read a balance.",
+        )
+    )
 
     report.add(
         Check(
