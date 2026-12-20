@@ -64,6 +64,7 @@ from ecosystem_eval import load_questions, run as run_ecosystem_eval
 from selfcheck import build_selfcheck
 from wallet_context import asks_about_balance, context_line
 from wallet_page import WALLET_PAGE
+from chain_page import render as render_chain_page
 from wallet_read import WalletReadUnavailable, read_balance
 from vision_scene import SceneCache, scene_status
 from vision_describe import (
@@ -1126,6 +1127,11 @@ def create_app(
     static_dir = FilePath(__file__).resolve().parent / "static"
     if static_dir.is_dir():
         application.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
+
+        @application.get("/chain", include_in_schema=False)
+        def chain_page() -> HTMLResponse:
+            """The chain door: which topics have a sourced fact, and which do not."""
+            return HTMLResponse(render_chain_page(coverage(knowledge_base.all())["counts"]))
 
         @application.get("/wallet", include_in_schema=False)
         def wallet_page() -> HTMLResponse:
