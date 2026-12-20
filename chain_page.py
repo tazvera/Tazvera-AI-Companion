@@ -40,7 +40,14 @@ TEMPLATE = """<!DOCTYPE html>
     <p class="foot"><a href="/ui">Ask the companion</a></p>
   </div>
   <script>
-    fetch("/ecosystem/eval?set=chain", {{ headers: {{}} }})
+    function keyHeaders() {{
+      try {{
+        var key = localStorage.getItem("tazvera_key") || "";
+        return key ? {{ "X-Tazvera-Key": key }} : {{}};
+      }} catch (error) {{ return {{}}; }}
+    }}
+
+    fetch("/ecosystem/eval?set=chain", {{ headers: keyHeaders() }})
       .then(function (r) {{ return r.json(); }})
       .then(function (body) {{
         document.getElementById("coverage").textContent =

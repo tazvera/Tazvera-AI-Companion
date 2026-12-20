@@ -32,7 +32,14 @@ WALLET_PAGE = """<!DOCTYPE html>
     <p><a href="/ui">Back to the companion</a></p>
   </div>
   <script>
-    fetch("/wallet/balance", { headers: {} })
+    function keyHeaders() {
+      try {
+        var key = localStorage.getItem("tazvera_key") || "";
+        return key ? { "X-Tazvera-Key": key } : {};
+      } catch (error) { return {}; }
+    }
+
+    fetch("/wallet/balance", { headers: keyHeaders() })
       .then(function (response) {
         return response.json().then(function (body) { return { ok: response.ok, body: body }; });
       })
@@ -40,6 +47,11 @@ WALLET_PAGE = """<!DOCTYPE html>
         var balance = document.getElementById("balance");
         var note = document.getElementById("note");
         if (!result.ok) {
+          if (response.status === 401 || response.status === 403) {
+            balance.textContent = "Key needed";
+            note.innerHTML = 'Open <a href="/ui">the companion</a> and type the client key once; this page will use it.';
+            return;
+          }
           balance.textContent = "Not connected";
           note.textContent = String(result.body.detail || "No wallet endpoint is configured.");
           return;
