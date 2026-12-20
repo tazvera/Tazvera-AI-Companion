@@ -62,6 +62,7 @@ from ecosystem import TOPICS, EcosystemFactError, coverage, topic_of, validate
 from ecosystem_seed import seed as seed_ecosystem_facts
 from ecosystem_eval import load_questions, run as run_ecosystem_eval
 from selfcheck import build_selfcheck
+from checkin import asks_for_a_checkin, line_for as checkin_line, note as checkin_note
 from wallet_context import asks_about_balance, context_line
 from wallet_page import WALLET_PAGE
 from chain_page import render as render_chain_page
@@ -1127,6 +1128,19 @@ def create_app(
     static_dir = FilePath(__file__).resolve().parent / "static"
     if static_dir.is_dir():
         application.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
+
+        @application.get(
+            "/checkin",
+            dependencies=[Depends(require_client_key), Depends(require_session)],
+        )
+        def checkin(language: str = Query("mr")) -> dict[str, Any]:
+            """A question, never a diagnosis. It cannot see how you feel."""
+            return {
+                "line": checkin_line(language),
+                "claims_to_read_feelings": False,
+                "reads_heartbeat": False,
+                "note": checkin_note(),
+            }
 
         @application.get("/chain", include_in_schema=False)
         def chain_page() -> HTMLResponse:
