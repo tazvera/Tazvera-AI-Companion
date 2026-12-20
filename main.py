@@ -30,7 +30,7 @@ from uuid import uuid4
 from pathlib import Path as FilePath
 from typing import Any, Literal
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, RedirectResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -841,11 +841,28 @@ def create_app(
         "/ecosystem/eval",
         dependencies=[Depends(require_client_key), Depends(require_session)],
     )
-    def ecosystem_eval() -> dict[str, Any]:
-        """How many of the chain questions the stored facts can answer."""
-        questions = load_questions(
-            Path(__file__).resolve().parent / "training" / "ecosystem_questions.jsonl"
-        )
+    def ecosystem_eval(set_name: str = Query("all", alias="set")) -> dict[str, Any]:
+        """How many of the shipped questions the stored facts can answer.
+
+        `set_name` is chain, wallet, or all — the same measurement for both, so
+        one call answers "does it know our chain and our wallet".
+        """
+        root = Path(__file__).resolve().parent / "training"
+        wanted = {
+            "chain": ["ecosystem_questions.jsonl"],
+            "wallet": ["wallet_questions.jsonl"],
+            "all": ["ecosystem_questions.jsonl", "wallet_questions.jsonl"],
+        }.get(set_name)
+
+        if wanted is None:
+            raise HTTPException(
+                status_code=422, detail="set must be one of: chain, wallet, all."
+            )
+
+        questions = []
+        for name in wanted:
+            questions.extend(load_questions(root / name))
+
         report = run_ecosystem_eval(questions, knowledge_base.search)
         return report.to_dict()
 

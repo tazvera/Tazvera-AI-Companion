@@ -83,3 +83,23 @@ def test_seeding_can_be_switched_off(tmp_path):
     body = client.get("/ecosystem/eval").json()
 
     assert body["answered"] == 0
+
+
+def test_the_evaluation_covers_chain_and_wallet(tmp_path):
+    client = TestClient(create_app(Settings(knowledge_path=str(tmp_path / "k.json"))))
+
+    everything = client.get("/ecosystem/eval").json()
+    chain = client.get("/ecosystem/eval?set=chain").json()
+    wallet = client.get("/ecosystem/eval?set=wallet").json()
+
+    assert everything["total"] == chain["total"] + wallet["total"]
+    assert chain["total"] >= 30
+    assert wallet["total"] >= 20
+
+
+def test_an_unknown_set_is_refused(tmp_path):
+    client = TestClient(create_app(Settings(knowledge_path=str(tmp_path / "k.json"))))
+
+    response = client.get("/ecosystem/eval?set=everything")
+
+    assert response.status_code == 422
