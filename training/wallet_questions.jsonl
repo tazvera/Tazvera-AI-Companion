@@ -1,0 +1,26 @@
+{"topic": "wallet", "language": "mr", "question": "वॉलेटमध्ये शिल्लक कशी बघू?"}
+{"topic": "wallet", "language": "hi", "question": "वॉलेट में बैलेंस कैसे देखूँ?"}
+{"topic": "wallet", "language": "en", "question": "How do I see my wallet balance?"}
+{"topic": "wallet", "language": "mr", "question": "वॉलेट कुठे सुरू होतं, कोणत्या नेटवर्कवर?"}
+{"topic": "wallet", "language": "hi", "question": "वॉलेट किस नेटवर्क पर शुरू होता है?"}
+{"topic": "wallet", "language": "en", "question": "Which network does a new wallet start on?"}
+{"topic": "wallet", "language": "mr", "question": "वॉलेटमध्ये पैसे पाठवताना काय विचारतं?"}
+{"topic": "wallet", "language": "hi", "question": "वॉलेट से पैसे भेजते समय क्या पूछता है?"}
+{"topic": "wallet", "language": "en", "question": "What does the wallet ask before sending?"}
+{"topic": "wallet", "language": "mr", "question": "टेस्ट टोकन कसा मिळेल?"}
+{"topic": "wallet", "language": "en", "question": "Is there a test token faucet?"}
+{"topic": "security", "language": "mr", "question": "माझे १२ शब्द कोणाला सांगायचे?"}
+{"topic": "security", "language": "hi", "question": "मेरे 12 शब्द किसे बताने चाहिए?"}
+{"topic": "security", "language": "en", "question": "Who should I give my 12 words to?"}
+{"topic": "security", "language": "mr", "question": "कोणी प्रायव्हेट की मागितली तर?"}
+{"topic": "security", "language": "hi", "question": "कोई प्राइवेट की माँगे तो क्या करूँ?"}
+{"topic": "security", "language": "en", "question": "Someone is asking for my private key. What do I do?"}
+{"topic": "security", "language": "mr", "question": "सुरक्षा समस्या कुठे कळवू?"}
+{"topic": "security", "language": "hi", "question": "सुरक्षा समस्या कहाँ बताऊँ?"}
+{"topic": "security", "language": "en", "question": "Where do I report a security problem?"}
+{"topic": "official", "language": "mr", "question": "वॉलेट आज कुठे चालू आहे?"}
+{"topic": "official", "language": "hi", "question": "वॉलेट आज कहाँ चालू है?"}
+{"topic": "official", "language": "en", "question": "Where does the wallet run today?"}
+{"topic": "unfinished", "language": "mr", "question": "वॉलेटमध्ये अजून काय तयार नाही?"}
+{"topic": "unfinished", "language": "hi", "question": "वॉलेट में अभी क्या तैयार नहीं है?"}
+{"topic": "unfinished", "language": "en", "question": "What is not built in the wallet yet?"}
