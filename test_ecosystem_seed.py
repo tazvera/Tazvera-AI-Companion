@@ -48,3 +48,38 @@ def test_what_the_person_adds_is_not_overwritten(tmp_path):
     seed(store, FACTS)
 
     assert any(entry.title == "fees: my note" for entry in store.all())
+
+
+def test_a_changed_fact_file_is_picked_up(tmp_path):
+    """An install that was seeded once must not keep a stale copy for ever."""
+    facts = tmp_path / "facts.jsonl"
+    facts.write_text(
+        '{"topic": "fees", "title": "Old", "body": "old text", "source": "tazvera/x @ 1"}',
+        encoding="utf-8",
+    )
+    store = KnowledgeBase(path=tmp_path / "k.json")
+    seed(store, facts)
+
+    facts.write_text(
+        '{"topic": "fees", "title": "New", "body": "new text", "source": "tazvera/x @ 2"}',
+        encoding="utf-8",
+    )
+    added = seed(store, facts)
+
+    titles = [entry.title for entry in store.all()]
+    assert added == 1
+    assert any("New" in title for title in titles)
+    assert not any("Old" in title for title in titles)
+
+
+def test_refreshing_keeps_what_the_person_wrote(tmp_path):
+    facts = tmp_path / "facts.jsonl"
+    facts.write_text('{"topic": "fees", "title": "A", "body": "a", "source": "tazvera/x @ 1"}', encoding="utf-8")
+    store = KnowledgeBase(path=tmp_path / "k.json")
+    seed(store, facts)
+    store.add(title="fees: mine", body="माझी नोंद", source="माझा स्रोत")
+
+    facts.write_text('{"topic": "fees", "title": "B", "body": "b", "source": "tazvera/x @ 2"}', encoding="utf-8")
+    seed(store, facts)
+
+    assert any(entry.title == "fees: mine" for entry in store.all())
