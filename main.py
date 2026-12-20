@@ -910,6 +910,7 @@ def create_app(
         return build_selfcheck(
             machine=read_machine().to_dict(),
             ecosystem=ecosystem_report,
+            wallet_ready=bool(config.wallet_read_url and config.wallet_address),
             model_name=brain.name,
             memory_ready=bool(config.memory_enabled and memory_store is not None),
             vision=vision,
