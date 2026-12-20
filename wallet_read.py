@@ -9,9 +9,15 @@ import json
 import urllib.error
 import urllib.parse
 import urllib.request
+import time
 from dataclasses import dataclass
+from datetime import datetime, timezone
 
 DEFAULT_TIMEOUT_SECONDS = 8.0
+# A balance does not change every second, and a chat should not hammer
+# somebody else's RPC. Fifteen seconds is short enough to feel live.
+CACHE_SECONDS = 15.0
+_CACHE: dict[tuple[str, str, str], tuple[float, "WalletSnapshot"]] = {}
 
 
 class WalletReadUnavailable(RuntimeError):
@@ -25,6 +31,7 @@ class WalletSnapshot:
     symbol: str
     source: str
     net: str = "shardeum"
+    fetched_at: str = ""
 
     def to_dict(self) -> dict:
         return {
@@ -33,6 +40,7 @@ class WalletSnapshot:
             "symbol": self.symbol,
             "source": self.source,
             "net": self.net,
+            "fetched_at": self.fetched_at,
             "read_only": True,
         }
 
@@ -52,6 +60,10 @@ def read_balance(
         raise WalletReadUnavailable("No wallet address is configured. Set WALLET_ADDRESS.")
 
     # The wallet endpoint takes a network and an address: /api/wallet-balance?net=…&address=…
+    cached = _CACHE.get((base_url, address, net))
+    if cached and (time.monotonic() - cached[0]) < CACHE_SECONDS:
+        return cached[1]
+
     query = urllib.parse.urlencode({"net": net, "address": address})
     url = f"{base_url.rstrip('/')}?{query}"
 
@@ -64,10 +76,13 @@ def read_balance(
     if not isinstance(body, dict) or "balance" not in body:
         raise WalletReadUnavailable("The wallet endpoint did not return a balance.")
 
-    return WalletSnapshot(
+    snapshot = WalletSnapshot(
         address=address,
         balance=str(body.get("balance")),
         symbol=str(body.get("symbol", "")),
         source=base_url,
         net=net,
+        fetched_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
     )
+    _CACHE[(base_url, address, net)] = (time.monotonic(), snapshot)
+    return snapshot

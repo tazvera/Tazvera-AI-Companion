@@ -78,3 +78,28 @@ def test_the_adapter_asks_for_the_network_too(monkeypatch):
     query = urllib.parse.parse_qs(urllib.parse.urlparse(captured["url"]).query)
     assert query["net"] == ["bnb"]
     assert query["address"] == ["0xabc"]
+
+
+def test_a_second_read_uses_the_cache(monkeypatch):
+    import wallet_read
+
+    calls = {"n": 0}
+
+    class FakeResponse:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self): return b'{"balance": "2", "symbol": "BNB"}'
+
+    def fake_urlopen(url, timeout=None):
+        calls["n"] += 1
+        return FakeResponse()
+
+    monkeypatch.setattr(wallet_read.urllib.request, "urlopen", fake_urlopen)
+    wallet_read._CACHE.clear()
+
+    first = wallet_read.read_balance("https://w.example/api", "0xabc", "bnb")
+    second = wallet_read.read_balance("https://w.example/api", "0xabc", "bnb")
+
+    assert calls["n"] == 1
+    assert first.balance == second.balance
+    assert second.fetched_at, "the snapshot says when it was read"
