@@ -63,6 +63,7 @@ from ecosystem_seed import seed as seed_ecosystem_facts
 from ecosystem_eval import load_questions, run as run_ecosystem_eval
 from selfcheck import build_selfcheck
 from wallet_context import asks_about_balance, context_line
+from wallet_page import WALLET_PAGE
 from wallet_read import WalletReadUnavailable, read_balance
 from vision_scene import SceneCache, scene_status
 from vision_describe import (
@@ -1125,6 +1126,11 @@ def create_app(
     static_dir = FilePath(__file__).resolve().parent / "static"
     if static_dir.is_dir():
         application.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
+
+        @application.get("/wallet", include_in_schema=False)
+        def wallet_page() -> HTMLResponse:
+            """The wallet door: one balance, read-only, nothing else."""
+            return HTMLResponse(WALLET_PAGE)
 
         @application.get("/face", include_in_schema=False)
         def face_page() -> FileResponse:

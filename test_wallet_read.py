@@ -103,3 +103,11 @@ def test_a_second_read_uses_the_cache(monkeypatch):
     assert calls["n"] == 1
     assert first.balance == second.balance
     assert second.fetched_at, "the snapshot says when it was read"
+
+
+def test_the_wallet_page_shows_one_number_and_no_send():
+    body = api().get("/wallet").text
+
+    assert "Wallet · read only" in body
+    assert 'fetch("/wallet/balance"' in body
+    assert "send" not in body.lower().replace("nothing can be sent", "")
