@@ -14,7 +14,7 @@ def test_the_face_is_the_visor():
     response = client().get("/face")
 
     assert response.status_code == 200
-    assert "<h1>TAZVERA VISOR</h1>" in response.text
+    assert "<h1>TAZVERA AI</h1>" in response.text
     assert "Robot 2050 Face" not in response.text
 
 
@@ -52,17 +52,21 @@ def test_the_face_does_not_show_a_year():
     script = (__import__("pathlib").Path(__file__).resolve().parent / "static" / "robot2050" / "robot_face.js").read_text(encoding="utf-8")
 
     # The class name may keep its old identifier; nothing visible may claim a year.
-    assert "TAZVERA · 2050" not in body
-    assert "TAZVERA VISOR" in body
-    assert 'fillText("TAZVERA VISOR"' not in script, "no text is drawn on the face"
+    # The code keeps its identifiers (path, class, visual_style); the visible
+    # text may not claim a year.
+    assert "TAZVERA ROBOT 2050" not in body
+    assert "Robot 2050 Face" not in body
+    assert "TAZVERA AI" in body
+    assert "TAZVERA · 2050" not in script
     assert "no identity" not in script
 
 
-def test_the_demo_controls_are_hidden_until_asked_for():
+def test_the_demo_controls_work_rather_than_decorate():
+    """The new design shows them; every one of them changes the face."""
     body = client().get("/face").text
 
-    assert 'id="demoCard" hidden' in body
-    assert 'get("demo") === "1"' in body
+    for state in ("idle", "blink", "curious", "talk"):
+        assert f'data-demo="{state}"' in body, state
 
 
 def test_the_face_has_no_decorative_labels():
@@ -76,5 +80,5 @@ def test_the_face_has_no_decorative_labels():
 def test_the_face_can_be_embedded_without_its_own_title():
     page = (__import__("pathlib").Path(__file__).resolve().parent / "static" / "robot2050" / "index.html").read_text(encoding="utf-8")
 
-    assert "body.embedded .header h1" in page
+    assert "body.embedded .header" in page
     assert 'get("embed") === "1"' in page

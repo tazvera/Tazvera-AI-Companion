@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tazvera — Visor</title>
+  <title>Tazvera AI</title>
   <style>
     :root {
       --bg: #030506;
@@ -52,7 +52,7 @@
       color: var(--accent2);
       letter-spacing: 0.04em;
     }
-    .badge-unused {
+    .badge {
       font-size: 10px;
       color: var(--muted);
       border: 1px solid var(--line);
@@ -62,12 +62,14 @@
     #face {
       width: 100%;
       max-width: 360px;
-      aspect-ratio: 1;
+      aspect-ratio: 1 / 1.15;
       display: block;
       margin: 0 auto;
-      border-radius: 18px;
-      border: 1px solid rgba(61, 255, 240, 0.15);
-      background: #05080c;
+      border-radius: 22px;
+      border: none;
+      outline: none;
+      background: transparent;
+      box-shadow: none;
     }
     .hint {
       margin-top: 10px;
@@ -102,21 +104,23 @@
     }
     .row { margin-top: 8px; }
     input[type="range"] { width: 100%; }
-    body.embedded .header h1,
-  body.embedded .hint { display: none; }
-</style>
+      body.embedded .header { display: none; }
+  </style>
 </head>
 <body>
   <div class="shell">
     <div class="card">
       <div class="header">
-        <h1>TAZVERA VISOR</h1>
+        <h1>TAZVERA AI</h1>
       </div>
-      <canvas id="face" width="360" height="360" aria-label="Futuristic robot companion face"></canvas>
-      <p class="hint">Runs on this machine. Nothing leaves it.</p>
+      <canvas id="face" width="360" height="414" aria-label="Futuristic robot companion face"></canvas>
+      <p class="hint">
+        Tazvera AI — futuristic robot visor face. Runs on this machine. Nothing leaves it.
+        Gaze / blink / mouth / head come from avatar state (or the demo controls below).
+      </p>
     </div>
 
-    <div class="card" id="demoCard" hidden>
+    <div class="card">
       <div class="grid">
         <button type="button" data-demo="idle" class="active">Idle</button>
         <button type="button" data-demo="talk">Talking</button>
@@ -136,17 +140,14 @@
     </div>
   </div>
 
-  <script src="/static/robot2050/robot_face.js"></script>
   <script>
     if (new URLSearchParams(location.search).get("embed") === "1") {
       document.body.classList.add("embedded");
     }
+  </script>
+  <script src="/static/robot2050/robot_face.js"></script>
+  <script>
     const canvas = document.getElementById("face");
-    // The controls are for testing. A person using the face should just see it.
-    if (new URLSearchParams(location.search).get("demo") === "1") {
-      document.getElementById("demoCard").hidden = false;
-    }
-
     const face = new Robot2050Face(canvas);
 
     const demos = {
