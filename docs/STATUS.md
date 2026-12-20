@@ -27,6 +27,7 @@ Written from the code and a real run, not from a plan. If a line here says
 | 3D model loader | works | `/avatar3d`, local `.glb`/`.vrm`, ARKit and VRoid morph names |
 | Lip sync | works | WAV in, mouth-shape timeline out, plays against the audio |
 | Voice status | works | `/voice/status` names the missing piece for ears and mouth separately |
+| Wallet, read-only | works | `/wallet/balance` reads a balance; no key, no send |
 | Take your data | works | `/export` returns memories, events and facts as one JSON document |
 | Self-check | works | `/selfcheck` lists what works and the next step for what does not |
 | Machine fit | works | `/machine` says which models this disk and memory can hold |
