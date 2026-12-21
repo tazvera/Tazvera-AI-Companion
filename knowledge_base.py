@@ -130,7 +130,14 @@ class KnowledgeBase:
         return [by_id[item.id] for item in ranked if item.id in by_id]
 
     def as_context(self, query: str, limit: int = 3) -> str:
-        hits = self.search(query, limit=limit)
+        # Look wider than we will use, so the person's own words are not pushed
+        # out by documentation that happens to score a little higher.
+        hits = self.search(query, limit=max(limit * 3, limit))
+
+        if len(hits) > limit:
+            told_first = [entry for entry in hits if entry.origin != "shipped"]
+            shipped_rest = [entry for entry in hits if entry.origin == "shipped"]
+            hits = (told_first + shipped_rest)[:limit]
         if not hits:
             return ""
 
