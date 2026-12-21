@@ -211,6 +211,8 @@ class ChatRequest(BaseModel):
     # Asked once, on the first memory. true grants it, false refuses it,
     # empty means the question has not been answered yet.
     consent: bool | None = None
+    # Ask for the exact text that was put in front of the model.
+    explain: bool = False
     persona: str = DEFAULT_PERSONA
     # Optional: send the same id on follow-up messages to keep the thread.
     session_id: str = Field(default="", max_length=64)
@@ -252,6 +254,8 @@ class ChatResponse(BaseModel):
     notice: str | None = None
     # The steps the model was given. Visible, so nobody has to guess.
     reasoning_steps: list[str] = Field(default_factory=list)
+    # Present only when the caller asked: the context exactly as sent.
+    context_sent: str | None = None
 
 
 class MemoryEditRequest(BaseModel):
@@ -1722,6 +1726,7 @@ def create_app(
             memory_used_count=memory_used_count,
             memory_saved=memory_saved,
             reasoning_steps=reasoning_steps,
+            context_sent=memory_context if request.explain else None,
             memory_note=(
                 "May I keep this on this machine? Answer once and I will not ask again."
                 if consent_needed
