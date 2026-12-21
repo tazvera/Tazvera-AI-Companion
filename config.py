@@ -83,6 +83,8 @@ class Settings:
     memory_semantic_threshold: float = DEFAULT_MEMORY_SEMANTIC_THRESHOLD
     # hybrid: vectors and words together; semantic: vectors only; lexical: words only.
     memory_semantic_mode: str = "hybrid"
+    # A day's worth of memories. Past this, the day is full and it says so.
+    memory_daily_max: int = 50
     client_api_key: str = field(default="", repr=False)
 
 
@@ -258,6 +260,9 @@ def load_settings(
         ),
         memory_embedding_model_path=source.get(
             "MEMORY_EMBEDDING_MODEL_PATH", ""
+        ),
+        memory_daily_max=_read_positive_int(
+            source.get("MEMORY_DAILY_MAX", "50"), "MEMORY_DAILY_MAX"
         ),
         memory_semantic_mode=(
             source.get("MEMORY_SEMANTIC_MODE", "hybrid").strip().lower()

@@ -205,6 +205,15 @@ class EncryptedMemoryStore:
             connection.commit()
             return cursor.rowcount > 0
 
+    def count_since(self, since_iso: str) -> int:
+        """How many memories were written at or after a moment."""
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT COUNT(*) AS n FROM user_memories WHERE created_at >= ?",
+                (since_iso,),
+            ).fetchone()
+        return int(row["n"])
+
     def delete_memory(self, memory_id: str) -> bool:
         with self._connect() as connection:
             cursor = connection.execute(
