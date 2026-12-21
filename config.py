@@ -125,6 +125,20 @@ def _read_unit_float(value: str, name: str) -> float:
         raise ValueError(f"{name} must be in the range (0, 1]")
     return number
 
+def on_vercel() -> bool:
+    """Vercel sets VERCEL=1 and its disk is read-only apart from /tmp."""
+    return bool(os.environ.get("VERCEL"))
+
+
+def writable(path: str) -> str:
+    """Send a relative data file to /tmp when the working directory is read-only."""
+    if not on_vercel():
+        return path
+    if path.startswith("/") or path.startswith("\\"):
+        return path
+    return os.path.join("/tmp", os.path.basename(path))
+
+
 def load_settings(
     environ: Mapping[str, str] | None = None,
 ) -> Settings:
@@ -216,7 +230,7 @@ def load_settings(
         ai_base_url=source.get("AI_BASE_URL", DEFAULT_AI_BASE_URL),
         chain_rpc_url=source.get("CHAIN_RPC_URL", DEFAULT_CHAIN_RPC_URL),
         memory_db_path=source.get("MEMORY_DB_PATH", DEFAULT_MEMORY_DB_PATH),
-        knowledge_path=source.get("KNOWLEDGE_PATH", "knowledge.json"),
+        knowledge_path=writable(source.get("KNOWLEDGE_PATH", "knowledge.json")),
         wallet_read_url=source.get("WALLET_READ_URL", ""),
         wallet_address=source.get("WALLET_ADDRESS", ""),
         wallet_net=source.get("WALLET_NET", "shardeum"),
