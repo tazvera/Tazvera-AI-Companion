@@ -1293,6 +1293,7 @@ CHAT_PAGE = """<!DOCTYPE html>
           // A placeholder is not an answer. Say so on the bubble itself.
           meta.unshift("no model connected — this is a placeholder, not an answer");
         }
+        if (body.notice) meta.push(body.notice);
         var cls = body.status === "ok" ? "bot" : "bot warn";
         bubble(body.reply, cls, meta.join(" · "));
         remember(cls, body.reply, meta.join(" · "));

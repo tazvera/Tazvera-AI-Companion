@@ -432,3 +432,9 @@ def test_the_page_streams_and_still_has_a_fallback():
     assert 'fetch("/chat/stream"' in body
     assert "function askTheOldWay(text)" in body
     assert "streamFailed" in body
+
+
+def test_the_page_shows_a_language_notice_when_there_is_one():
+    body = client().get("/ui").text
+
+    assert "if (body.notice) meta.push(body.notice);" in body
