@@ -81,6 +81,8 @@ class Settings:
     memory_semantic_enabled: bool = False
     memory_embedding_model_path: str = ""
     memory_semantic_threshold: float = DEFAULT_MEMORY_SEMANTIC_THRESHOLD
+    # hybrid: vectors and words together; semantic: vectors only; lexical: words only.
+    memory_semantic_mode: str = "hybrid"
     client_api_key: str = field(default="", repr=False)
 
 
@@ -256,6 +258,12 @@ def load_settings(
         ),
         memory_embedding_model_path=source.get(
             "MEMORY_EMBEDDING_MODEL_PATH", ""
+        ),
+        memory_semantic_mode=(
+            source.get("MEMORY_SEMANTIC_MODE", "hybrid").strip().lower()
+            if source.get("MEMORY_SEMANTIC_MODE", "hybrid").strip().lower()
+            in ("hybrid", "semantic", "lexical")
+            else "hybrid"
         ),
         memory_semantic_threshold=_read_unit_float(
             source.get(

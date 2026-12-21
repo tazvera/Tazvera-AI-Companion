@@ -559,6 +559,7 @@ def create_app(
         embedding_provider=embedding_provider,
         lexical=MEMORY_RETRIEVER,
         threshold=config.memory_semantic_threshold,
+        mode=config.memory_semantic_mode,
     )
 
     voice_engine = voice or LocalVoiceEngine(

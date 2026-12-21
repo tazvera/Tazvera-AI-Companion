@@ -41,6 +41,23 @@ def describe(settings: Settings, provider_name: str) -> dict[str, Any]:
             "enabled": settings.memory_enabled,
             "ready": bool(settings.memory_enabled and settings.memory_encryption_key),
         },
+        # The semantic layer is reported as it is, not as it could be: a model
+        # that is not on disk means not ready, and nothing is downloaded to fix it.
+        "semantic_memory": {
+            "enabled": settings.memory_semantic_enabled,
+            "mode": settings.memory_semantic_mode,
+            "model_path": settings.memory_embedding_model_path or None,
+            "model_present": bool(
+                settings.memory_embedding_model_path
+                and Path(settings.memory_embedding_model_path).exists()
+            ),
+            "ready": bool(
+                settings.memory_semantic_enabled
+                and settings.memory_embedding_model_path
+                and Path(settings.memory_embedding_model_path).exists()
+                and _module_present("sentence_transformers")
+            ),
+        },
         "voice": {
             "enabled": settings.voice_enabled,
             "speech_to_text": speech_in,

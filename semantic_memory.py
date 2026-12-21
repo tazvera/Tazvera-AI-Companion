@@ -181,6 +181,7 @@ class FallbackMemoryRetriever:
     lexical: MemoryRetriever
     semantic: SemanticMemoryRetriever | None
     semantic_enabled: bool
+    mode: str = "hybrid"
 
     def retrieve(
         self,
@@ -188,6 +189,11 @@ class FallbackMemoryRetriever:
         query: str,
         limit: int = 5,
     ) -> list[MemoryEntry]:
+        # The mode is obeyed, not merely reported: "lexical" never embeds,
+        # "semantic" never falls back to words, "hybrid" tries vectors first.
+        if self.mode == "lexical":
+            return self.lexical.retrieve(entries, query, limit=limit)
+
         if (
             self.semantic_enabled
             and self.semantic is not None
@@ -196,7 +202,8 @@ class FallbackMemoryRetriever:
                 return self.semantic.retrieve(entries, query, limit=limit)
             except (EmbeddingError, LocalModelNotAvailableError, RuntimeError, OSError):
                 # Soft fallback: never take /chat down because embeddings failed.
-                pass
+                if self.mode == "semantic":
+                    return []
         return self.lexical.retrieve(entries, query, limit=limit)
 
 
@@ -206,6 +213,7 @@ def build_memory_retriever(
     embedding_provider: EmbeddingProvider | None,
     lexical: MemoryRetriever | None = None,
     threshold: float = 0.35,
+    mode: str = "hybrid",
 ) -> FallbackMemoryRetriever:
     """Assemble the retriever used by /chat.
 
@@ -223,6 +231,7 @@ def build_memory_retriever(
         lexical=lexical_retriever,
         semantic=semantic,
         semantic_enabled=semantic_enabled,
+        mode=mode,
     )
 
 
