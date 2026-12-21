@@ -21,6 +21,21 @@ class KnowledgeError(ValueError):
     """An entry that cannot be stored."""
 
 
+def split_source(source: str) -> tuple[str, str]:
+    """Pull the repository and the commit out of a source line.
+
+    "tazvera/tazvera-chain @ ec5e3c0" becomes ("tazvera/tazvera-chain", "ec5e3c0").
+    A source that is only a URL keeps the host and has no commit.
+    """
+    text = (source or "").strip()
+    if not text:
+        return "", ""
+    if "@" in text:
+        repository, _, commit = text.partition("@")
+        return repository.strip(), commit.strip()
+    return text, ""
+
+
 @dataclass(frozen=True)
 class KnowledgeEntry:
     id: str
@@ -32,6 +47,10 @@ class KnowledgeEntry:
     # "person" when somebody told us, "shipped" when it came with the project.
     # The two are never presented as the same thing.
     origin: str = "person"
+    # Where a shipped fact came from, split out so it can be checked: a source
+    # string such as "tazvera/tazvera-chain @ ec5e3c0".
+    repository: str = ""
+    commit: str = ""
 
 
 @dataclass
@@ -92,6 +111,8 @@ class KnowledgeBase:
         if origin != "shipped" and not clean_source:
             clean_source = "तुम्ही सांगितलं"
 
+        repository, commit = split_source(clean_source)
+
         entry = KnowledgeEntry(
             id=uuid.uuid4().hex[:12],
             title=clean_title[:200],
@@ -100,6 +121,8 @@ class KnowledgeBase:
             language=language,
             created_at=datetime.now(timezone.utc).isoformat(),
             origin="shipped" if origin == "shipped" else "person",
+            repository=repository if origin == "shipped" else "",
+            commit=commit if origin == "shipped" else "",
         )
         self._entries.append(entry)
         self._save()
