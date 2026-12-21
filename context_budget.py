@@ -20,6 +20,7 @@ DEFAULT_BUDGET_CHARS = 2000
 PRIORITY = {
     "persona": 100,
     "language": 95,
+    "safety": 98,
     "reasoning": 92,
     "thread": 90,
     "facts": 80,
@@ -30,7 +31,7 @@ PRIORITY = {
 
 # A part that must survive whatever the budget says. Without the persona the
 # companion stops being itself, so it is never the thing that gets dropped.
-GUARANTEED = {"persona"}
+GUARANTEED = {"persona", "safety"}
 
 
 @dataclass

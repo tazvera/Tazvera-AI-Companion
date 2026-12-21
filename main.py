@@ -164,6 +164,13 @@ ECOSYSTEM_NOTICES = {
 }
 
 Language = Literal["auto", "hi", "mr", "en"]
+# Always in the prompt, never dropped to make room: the rules that keep an answer
+# honest do not depend on how much context is left.
+SAFETY_LINE = (
+    "[Rules] Never claim an action you did not take. Never invent a number, a "
+    "name or a source. If you do not know, say so. You cannot send money."
+)
+
 SUPPORTED_REPLY_LANGUAGES = ("mr", "hi", "en")
 DEFAULT_LANGUAGE = "mr"
 
@@ -1472,6 +1479,7 @@ def create_app(
             {
                 "persona": f"[Persona]\n{persona_directive}",
                 "language": language_directive,
+                "safety": SAFETY_LINE,
                 "thread": thread,
                 "facts": told,
                 "events": past_context,
@@ -1492,6 +1500,7 @@ def create_app(
                 budgeted = turn_cache.fit(
                     {
                         "persona": f"[Persona]\n{persona_directive}",
+                        "safety": SAFETY_LINE,
                         "language": language_directive,
                         "reasoning": "[Reasoning plan]\n" + "\n".join(reasoning_steps),
                         "thread": thread,
