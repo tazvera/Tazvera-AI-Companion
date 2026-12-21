@@ -108,6 +108,16 @@ class UniversalLanguageEngine:
             scores["kok"] += 1.5
         if any(w in text for w in ("आहे", "आहेत", "नाही", "म्हणजे", "माझं", "तुझं", "हवी", "हवे")):
             scores["mr"] += 3.0
+        # Words a Marathi sentence uses where Hindi would use another: सांग, not
+        # बताओ; होतात, not होते; करून, not करके.
+        if any(
+            w in text
+            for w in (
+                "सांग", "होतात", "करून", "देऊन", "थोडक्यात", "पायऱ्या",
+                "भाषेत", "किती", "कशी", "कसा", "कसं", "कुठे", "तुला", "मला",
+            )
+        ):
+            scores["mr"] += 3.0
         if any(w in text for w in ("है", "हैं", "नहीं", "क्योंकि", "मुझे", "चाहिए", "हूँ")):
             scores["hi"] += 3.0
         if any(w in text for w in ("छ", "छन्", "गर्नुहोस्", "तपाईं", "मलाई", "कस्तो", "छैन")):

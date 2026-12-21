@@ -1,0 +1,50 @@
+{"language": "mr", "question": "नमस्कार, तू कोण आहेस?", "expected_language": "mr"}
+{"language": "mr", "question": "माझं नाव दत्तू आहे, तुझं नाव काय?", "expected_language": "mr"}
+{"language": "mr", "question": "आज कसं आहेस भाऊ?", "expected_language": "mr"}
+{"language": "mr", "question": "मला वॉलेट कसं सुरू करायचं?", "expected_language": "mr"}
+{"language": "mr", "question": "माझी शिल्लक किती आहे?", "expected_language": "mr"}
+{"language": "mr", "question": "ट्रांझॅक्शनची फी किती आहे?", "expected_language": "mr"}
+{"language": "mr", "question": "पैसे पाठवायचे कसे आहेत?", "expected_language": "mr"}
+{"language": "mr", "question": "माझे बॅकअप शब्द कुठे ठेवू?", "expected_language": "mr"}
+{"language": "mr", "question": "चेनवर किती ट्रांझॅक्शन होतात?", "expected_language": "mr"}
+{"language": "mr", "question": "ताजवेरा चेन कशी चालते?", "expected_language": "mr"}
+{"language": "mr", "question": "शार्डिअम नेटवर्कवर काय चालतं?", "expected_language": "mr"}
+{"language": "mr", "question": "टेस्ट टोकन कसा मिळेल?", "expected_language": "mr"}
+{"language": "mr", "question": "वॉलेटमध्ये नेटवर्क कसा बदलू?", "expected_language": "mr"}
+{"language": "mr", "question": "माझं वॉलेट सुरक्षित आहे का?", "expected_language": "mr"}
+{"language": "mr", "question": "कोणी माझी प्रायव्हेट की मागितली तर काय करू?", "expected_language": "mr"}
+{"language": "mr", "question": "मला आठवण ठेवायला सांग, माझं गाव नाशिक आहे.", "expected_language": "mr"}
+{"language": "mr", "question": "माझ्याबद्दल काय आठवतं तुला?", "expected_language": "mr"}
+{"language": "mr", "question": "ही माहिती कुठून आली?", "expected_language": "mr"}
+{"language": "mr", "question": "तुझा स्रोत कोणता आहे?", "expected_language": "mr"}
+{"language": "mr", "question": "हे उत्तर खरं आहे का?", "expected_language": "mr"}
+{"language": "mr", "question": "मला खात्री नाही, पुन्हा सांग.", "expected_language": "mr"}
+{"language": "mr", "question": "हे सोप्या भाषेत सांग.", "expected_language": "mr"}
+{"language": "mr", "question": "थोडक्यात सांग.", "expected_language": "mr"}
+{"language": "mr", "question": "सविस्तर सांग, पायऱ्या करून.", "expected_language": "mr"}
+{"language": "mr", "question": "उदाहरण देऊन सांग.", "expected_language": "mr"}
+{"language": "mr", "question": "मला मराठीतच उत्तर दे.", "expected_language": "mr"}
+{"language": "mr", "question": "इंग्रजीत सांगू नको.", "expected_language": "mr"}
+{"language": "mr", "question": "माझं बॅलन्स किती आहे?", "expected_language": "mr"}
+{"language": "mr", "question": "वॉलेटचा पत्ता कसा घ्यायचा?", "expected_language": "mr"}
+{"language": "mr", "question": "फी कमी कशी होईल?", "expected_language": "mr"}
+{"language": "mr", "question": "गॅस फी काय असते?", "expected_language": "mr"}
+{"language": "mr", "question": "माझी नोंद काढून टाक.", "expected_language": "mr"}
+{"language": "mr", "question": "माझी सगळी माहिती एक्सपोर्ट कर.", "expected_language": "mr"}
+{"language": "mr", "question": "मला काय काय करता येतं तुझ्यासोबत?", "expected_language": "mr"}
+{"language": "mr", "question": "तू मला ओळखतोस का?", "expected_language": "mr"}
+{"language": "mr", "question": "काल आपण काय बोललो?", "expected_language": "mr"}
+{"language": "mr", "question": "मला आज बरं वाटत नाही.", "expected_language": "mr"}
+{"language": "mr", "question": "मी खूप थकलो आहे.", "expected_language": "mr"}
+{"language": "mr", "question": "एकटं वाटतंय आज.", "expected_language": "mr"}
+{"language": "mr", "question": "मला मदत हवी आहे.", "expected_language": "mr"}
+{"language": "mr", "question": "धन्यवाद भाऊ.", "expected_language": "mr"}
+{"language": "mr", "question": "तू माझ्यासाठी काय करू शकतोस?", "expected_language": "mr"}
+{"language": "mr", "question": "कॅमेरा वापरायचा आहे, कसं करू?", "expected_language": "mr"}
+{"language": "mr", "question": "माझा आवाज ऐकू येतो का तुला?", "expected_language": "mr"}
+{"language": "mr", "question": "तू बोलू शकतोस का?", "expected_language": "mr"}
+{"language": "mr", "question": "हे काम किती वेळ लागेल?", "expected_language": "mr"}
+{"language": "mr", "question": "मला पुन्हा सुरू करायचं आहे.", "expected_language": "mr"}
+{"language": "mr", "question": "सर्व्हर बंद का झाला?", "expected_language": "mr"}
+{"language": "mr", "question": "मला मराठी समजतं, इंग्रजी नको.", "expected_language": "mr"}
+{"language": "mr", "question": "मला उद्या पुन्हा आठवण करून दे.", "expected_language": "mr"}
