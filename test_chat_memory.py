@@ -70,7 +70,12 @@ def test_a_wrong_key_still_answers_and_still_writes(tmp_path):
         )
     )
     client = TestClient(other)
-    body = client.post("/chat", json={"message": "नमस्कार", "remember": True}).json()
+    # A greeting is deliberately not stored (part 11), so this uses a sentence
+    # that carries something.
+    body = client.post(
+        "/chat",
+        json={"message": "मी नाशिकमध्ये राहतो आणि माझं नाव दत्तू आहे.", "remember": True},
+    ).json()
 
     assert body["reply"]
     assert body["memory_saved"] is True
