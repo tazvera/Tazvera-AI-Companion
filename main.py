@@ -944,6 +944,16 @@ def create_app(
         payload["suggested_env"] = suggested_env(fit)
         return payload
 
+    @application.delete(
+        "/selfcheck/checks",
+        dependencies=[Depends(require_client_key), Depends(require_session)],
+    )
+    def clear_self_checks() -> dict[str, Any]:
+        """Clear the counters. The person may forget what fired; this does that."""
+        before = checks_log.counts()
+        checks_log.reset()
+        return {"cleared": sum(before.values()), "was": before}
+
     @application.get(
         "/selfcheck",
         dependencies=[Depends(require_client_key), Depends(require_session)],
