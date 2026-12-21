@@ -1616,6 +1616,15 @@ def create_app(
         memory_reason = ""
         if request.remember and memory_store is not None:
             keep, memory_reason = worth_remembering(message)
+            if keep:
+                # A day has a limit, so a runaway script cannot fill the disk.
+                today = datetime.now(timezone.utc).date().isoformat()
+                try:
+                    saved_today = memory_store.count_since(f"{today}T00:00:00+00:00")
+                except Exception:  # noqa: BLE001 - counting must never block a reply
+                    saved_today = 0
+                if saved_today >= config.memory_daily_max:
+                    keep, memory_reason = False, "the daily limit is reached"
             if not keep:
                 request = request.model_copy(update={"remember": False})
         if request.remember and memory_store is not None:
