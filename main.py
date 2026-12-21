@@ -1287,7 +1287,15 @@ def create_app(
         @application.get("/chain", include_in_schema=False)
         def chain_page() -> HTMLResponse:
             """The chain door: which topics have a sourced fact, and which do not."""
-            return HTMLResponse(render_chain_page(coverage(knowledge_base.all())["counts"]))
+            entries = knowledge_base.all()
+            readings = [
+                {"label": "sourced facts", "fetched_at": entry.checked_at}
+                for entry in entries
+                if getattr(entry, "checked_at", "")
+            ][:1]
+            return HTMLResponse(
+                render_chain_page(coverage(entries)["counts"], readings)
+            )
 
         @application.get("/wallet", include_in_schema=False)
         def wallet_page() -> HTMLResponse:
