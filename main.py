@@ -68,6 +68,7 @@ from ecosystem import TOPICS, EcosystemFactError, coverage, topic_of, validate
 from ecosystem_seed import seed as seed_ecosystem_facts
 from ecosystem_eval import load_questions, run as run_ecosystem_eval
 from selfcheck import build_selfcheck
+from model_pick import choose as choose_model
 from checkin import asks_for_a_checkin, line_for as checkin_line, note as checkin_note
 from wallet_context import asks_about_balance, context_line
 from wallet_page import WALLET_PAGE
