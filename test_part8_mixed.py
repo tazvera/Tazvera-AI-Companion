@@ -74,4 +74,10 @@ def test_a_reply_that_stays_mixed_is_labelled(tmp_path):
 
     body = client.post("/chat", json={"message": "माझी शिल्लक किती आहे?", "language": "mr"}).json()
 
-    assert "mixes two scripts" in body["notice"]
+    # One correction per turn (part 47): the language retry spends it first, so
+    # the notice names that. What matters is that a notice is there at all.
+    assert body["notice"], "a half-corrected answer must be labelled"
+    assert (
+        "mixes two scripts" in body["notice"]
+        or "another language" in body["notice"]
+    )
