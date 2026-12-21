@@ -7,22 +7,22 @@ from knowledge_base import KnowledgeBase
 from main import create_app
 
 
-def test_a_fact_somebody_told_is_marked_as_told():
-    store = KnowledgeBase(path="/tmp/part16.json")
+def test_a_fact_somebody_told_is_marked_as_told(tmp_path):
+    store = KnowledgeBase(path=str(tmp_path / "a.json"))
     entry = store.add(title="माझं गाव", body="नाशिक", source="मी सांगितलं")
 
     assert entry.origin == "person"
 
 
-def test_a_shipped_fact_is_marked_as_shipped():
-    store = KnowledgeBase(path="/tmp/part16b.json")
+def test_a_shipped_fact_is_marked_as_shipped(tmp_path):
+    store = KnowledgeBase(path=str(tmp_path / "b.json"))
     entry = store.add(title="फी", body="चेनवर ठरते", source="tazvera/chain @ 1", origin="shipped")
 
     assert entry.origin == "shipped"
 
 
-def test_the_context_keeps_the_two_apart():
-    store = KnowledgeBase(path="/tmp/part16c.json")
+def test_the_context_keeps_the_two_apart(tmp_path):
+    store = KnowledgeBase(path=str(tmp_path / "c.json"))
     store.add(title="माझं गाव नाशिक", body="मी नाशिकमध्ये राहतो", source="मी सांगितलं")
     store.add(title="गाव आणि चेन फी", body="फी चेनवर ठरते", source="tazvera/chain @ 1", origin="shipped")
 
