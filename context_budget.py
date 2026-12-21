@@ -62,7 +62,18 @@ def trim_thread(text: str, budget: int) -> str:
         kept.append(line)
         used += len(line) + 1
 
-    return "\n".join(reversed(kept))
+    kept_in_order = list(reversed(kept))
+    omitted = len(lines) - len(kept_in_order)
+    if omitted <= 0:
+        return "\n".join(kept_in_order)
+
+    # The model is told that something came before, and how much. Inventing a
+    # summary of what it did not read would be worse than saying this much.
+    marker = f"[Earlier in this conversation: {omitted} message(s) omitted]"
+    if len(marker) + 1 + used > budget:
+        return "\n".join(kept_in_order)
+
+    return marker + "\n" + "\n".join(kept_in_order)
 
 
 class TurnCache:
