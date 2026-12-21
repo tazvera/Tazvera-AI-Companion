@@ -996,7 +996,16 @@ def create_app(
         report = describe_capabilities(config, brain.name)
         # The stores are separate from the flags, so their contents are counted
         # rather than guessed from a boolean.
-        report["knowledge"] = {"entries": len(knowledge_base.all())}
+        entries = knowledge_base.all()
+        report["knowledge"] = {"entries": len(entries)}
+        # Which topics have nothing behind them, said in every door that reports
+        # capabilities, not only on the chain page.
+        topic_report = coverage(entries)
+        report["ecosystem"] = {
+            "documented": topic_report["documented"],
+            "missing": topic_report["missing"],
+            "complete": topic_report["complete"],
+        }
         report["events"] = {
             "count": len(event_store.list_events(limit=100)) if event_store else 0
         }
