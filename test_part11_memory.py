@@ -56,7 +56,7 @@ def test_the_note_says_what_happened():
 
 def test_a_greeting_is_not_stored_and_says_so(tmp_path):
     body = client(tmp_path).post(
-        "/chat", json={"message": "नमस्कार", "language": "mr", "remember": True}
+        "/chat", json={"message": "नमस्कार", "language": "mr", "remember": True, "consent": True}
     ).json()
 
     assert body["memory_saved"] is False
@@ -69,7 +69,7 @@ def test_a_real_sentence_is_stored_and_says_so(tmp_path):
         json={
             "message": "माझं गाव नाशिक आहे आणि मला चेनबद्दल शिकायचं आहे",
             "language": "mr",
-            "remember": True,
+            "remember": True, "consent": True,
         },
     ).json()
 

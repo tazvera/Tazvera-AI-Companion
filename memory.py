@@ -161,7 +161,8 @@ class EncryptedMemoryStore:
                 ).fetchall()
             else:
                 rows = connection.execute(
-                    "SELECT * FROM user_memories ORDER BY created_at DESC"
+                    "SELECT * FROM user_memories WHERE category != 'consent' "
+                    "ORDER BY created_at DESC"
                 ).fetchall()
 
         entries: list[MemoryEntry] = []
@@ -209,7 +210,8 @@ class EncryptedMemoryStore:
         """How many memories were written at or after a moment."""
         with self._connect() as connection:
             row = connection.execute(
-                "SELECT COUNT(*) AS n FROM user_memories WHERE created_at >= ?",
+                "SELECT COUNT(*) AS n FROM user_memories "
+                "WHERE created_at >= ? AND category != 'consent'",
                 (since_iso,),
             ).fetchone()
         return int(row["n"])

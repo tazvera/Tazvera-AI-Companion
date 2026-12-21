@@ -28,7 +28,7 @@ def test_a_turn_is_stored_when_remember_is_true(tmp_path):
     client = TestClient(create_app(memory_settings(tmp_path)))
 
     body = client.post(
-        "/chat", json={"message": "माझं नाव दत्तू आहे आणि मी नाशिकमध्ये राहतो.", "remember": True}
+        "/chat", json={"message": "माझं नाव दत्तू आहे आणि मी नाशिकमध्ये राहतो.", "remember": True, "consent": True}
     ).json()
 
     assert body["memory_saved"] is True
@@ -39,7 +39,7 @@ def test_a_turn_is_stored_when_remember_is_true(tmp_path):
 
 def test_the_stored_language_follows_the_detection(tmp_path):
     client = TestClient(create_app(memory_settings(tmp_path)))
-    client.post("/chat", json={"message": "माझं नाव दत्तू आहे आणि मी नाशिकमध्ये राहतो.", "remember": True})
+    client.post("/chat", json={"message": "माझं नाव दत्तू आहे आणि मी नाशिकमध्ये राहतो.", "remember": True, "consent": True})
 
     assert client.get("/memory").json()[0]["language"] == "mr"
 
@@ -48,7 +48,7 @@ def test_remember_is_harmless_when_memory_is_disabled(tmp_path):
     client = TestClient(create_app(Settings(memory_enabled=False)))
 
     body = client.post(
-        "/chat", json={"message": "नमस्कार", "remember": True}
+        "/chat", json={"message": "नमस्कार", "remember": True, "consent": True}
     ).json()
 
     assert body["memory_saved"] is False
@@ -60,7 +60,7 @@ def test_a_wrong_key_still_answers_and_still_writes(tmp_path):
     decryption: the save succeeds and the reply is returned. Reading the old
     rows is what fails, loudly, on the memory endpoint."""
     first = create_app(memory_settings(tmp_path))
-    TestClient(first).post("/chat", json={"message": "जुनी नोंद अशी आहे की मी नाशिकमध्ये राहतो.", "remember": True})
+    TestClient(first).post("/chat", json={"message": "जुनी नोंद अशी आहे की मी नाशिकमध्ये राहतो.", "remember": True, "consent": True})
 
     other = create_app(
         Settings(
@@ -74,7 +74,7 @@ def test_a_wrong_key_still_answers_and_still_writes(tmp_path):
     # that carries something.
     body = client.post(
         "/chat",
-        json={"message": "मी नाशिकमध्ये राहतो आणि माझं नाव दत्तू आहे.", "remember": True},
+        json={"message": "मी नाशिकमध्ये राहतो आणि माझं नाव दत्तू आहे.", "remember": True, "consent": True},
     ).json()
 
     assert body["reply"]
@@ -88,7 +88,7 @@ def test_a_wrong_key_still_answers_and_still_writes(tmp_path):
 def test_remember_does_not_store_an_empty_message(tmp_path):
     client = TestClient(create_app(memory_settings(tmp_path)))
 
-    body = client.post("/chat", json={"message": "   ", "remember": True}).json()
+    body = client.post("/chat", json={"message": "   ", "remember": True, "consent": True}).json()
 
     assert body["status"] == "empty_message"
     assert body["memory_saved"] is False

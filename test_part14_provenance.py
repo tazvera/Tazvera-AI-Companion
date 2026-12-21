@@ -28,7 +28,7 @@ def test_a_memory_carries_its_date_and_its_source(tmp_path):
         "/chat",
         json={
             "message": "माझं गाव नाशिक आहे आणि मला चेनबद्दल शिकायचं आहे",
-            "remember": True,
+            "remember": True, "consent": True,
             "language": "mr",
         },
     )
