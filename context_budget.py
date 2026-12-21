@@ -55,10 +55,15 @@ def trim_thread(text: str, budget: int) -> str:
     if not lines:
         return ""
 
+    # Room is set aside for the line that says how much was left out, so the
+    # marker cannot be squeezed away by a thread that fills the budget exactly.
+    reserve = min(60, budget // 4) if len(lines) > 1 else 0
+    limit = max(budget - reserve, 0)
+
     kept: list[str] = []
     used = 0
     for line in reversed(lines):
-        if used + len(line) + 1 > budget:
+        if used + len(line) + 1 > limit:
             break
         kept.append(line)
         used += len(line) + 1
