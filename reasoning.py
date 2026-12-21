@@ -52,6 +52,15 @@ class ReasoningResult:
 
 
 # Conservative markers: false positives only add a check issue, never execute.
+# Phrases that claim provenance. Used only to catch a citation that has nothing
+# behind it; the words themselves are ordinary.
+_SOURCE_CLAIM = re.compile(
+    r"(according to|the docs? say|documentation says|source:|as documented"
+    r"|दस्तऐवजानुसार|दस्तऐवजात|स्रोत:|नोंदीनुसार"
+    r"|दस्तावेज़ के अनुसार|स्रोत:)",
+    re.IGNORECASE,
+)
+
 _ACTION_CLAIM = re.compile(
     r"("
     r"\bi have (transferred|sent|deleted|executed|approved)\b|"
@@ -243,6 +252,11 @@ class ReasoningEngine:
         fact_tokens = _tokens(given_facts) if given_facts else set()
         if fact_tokens and a_tokens and not (fact_tokens & a_tokens):
             issues.append("Answer does not use the facts it was given.")
+
+        # The other direction: an answer that says "according to the documents"
+        # when it was handed nothing is a claim with nothing behind it.
+        if not fact_tokens and _SOURCE_CLAIM.search(a):
+            issues.append("Answer cites a source although none was given.")
 
         ok = not issues
         hint = None
