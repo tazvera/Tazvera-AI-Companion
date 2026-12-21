@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import math
 import re
+
+from roman import to_devanagari_token
 from datetime import datetime, timezone
 from typing import Iterable
 
@@ -144,7 +146,11 @@ class MemoryRetriever:
         if limit <= 0:
             return []
 
-        query_tokens = list(dict.fromkeys(_tokens(query)))
+        # Marathi typed in Latin letters is read as Marathi before matching,
+        # so "tu kon ahes" can find a fact written in Devanagari.
+        from roman import normalise as roman_normalise
+
+        query_tokens = list(dict.fromkeys(_tokens(roman_normalise(query))))
         if not query_tokens:
             return []
 
