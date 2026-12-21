@@ -65,6 +65,30 @@ def trim_thread(text: str, budget: int) -> str:
     return "\n".join(reversed(kept))
 
 
+def _fingerprint(line: str) -> str:
+    """A line's meaning without its punctuation, spacing or case."""
+    stripped = (line or "").strip().lstrip("-").strip()
+    return "".join(character for character in stripped.casefold() if character.isalnum())
+
+
+def dedupe_lines(text: str) -> str:
+    """Keep the first line of each meaning; drop the repeats.
+
+    The same fact often arrives twice — once from memory, once from the facts —
+    and a small model reads the second copy as emphasis.
+    """
+    seen: set[str] = set()
+    kept: list[str] = []
+    for line in (text or "").splitlines():
+        fingerprint = _fingerprint(line)
+        if fingerprint and fingerprint in seen:
+            continue
+        if fingerprint:
+            seen.add(fingerprint)
+        kept.append(line)
+    return "\n".join(kept)
+
+
 def fit_context(parts: dict[str, str], budget: int = DEFAULT_BUDGET_CHARS) -> BudgetedContext:
     """Assemble the parts that fit, highest priority first.
 
@@ -96,4 +120,6 @@ def fit_context(parts: dict[str, str], budget: int = DEFAULT_BUDGET_CHARS) -> Bu
         result.text = candidate
         result.kept.append(name)
 
+    # Two parts can say the same thing in two ways; the model should read it once.
+    result.text = dedupe_lines(result.text)
     return result
