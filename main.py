@@ -69,6 +69,7 @@ from ecosystem_seed import seed as seed_ecosystem_facts
 from ecosystem_eval import load_questions, run as run_ecosystem_eval
 from selfcheck import build_selfcheck
 from model_pick import choose as choose_model
+from mixed_script import correction_line as mixed_correction, is_mixed
 from preserve import invented_numbers
 from checkin import asks_for_a_checkin, line_for as checkin_line, note as checkin_note
 from wallet_context import asks_about_balance, context_line
@@ -1486,6 +1487,28 @@ def create_app(
                                 "The answer below came back in another language. "
                                 "The model could not be corrected this time."
                             )
+
+            # A reply that mixes two scripts gets one correction, then the truth.
+            if language in ("mr", "hi") and is_mixed(
+                brain_reply if isinstance(brain_reply, str) else ""
+            ):
+                try:
+                    fixed = generate_with_attempts(
+                        brain,
+                        message,
+                        language,
+                        f"{memory_context}\n{mixed_correction(language)}",
+                        attempts=1,
+                    )
+                except BrainError:
+                    fixed = ""
+                if isinstance(fixed, str) and fixed.strip() and not is_mixed(fixed):
+                    brain_reply = fixed
+                else:
+                    notice = (
+                        "This answer mixes two scripts. The model could not be "
+                        "corrected this time."
+                    )
 
             # A model can run away and return thousands of characters. The
             # answer is kept, but bounded, and the cut is marked.
