@@ -17,6 +17,10 @@ ALLOWED_PAGES = {
 
 ALLOWED_AVATAR_STATES = {"idle", "listening", "thinking", "speaking"}
 
+# The only names a command may carry. Nothing a model writes becomes a name: the
+# text is read for intent, and the intent maps onto this list or to nothing.
+ALLOWED_ACTIONS = frozenset({"open_page", "set_avatar_state"})
+
 
 class ActionRefused(ValueError):
     """The command asked for something this executor will not do."""

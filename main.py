@@ -52,7 +52,7 @@ from context_budget import TurnCache, fit_context
 from conversation import ConversationStore
 from redact import redact_pii
 from persona import DEFAULT_PERSONA, PERSONAS, PersonaError, build_persona_directive, resolve_persona
-from device_actions import ActionRefused, run_action
+from device_actions import ALLOWED_ACTIONS, ActionRefused, run_action
 from device_bridge import DEVICE_ACTION_TYPE, DeviceBridgeError, DeviceQueue
 from lip_sync import visemes_from_wav
 from chain_intelligence import ChainNodeUnavailableError, TazveraChainMonitor
@@ -648,9 +648,14 @@ def create_app(
         command id — a device polls the queue, it never needs the action id.
         """
         body = payload if isinstance(payload, dict) else {}
+        name = str(body.get("name", "")).strip()
+        if name not in ALLOWED_ACTIONS:
+            # A name the model invented is not a command; it is a word.
+            raise ActionRefused(f"{name or 'that'} is not one of the fixed actions.")
+
         command = device_queue.enqueue(
             command_id=uuid4().hex,
-            name=str(body.get("name", "")),
+            name=name,
             payload=body,
         )
         return {"queued": command.command_id}
