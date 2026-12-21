@@ -69,6 +69,10 @@ class Settings:
     wallet_address: str = ""
     wallet_net: str = "shardeum"
 
+    # Give the model a short plan before it answers. A checklist, not hidden
+    # thinking: the steps are ordinary and can be switched off.
+    reasoning_plan_enabled: bool = True
+
     # One password for one machine. Off by default so a local run is unchanged.
     auth_required: bool = False
     auth_password_hash: str = ""
@@ -234,6 +238,9 @@ def load_settings(
         wallet_read_url=source.get("WALLET_READ_URL", ""),
         wallet_address=source.get("WALLET_ADDRESS", ""),
         wallet_net=source.get("WALLET_NET", "shardeum"),
+        reasoning_plan_enabled=_read_bool(
+            source.get("REASONING_PLAN_ENABLED", "true"), "REASONING_PLAN_ENABLED"
+        ),
         ecosystem_seed=_read_bool(
             source.get("ECOSYSTEM_SEED", "true"), "ECOSYSTEM_SEED"
         ),
