@@ -90,10 +90,22 @@ def validate_loopback_url(base_url: str) -> str:
     )
 
 
+# Each language stands alone: its own line, in its own script, with its own
+# example. Nothing here is shared, so a Marathi request can never carry a Hindi
+# sentence into the prompt and set the model drifting.
 LANGUAGE_INSTRUCTIONS = {
-    "mr": "Reply only in natural Marathi (मराठी).",
-    "hi": "Reply only in natural Hindi (हिंदी).",
-    "en": "Reply only in clear English.",
+    "mr": (
+        "फक्त मराठीत उत्तर दे. दुसऱ्या कोणत्याही भाषेत उत्तर देऊ नको. "
+        "उदाहरण: ठीक आहे, सांगा."
+    ),
+    "hi": (
+        "केवल हिंदी में उत्तर दें। किसी अन्य भाषा में उत्तर न दें। "
+        "उदाहरण: ठीक है, बताइए।"
+    ),
+    "en": (
+        "Answer only in clear English. Do not answer in any other language. "
+        "Example: All right, tell me."
+    ),
 }
 
 
