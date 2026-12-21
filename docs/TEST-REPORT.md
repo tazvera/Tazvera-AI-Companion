@@ -9,7 +9,7 @@ Every number here comes from an actual run on 2026-12-17. Reproduce with
 - Failed: **0**
 
 ```
-1290 passed, 1 warning, 23 subtests passed in 29.71s
+1290 passed, 1 warning, 23 subtests passed in 32.27s
 ```
 
 ## Tests per file
