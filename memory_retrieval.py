@@ -70,22 +70,59 @@ DEFAULT_MIN_SCORE = 0.0
 RELATIVE_FLOOR = 0.5
 
 
-def _matches(token: str, document_tokens: set[str]) -> bool:
-    """Exact match, or the same stem with a suffix attached.
+# Endings that are glued on in Marathi and Hindi. Longest first, so "च्यात"
+# is removed before "चा" gets a chance to leave a stump behind.
+SUFFIXES = (
+    "्यांनी", "्यांना", "्यांचा", "्यांची", "्यांचे", "्यात", "्याने",
+    "ांनी", "ांना", "ांचा", "ांची", "ांचे", "ांमध्ये", "ांसाठी", "ांत",
+    "च्यात", "च्यां", "च्या", "ची", "चे", "चा",
+    "साठी", "मध्ये", "तून", "कडे", "वर", "ला", "ने", "ते", "तो", "ती", "ात", "ेत",
+    "ों", "ें", "े", "ी", "ा", "ं",
+)
+# Vowel signs left at the end of a stem, which carry no meaning on their own.
+MATRAS = "ािीुूृेैोौंः"
 
-    Marathi and Hindi glue endings onto words: "ट्रांझॅक्शनची" is "ट्रांझॅक्शन"
-    with a case ending. Exact matching alone misses those, and the fact that
-    would have answered the question is never retrieved.
+MIN_STEM = 3
+
+
+def _stem(token: str) -> str:
+    """The part of a word that carries the meaning, endings removed."""
+    word = token.strip()
+    for suffix in SUFFIXES:
+        if word.endswith(suffix) and len(word) - len(suffix) >= MIN_STEM:
+            word = word[: -len(suffix)]
+            break
+    return word.rstrip(MATRAS)
+
+
+def _matches(token: str, document_tokens: set[str]) -> bool:
+    """Exact match, the same stem, or the same stem with another ending.
+
+    Marathi and Hindi glue endings onto words, and the stem itself can change:
+    "पाणी" becomes "पाण्यात", "रुपया" becomes "रुपये". Comparing raw prefixes
+    misses both, and the fact that would have answered the question is never
+    retrieved.
     """
     if token in document_tokens:
         return True
-    if len(token) < 4:
+
+    stem = _stem(token)
+    if len(stem) < MIN_STEM:
         return False
-    return any(
-        len(candidate) >= 4
-        and (candidate.startswith(token) or token.startswith(candidate))
-        for candidate in document_tokens
-    )
+
+    for candidate in document_tokens:
+        if candidate == token:
+            return True
+        candidate_stem = _stem(candidate)
+        if len(candidate_stem) < MIN_STEM:
+            continue
+        if stem == candidate_stem:
+            return True
+        # A longer word built on the same stem: "काम" and "कामाचे".
+        if candidate_stem.startswith(stem) or stem.startswith(candidate_stem):
+            if min(len(stem), len(candidate_stem)) >= 4:
+                return True
+    return False
 
 
 class MemoryRetriever:
