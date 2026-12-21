@@ -72,6 +72,7 @@ from selfcheck import build_selfcheck
 from model_pick import choose as choose_model
 import care
 import checks_log
+import route_map
 from contradictions import find as find_contradictions
 from fact_freshness import summary as freshness_summary
 from mixed_script import correction_line as mixed_correction, is_mixed
@@ -953,6 +954,14 @@ def create_app(
         before = checks_log.counts()
         checks_log.reset()
         return {"cleared": sum(before.values()), "was": before}
+
+    @application.get(
+        "/routes",
+        dependencies=[Depends(require_client_key), Depends(require_session)],
+    )
+    def routes() -> dict[str, Any]:
+        """Every route this machine serves, and what kind each one is."""
+        return route_map.build(application.routes)
 
     @application.get(
         "/selfcheck",
