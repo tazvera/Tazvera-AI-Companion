@@ -54,8 +54,8 @@ def test_nothing_reaches_a_device_before_approval():
         "/actions",
         json={
             "action_type": DEVICE_ACTION_TYPE,
-            "description": "Walk forward two steps",
-            "payload": {"name": "walk_forward", "steps": 2},
+            "description": "Open the chat page",
+            "payload": {"name": "open_page", "page": "/ui"},
         },
     ).json()
 
@@ -65,8 +65,8 @@ def test_nothing_reaches_a_device_before_approval():
 
     commands = api.get("/device/commands").json()
     assert commands["count"] == 1
-    assert commands["commands"][0]["name"] == "walk_forward"
-    assert commands["commands"][0]["payload"]["steps"] == 2
+    assert commands["commands"][0]["name"] == "open_page"
+    assert commands["commands"][0]["payload"]["page"] == "/ui"
 
 
 def test_a_rejected_command_never_reaches_a_device():
@@ -76,8 +76,8 @@ def test_a_rejected_command_never_reaches_a_device():
         "/actions",
         json={
             "action_type": DEVICE_ACTION_TYPE,
-            "description": "Walk forward",
-            "payload": {"name": "walk_forward"},
+            "description": "Open the face",
+            "payload": {"name": "open_page", "page": "/face"},
         },
     ).json()
 
@@ -92,8 +92,8 @@ def test_a_delivered_command_disappears_from_the_queue():
         "/actions",
         json={
             "action_type": DEVICE_ACTION_TYPE,
-            "description": "Stop",
-            "payload": {"name": "stop"},
+            "description": "Set the face to idle",
+            "payload": {"name": "set_avatar_state", "state": "idle"},
         },
     ).json()
     api.post(f"/actions/{action['action_id']}/approve")
@@ -111,8 +111,8 @@ def test_the_queue_can_be_cleared():
         "/actions",
         json={
             "action_type": DEVICE_ACTION_TYPE,
-            "description": "Stop",
-            "payload": {"name": "stop"},
+            "description": "Set the face to idle",
+            "payload": {"name": "set_avatar_state", "state": "idle"},
         },
     ).json()
     api.post(f"/actions/{action['action_id']}/approve")
