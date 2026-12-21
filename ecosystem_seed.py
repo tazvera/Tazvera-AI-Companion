@@ -60,6 +60,7 @@ def seed(knowledge_base, facts_path: Path) -> int:
             title=f"{row['topic']}: {row['title']}",
             body=row["body"],
             source=row["source"],
+            origin="shipped",
         )
         added += 1
 
@@ -69,6 +70,7 @@ def seed(knowledge_base, facts_path: Path) -> int:
             title="ecosystem-seed: shipped chain facts",
             body=f"The {added} chain and wallet facts shipped with this project were loaded. fingerprint {fingerprint}",
             source=SEED_MARKER,
+            origin="shipped",
         )
 
     return added

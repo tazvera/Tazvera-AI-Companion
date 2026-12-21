@@ -29,6 +29,9 @@ class KnowledgeEntry:
     source: str
     language: str
     created_at: str
+    # "person" when somebody told us, "shipped" when it came with the project.
+    # The two are never presented as the same thing.
+    origin: str = "person"
 
 
 @dataclass
@@ -72,6 +75,7 @@ class KnowledgeBase:
         body: str,
         source: str = "",
         language: str = "mr",
+        origin: str = "person",
     ) -> KnowledgeEntry:
         clean_title = (title or "").strip()
         clean_body = (body or "").strip()
@@ -88,6 +92,7 @@ class KnowledgeBase:
             source=(source or "").strip()[:300],
             language=language,
             created_at=datetime.now(timezone.utc).isoformat(),
+            origin="shipped" if origin == "shipped" else "person",
         )
         self._entries.append(entry)
         self._save()
@@ -129,8 +134,20 @@ class KnowledgeBase:
         if not hits:
             return ""
 
-        lines = ["[What you were told, with its source]"]
-        for entry in hits:
-            source = f" (source: {entry.source})" if entry.source else " (no source given)"
-            lines.append(f"- {entry.title}: {entry.body}{source}")
+        told = [entry for entry in hits if entry.origin != "shipped"]
+        shipped = [entry for entry in hits if entry.origin == "shipped"]
+
+        lines: list[str] = []
+        if told:
+            lines.append("[What the person told you]")
+            for entry in told:
+                source = f" (source: {entry.source})" if entry.source else " (no source given)"
+                lines.append(f"- {entry.title}: {entry.body}{source}")
+        if shipped:
+            lines.append("[Shipped facts, each with its source]")
+            for entry in shipped:
+                source = f" (source: {entry.source})" if entry.source else " (no source given)"
+                lines.append(f"- {entry.title}: {entry.body}{source}")
+        if not lines:
+            return ""
         return "\n".join(lines)
