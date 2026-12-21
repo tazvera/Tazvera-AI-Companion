@@ -1148,6 +1148,15 @@ def create_app(
             import json as json_module
 
             def events():
+                if provider is None:
+                    # No model is connected. Say that, not a Python internal.
+                    message = (
+                        "No local model is connected. Install one with: "
+                        f"ollama pull {config.ai_model or 'qwen2.5:3b'}"
+                    )
+                    yield f"data: {json_module.dumps({'error': message}, ensure_ascii=False)}\n\n"
+                    return
+
                 try:
                     stream = getattr(provider, "generate_stream", None)
                     if stream is not None:

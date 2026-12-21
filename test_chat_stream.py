@@ -93,3 +93,15 @@ def test_the_stream_is_documented():
     assert "POST /chat/stream" in doc
     assert "[DONE]" in doc
     assert "does not save memory" in doc
+
+
+def test_without_a_model_the_error_is_a_sentence(tmp_path):
+    client = TestClient(
+        create_app(Settings(knowledge_path=str(tmp_path / "k.json"), ecosystem_seed=False))
+    )
+
+    events = parse(client.post("/chat/stream", json={"message": "नमस्कार"}).text)
+
+    assert "No local model is connected" in events[0]["error"]
+    assert "ollama pull" in events[0]["error"]
+    assert "NoneType" not in events[0]["error"]
