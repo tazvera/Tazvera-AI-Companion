@@ -1277,7 +1277,12 @@ CHAT_PAGE = """<!DOCTYPE html>
         }
         var body = result.body;
         var meta = [body.status, body.language];
-        if (body.detected_primary_language) meta.push(body.detected_primary_language);
+        // Auto must say what it decided, in a word a person reads, not a code.
+        var languageNames = { mr: "मराठी", hi: "हिंदी", en: "English" };
+        if (body.detected_primary_language) {
+          var seen = languageNames[body.detected_primary_language] || body.detected_primary_language;
+          meta.push(lang.value === "auto" ? "Auto → " + seen : seen);
+        }
         if (typeof body.language_confidence === "number" && body.language_confidence) {
           meta.push("confidence " + body.language_confidence);
         }

@@ -438,3 +438,10 @@ def test_the_page_shows_a_language_notice_when_there_is_one():
     body = client().get("/ui").text
 
     assert "if (body.notice) meta.push(body.notice);" in body
+
+
+def test_auto_says_which_language_it_chose():
+    body = client().get("/ui").text
+
+    assert 'var languageNames = { mr: "मराठी", hi: "हिंदी", en: "English" };' in body
+    assert '"Auto → " + seen' in body
