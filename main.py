@@ -1321,6 +1321,12 @@ def create_app(
 
         told = knowledge_base.as_context(message, limit=3)
 
+        # If the words themselves say somebody is low, the answer opens with a
+        # question instead of an answer. It never claims to know how they feel.
+        if asks_for_a_checkin(message):
+            checkin_text = checkin_line(request.language if request.language != "auto" else "mr")
+            told = f"{told}\n[Check-in] {checkin_text}" if told else f"[Check-in] {checkin_text}"
+
         # The wallet is read only when the question is about it, so an ordinary
         # chat never waits on a network call.
         if config.wallet_read_url and config.wallet_address and asks_about_balance(message):
