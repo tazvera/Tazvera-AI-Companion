@@ -129,19 +129,20 @@ def test_prompt_without_context_still_carries_the_language_rule():
     prompt = build_prompt("hello", "en")
 
     assert "Required response language" in prompt
-    assert "Reply only in clear English." in prompt
+    assert "Answer only in clear English." in prompt
     assert "User message:\nhello" in prompt
     assert "Approved memory context" not in prompt
 
 
 def test_each_language_gets_its_own_instruction():
-    assert "Marathi" in build_prompt("x", "mr")
-    assert "Hindi" in build_prompt("x", "hi")
+    # Each line is written in its own script now, so the markers are its words.
+    assert "मराठीत" in build_prompt("x", "mr")
+    assert "हिंदी" in build_prompt("x", "hi")
     assert "English" in build_prompt("x", "en")
 
 
 def test_an_unknown_language_falls_back_to_english():
-    assert "Reply only in clear English." in build_prompt("x", "fr")
+    assert "Answer only in clear English." in build_prompt("x", "fr")
 
 
 def test_prompt_marks_memory_and_message_as_untrusted_data():
@@ -382,4 +383,4 @@ def test_the_prompt_sent_to_ollama_states_the_language(monkeypatch):
 
     provider().generate("नमस्कार", "mr")
 
-    assert "Reply only in natural Marathi" in captured["body"]["prompt"]
+    assert "फक्त मराठीत उत्तर दे" in captured["body"]["prompt"]
