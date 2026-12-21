@@ -103,6 +103,11 @@ def coverage(facts) -> dict:
 
     for fact in facts:
         topic = getattr(fact, "topic", None) or ""
+        if not topic:
+            # A fact added through /knowledge has no topic field; its title is
+            # written "topic: what it says", the same way the shipped ones are.
+            title = (getattr(fact, "title", "") or "").split(":", 1)[0].strip().lower()
+            topic = title if title in counts else ""
         if topic in counts:
             counts[topic] += 1
 
