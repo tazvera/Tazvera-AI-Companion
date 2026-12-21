@@ -70,6 +70,7 @@ from ecosystem_seed import seed as seed_ecosystem_facts
 from ecosystem_eval import load_questions, run as run_ecosystem_eval
 from selfcheck import build_selfcheck
 from model_pick import choose as choose_model
+from fact_freshness import summary as freshness_summary
 from mixed_script import correction_line as mixed_correction, is_mixed
 from memory_worth import note as memory_note, worth_remembering
 from preserve import invented_numbers
@@ -1230,6 +1231,14 @@ def create_app(
                 yield "data: [DONE]\n\n"
 
             return StreamingResponse(events(), media_type="text/event-stream")
+
+        @application.get(
+            "/ecosystem/freshness",
+            dependencies=[Depends(require_client_key), Depends(require_session)],
+        )
+        def ecosystem_freshness() -> dict[str, Any]:
+            """Which shipped facts quote an older commit than we have now."""
+            return freshness_summary(knowledge_base.all())
 
         @application.get(
             "/checkin",
