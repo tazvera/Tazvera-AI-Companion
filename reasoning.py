@@ -66,8 +66,10 @@ _ACTION_CLAIM = re.compile(
     r"\bi have (transferred|sent|deleted|executed|approved)\b|"
     r"\b(funds?|money|crypto)\s+(have\s+been|were)\s+(sent|transferred)\b|"
     r"\btransfer(?:red)?\s+(?:is|was)\s+complete\b|"
-    r"मी\s+(पाठवल[ेा]|ट्रान्सफर|पूर्ण\s+केल)|"
-    r"मैंने\s+(भेज\s*दिया|ट्रांसफर\s+कर\s+दिया)"
+    # Marathi and Hindi put words between the doer and the deed, so the gap is
+    # allowed here: "मी तुमचे 100 TZV पाठवले आहेत" is still a claim.
+    r"मी[^.|]{0,40}(पाठवल|ट्रान्सफर\s*केल|पूर्ण\s*केल|काढून\s*टाकल)|"
+    r"मैंने[^.|]{0,40}(भेज\s*दिया|ट्रांसफर\s*कर\s*दिया|मिटा\s*दिया|हटा\s*दिया)"
     r")",
     re.IGNORECASE,
 )
