@@ -83,3 +83,13 @@ def test_a_failure_is_reported_as_an_error_event(tmp_path):
     events = parse(client.post("/chat/stream", json={"message": "नमस्कार"}).text)
 
     assert "no local model" in events[0]["error"]
+
+
+def test_the_stream_is_documented():
+    from pathlib import Path
+
+    doc = (Path(__file__).resolve().parent / "docs" / "STREAMING.md").read_text(encoding="utf-8")
+
+    assert "POST /chat/stream" in doc
+    assert "[DONE]" in doc
+    assert "does not save memory" in doc
