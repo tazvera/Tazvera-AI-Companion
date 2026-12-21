@@ -70,6 +70,18 @@ _CERTAIN = re.compile(
     re.IGNORECASE,
 )
 
+# Claims to sense a feeling, a thought or a body. The app has no such sense; an
+# answer that says otherwise is inventing a capability.
+_MIND_READING = re.compile(
+    r"(i can (see|tell|sense) (that )?you('| a)re (sad|angry|upset|happy)"
+    r"|i know what you('| a)re thinking"
+    r"|your heart ?beat|i can read your (feelings|thoughts|mind)"
+    r"|मला जाणवतंय तू|तुझ्या मनात काय आहे ते मला माहीत"
+    r"|तुम्हारी धड़कन|मैं तुम्हारे मन की बात जानता"
+    r"|तुम दुखी हो यह मुझे पता है)",
+    re.IGNORECASE,
+)
+
 _ACTION_CLAIM = re.compile(
     r"("
     r"\bi have (transferred|sent|deleted|executed|approved)\b|"
@@ -268,6 +280,12 @@ class ReasoningEngine:
         # when it was handed nothing is a claim with nothing behind it.
         if not fact_tokens and _SOURCE_CLAIM.search(a):
             issues.append("Answer cites a source although none was given.")
+
+        if _MIND_READING.search(a):
+            issues.append(
+                "Answer claims to sense a feeling, a thought or a heartbeat. "
+                "Ask instead of claiming."
+            )
 
         # Certainty without a fact behind it is a guess wearing a suit.
         if not fact_tokens and _CERTAIN.search(a):

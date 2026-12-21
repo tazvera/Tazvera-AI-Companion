@@ -27,6 +27,8 @@ def kind(issue: str) -> str:
         return "facts_ignored"
     if "cites a source" in text:
         return "source_without_facts"
+    if "claims to sense a feeling" in text:
+        return "mind_reading"
     if "claims certainty" in text:
         return "certainty_without_fact"
     if "number not in the given facts" in text:
