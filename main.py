@@ -33,6 +33,7 @@ from typing import Any, Literal
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import (
+    PlainTextResponse,
     FileResponse,
     HTMLResponse,
     JSONResponse,
@@ -1100,8 +1101,8 @@ def create_app(
         "/export",
         dependencies=[Depends(require_client_key), Depends(require_session)],
     )
-    def export_everything() -> dict[str, Any]:
-        """Everything this machine keeps about the user, as one JSON document.
+    def export_everything(format: str = Query("json")) -> Any:
+        """Everything this machine keeps about the user, as one document.
 
         It is their data: they should be able to take it and leave. Nothing is
         deleted here — this is a copy, not a move.
@@ -1121,7 +1122,7 @@ def create_app(
         )
         facts = [asdict(entry) for entry in knowledge_base.all()]
 
-        return {
+        document = {
             "exported_at": datetime.now(timezone.utc).isoformat(),
             "memories": memories,
             "events": events,
@@ -1132,6 +1133,32 @@ def create_app(
                 "facts": len(facts),
             },
         }
+
+        if format != "text":
+            return document
+
+        # The same data as a page anyone can read without a tool.
+        lines = [
+            "Tazvera AI — your data",
+            f"Taken on {document['exported_at']}",
+            "",
+            f"Memories: {document['counts']['memories']}",
+        ]
+        for entry in memories:
+            when = str(entry.get("created_at", ""))[:10]
+            lines.append(f"- [{when}] {entry.get('content', '')}")
+            if entry.get("source"):
+                lines.append(f"    from: {entry['source']}")
+        lines.append("")
+        lines.append(f"Events: {document['counts']['events']}")
+        for entry in events:
+            lines.append(f"- [{str(entry.get('occurred_at', ''))[:10]}] {entry.get('text', '')}")
+        lines.append("")
+        lines.append(f"Facts: {document['counts']['facts']}")
+        for entry in facts:
+            lines.append(f"- {entry.get('title', '')}: {entry.get('body', '')} (source: {entry.get('source', '')})")
+
+        return PlainTextResponse("\n".join(lines) + "\n")
 
     @application.get("/personas")
     def list_personas() -> dict[str, Any]:
