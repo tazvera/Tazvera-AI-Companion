@@ -46,6 +46,7 @@ def build_selfcheck(
     ecosystem: dict | None = None,
     wallet_ready: bool = False,
     coverage: dict | None = None,
+    self_checks: dict | None = None,
 ) -> dict:
     """Turn the individual statuses into one list with the next step attached."""
     report = SelfCheck()
@@ -128,6 +129,21 @@ def build_selfcheck(
                     "Add chain and wallet facts with a source: "
                     "POST /ecosystem/facts, or the panel on /ui"
                 ),
+            )
+        )
+
+    if self_checks is not None:
+        fired = ", ".join(f"{name} {count}" for name, count in sorted(self_checks.items()))
+        report.add(
+            Check(
+                name="self_checks",
+                works=True,
+                detail=(
+                    f"checks that fired since start: {fired}"
+                    if fired
+                    else "no check has fired since start"
+                ),
+                fix="Nothing to fix; this is a count, not a fault.",
             )
         )
 

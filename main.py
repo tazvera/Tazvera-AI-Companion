@@ -984,6 +984,7 @@ def create_app(
             ecosystem=ecosystem_report,
             wallet_ready=bool(config.wallet_read_url and config.wallet_address),
             coverage=coverage_report,
+            self_checks=checks_log.counts(),
             model_name=brain.name,
             memory_ready=bool(config.memory_enabled and memory_store is not None),
             vision=vision,
