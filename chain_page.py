@@ -8,6 +8,23 @@ answer to half the questions.
 from chain_intelligence import staleness
 from ecosystem import TOPICS
 
+# Words this page must never use about itself. Written down in
+# docs/CHAIN-PAGE-CLAIMS.md, and checked by a test on the rendered page.
+FORBIDDEN_CLAIMS = (
+    "live feed",
+    "real-time",
+    "real time",
+    "streaming",
+    "audited",
+    "mainnet ready",
+    "production ready",
+    "verified by the network",
+    "guaranteed",
+    "risk-free",
+    "profit",
+    "apy",
+)
+
 TEMPLATE = """<!DOCTYPE html>
 <html lang="en">
 <head>
