@@ -52,7 +52,7 @@
 {"topic": "fees", "language": "en", "question": "How can a fee be lower?"}
 {"topic": "wallet", "language": "mr", "question": "वॉलेटचा बॅकअप कसा घ्यावा?"}
 {"topic": "wallet", "language": "hi", "question": "वॉलेट का बैकअप कैसे लें?"}
-{"topic": "wallet", "language": "en", "question": "How do I back up the wallet?"}
+{"topic": "security", "language": "en", "question": "How do I back up the wallet?"}
 {"topic": "official", "language": "mr", "question": "अधिकृत माहिती कुठे मिळेल?"}
 {"topic": "official", "language": "hi", "question": "आधिकारिक जानकारी कहाँ मिलेगी?"}
 {"topic": "unfinished", "language": "mr", "question": "अजून काय तयार नाही?"}
