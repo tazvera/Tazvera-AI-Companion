@@ -70,6 +70,7 @@ from ecosystem_seed import seed as seed_ecosystem_facts
 from ecosystem_eval import load_questions, run as run_ecosystem_eval
 from selfcheck import build_selfcheck
 from model_pick import choose as choose_model
+import checks_log
 from contradictions import find as find_contradictions
 from fact_freshness import summary as freshness_summary
 from mixed_script import correction_line as mixed_correction, is_mixed
@@ -1639,6 +1640,9 @@ def create_app(
                 self_check_issues.append(
                     "number not in the given facts: " + ", ".join(invented)
                 )
+
+            # Only the kind of issue is counted: never the words themselves.
+            checks_log.record(self_check_issues)
 
             # One retry, chosen from the table in reply_retry.py: a loop, an
             # ignored fact, or an answer too thin for the question. The retry is
