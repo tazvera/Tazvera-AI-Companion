@@ -9,7 +9,7 @@ Plain JSON on the user's own disk: no embeddings, no network, no cloud.
 
 import json
 import uuid
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -51,6 +51,10 @@ class KnowledgeEntry:
     # string such as "tazvera/tazvera-chain @ ec5e3c0".
     repository: str = ""
     commit: str = ""
+    # A correction keeps the old fact: it points at what it replaced, and the
+    # replaced one is marked, so the history is readable.
+    supersedes: str = ""
+    superseded_by: str = ""
 
 
 @dataclass
@@ -131,6 +135,34 @@ class KnowledgeBase:
     def all(self) -> list[KnowledgeEntry]:
         return list(self._entries)
 
+    def correct(self, entry_id: str, title: str, body: str, source: str = "") -> KnowledgeEntry:
+        """Replace a fact's words, keeping the old one as history."""
+        old = next((entry for entry in self._entries if entry.id == entry_id), None)
+        if old is None:
+            raise KnowledgeError("That fact does not exist.")
+
+        new_entry = self.add(
+            title=title,
+            body=body,
+            source=source or old.source,
+            language=old.language,
+            origin=old.origin,
+        )
+        self._entries = [
+            replace(entry, superseded_by=new_entry.id) if entry.id == entry_id else entry
+            for entry in self._entries
+        ]
+        self._entries = [
+            replace(entry, supersedes=entry_id) if entry.id == new_entry.id else entry
+            for entry in self._entries
+        ]
+        self._save()
+        return next(entry for entry in self._entries if entry.id == new_entry.id)
+
+    def current(self) -> list[KnowledgeEntry]:
+        """The facts still in force: everything not replaced by a correction."""
+        return [entry for entry in self._entries if not entry.superseded_by]
+
     def delete(self, entry_id: str) -> bool:
         before = len(self._entries)
         self._entries = [e for e in self._entries if e.id != entry_id]
@@ -144,7 +176,8 @@ class KnowledgeBase:
         if not (query or "").strip() or limit <= 0:
             return []
 
-        by_id = {entry.id: entry for entry in self._entries}
+        in_force = self.current()
+        by_id = {entry.id: entry for entry in in_force}
         as_memory = [
             MemoryEntry(
                 id=entry.id,
@@ -153,7 +186,7 @@ class KnowledgeBase:
                 language=entry.language,
                 created_at=entry.created_at,
             )
-            for entry in self._entries
+            for entry in in_force
         ]
 
         ranked = MemoryRetriever().retrieve(as_memory, query, limit=limit)
