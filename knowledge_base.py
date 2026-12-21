@@ -21,6 +21,12 @@ class KnowledgeError(ValueError):
     """An entry that cannot be stored."""
 
 
+def _checked(entry) -> str:
+    """The date the fact was last confirmed, or nothing if it has none."""
+    checked = getattr(entry, "checked_at", "") or ""
+    return f" (checked {checked})" if checked else ""
+
+
 def split_source(source: str) -> tuple[str, str]:
     """Pull the repository and the commit out of a source line.
 
@@ -55,6 +61,9 @@ class KnowledgeEntry:
     # replaced one is marked, so the history is readable.
     supersedes: str = ""
     superseded_by: str = ""
+    # When the fact was last confirmed. Shown with the answer, so an old fact
+    # looks old instead of looking current.
+    checked_at: str = ""
 
 
 @dataclass
@@ -127,6 +136,7 @@ class KnowledgeBase:
             origin="shipped" if origin == "shipped" else "person",
             repository=repository if origin == "shipped" else "",
             commit=commit if origin == "shipped" else "",
+            checked_at=datetime.now(timezone.utc).date().isoformat(),
         )
         self._entries.append(entry)
         self._save()
@@ -212,12 +222,12 @@ class KnowledgeBase:
             lines.append("[What the person told you]")
             for entry in told:
                 source = f" (source: {entry.source})" if entry.source else " (no source given)"
-                lines.append(f"- {entry.title}: {entry.body}{source}")
+                lines.append(f"- {entry.title}: {entry.body}{source}{_checked(entry)}")
         if shipped:
             lines.append("[Shipped facts, each with its source]")
             for entry in shipped:
                 source = f" (source: {entry.source})" if entry.source else " (no source given)"
-                lines.append(f"- {entry.title}: {entry.body}{source}")
+                lines.append(f"- {entry.title}: {entry.body}{source}{_checked(entry)}")
         if not lines:
             return ""
         return "\n".join(lines)
