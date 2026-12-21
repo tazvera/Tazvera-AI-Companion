@@ -48,7 +48,7 @@ from capabilities import describe as describe_capabilities
 from chat_ui import CHAT_PAGE
 import safety
 from auth import COOKIE_NAME, AuthError, SessionSigner, verify_password
-from context_budget import fit_context
+from context_budget import TurnCache, fit_context
 from conversation import ConversationStore
 from redact import redact_pii
 from persona import DEFAULT_PERSONA, PERSONAS, PersonaError, build_persona_directive, resolve_persona
@@ -1467,7 +1467,8 @@ def create_app(
 
         # A small model stops reading once the prompt is long, so the parts are
         # ranked and the weakest one is dropped whole rather than cut in half.
-        budgeted = fit_context(
+        turn_cache = TurnCache()
+        budgeted = turn_cache.fit(
             {
                 "persona": f"[Persona]\n{persona_directive}",
                 "language": language_directive,
@@ -1488,7 +1489,7 @@ def create_app(
             plan = REASONING_ENGINE.plan(message, language=language)
             reasoning_steps = [f"{step.index}. {step.title}" for step in plan.steps]
             if reasoning_steps:
-                budgeted = fit_context(
+                budgeted = turn_cache.fit(
                     {
                         "persona": f"[Persona]\n{persona_directive}",
                         "language": language_directive,

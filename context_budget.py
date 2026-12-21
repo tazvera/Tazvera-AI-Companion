@@ -65,6 +65,36 @@ def trim_thread(text: str, budget: int) -> str:
     return "\n".join(reversed(kept))
 
 
+class TurnCache:
+    """A context fitted once for one turn, and reused inside that turn only.
+
+    A retry inside the same turn asks for the same context again. Rebuilding it
+    costs time and can even give a slightly different answer; this keeps the one
+    that was already sent. It is thrown away when the turn ends, so the next
+    message never sees a stale context.
+    """
+
+    def __init__(self) -> None:
+        self._entry: tuple[str, str] | None = None
+        self.hits = 0
+        self.misses = 0
+
+    @staticmethod
+    def _key(parts: dict[str, str], budget: int) -> str:
+        joined = "|".join(f"{name}:{text}" for name, text in sorted(parts.items()))
+        return f"{budget}|{joined}"
+
+    def fit(self, parts: dict[str, str], budget: int) -> BudgetedContext:
+        key = self._key(parts, budget)
+        if self._entry is not None and self._entry[0] == key:
+            self.hits += 1
+            return BudgetedContext(text=self._entry[1])
+        self.misses += 1
+        result = fit_context(parts, budget=budget)
+        self._entry = (key, result.text)
+        return result
+
+
 def _fingerprint(line: str) -> str:
     """A line's meaning without its punctuation, spacing or case."""
     stripped = (line or "").strip().lstrip("-").strip()
