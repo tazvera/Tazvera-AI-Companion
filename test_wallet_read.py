@@ -111,3 +111,14 @@ def test_the_wallet_page_shows_one_number_and_no_send():
     assert "Wallet · read only" in body
     assert 'fetch("/wallet/balance"' in body
     assert "send" not in body.lower().replace("nothing can be sent", "")
+
+
+def test_the_wiring_is_written_down():
+    from pathlib import Path
+
+    doc = (Path(__file__).resolve().parent / "docs" / "WALLET.md").read_text(encoding="utf-8")
+
+    for setting in ("WALLET_READ_URL", "WALLET_ADDRESS", "WALLET_NET"):
+        assert setting in doc
+    assert "RPC_BNB" in doc
+    assert "read-only" in doc
