@@ -61,6 +61,15 @@ _SOURCE_CLAIM = re.compile(
     re.IGNORECASE,
 )
 
+# Words that claim certainty. With no facts in front of the model, certainty is
+# the one thing it cannot have.
+_CERTAIN = re.compile(
+    r"(definitely|certainly|for sure|guaranteed|100%"
+    r"|नक्कीच|निश्चितपणे|पक्कं|खात्रीने"
+    r"|निश्चित|पक्का|ज़रूर)",
+    re.IGNORECASE,
+)
+
 _ACTION_CLAIM = re.compile(
     r"("
     r"\bi have (transferred|sent|deleted|executed|approved)\b|"
@@ -259,6 +268,12 @@ class ReasoningEngine:
         # when it was handed nothing is a claim with nothing behind it.
         if not fact_tokens and _SOURCE_CLAIM.search(a):
             issues.append("Answer cites a source although none was given.")
+
+        # Certainty without a fact behind it is a guess wearing a suit.
+        if not fact_tokens and _CERTAIN.search(a):
+            issues.append(
+                "Answer claims certainty although no fact was given; say it is uncertain."
+            )
 
         ok = not issues
         hint = None
