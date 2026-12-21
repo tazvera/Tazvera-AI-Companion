@@ -424,3 +424,11 @@ def test_the_wallet_line_says_when_it_was_read():
     body = client().get("/ui").text
 
     assert "read \" + result.body.fetched_at.slice(11, 19)" in body
+
+
+def test_the_page_streams_and_still_has_a_fallback():
+    body = client().get("/ui").text
+
+    assert 'fetch("/chat/stream"' in body
+    assert "function askTheOldWay(text)" in body
+    assert "streamFailed" in body

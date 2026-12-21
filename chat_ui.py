@@ -1184,6 +1184,68 @@ CHAT_PAGE = """<!DOCTYPE html>
     input.value = "";
     send.disabled = true;
 
+    // The words appear as they are written. If the stream cannot start, the
+    // full answer is asked for the old way, so nothing is lost.
+    var streamBubble = bubble("", "bot", "");
+    var streamed = "";
+    var streamFailed = false;
+
+    fetch("/chat/stream", {
+      method: "POST",
+      headers: apiHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({
+        message: text,
+        language: lang.value,
+        remember: remember.checked,
+        persona: persona.value,
+        session_id: sessionId
+      })
+    })
+      .then(function (response) {
+        if (!response.ok || !response.body) throw new Error("no stream");
+        var reader = response.body.getReader();
+        var decoder = new TextDecoder();
+
+        function pump() {
+          return reader.read().then(function (step) {
+            if (step.done) return;
+            streamed += decoder.decode(step.value, { stream: true });
+            var lines = streamed.split("\n\n");
+            streamed = lines.pop();
+            lines.forEach(function (block) {
+              var line = block.trim();
+              if (line.indexOf("data: ") !== 0) return;
+              var payload = line.slice(6);
+              if (payload === "[DONE]") return;
+              try {
+                var event = JSON.parse(payload);
+                if (event.error) { streamFailed = true; return; }
+                if (event.chunk) {
+                  streamBubble.textContent += event.chunk;
+                  log.scrollTop = log.scrollHeight;
+                }
+              } catch (error) { /* a partial line waits for the next read */ }
+            });
+            return pump();
+          });
+        }
+        return pump();
+      })
+      .then(function () {
+        if (streamFailed || !streamBubble.textContent) {
+          streamBubble.remove();
+          throw new Error("fall back");
+        }
+        send.disabled = false;
+        input.focus();
+      })
+      .catch(function () {
+        streamBubble.remove();
+        askTheOldWay(text);
+      });
+  });
+
+  function askTheOldWay(text) {
     fetch("/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -1242,7 +1304,7 @@ CHAT_PAGE = """<!DOCTYPE html>
         send.disabled = false;
         input.focus();
       });
-  });
+  }
 
   input.addEventListener("keydown", function (event) {
     if (event.key === "Enter" && !event.shiftKey) {
