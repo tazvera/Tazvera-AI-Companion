@@ -45,7 +45,7 @@ def test_with_the_box_ticked_it_is_kept(tmp_path):
 
     client.post(
         "/chat",
-        json={"message": "माझं गाव नाशिक आहे आणि मला चेनबद्दल शिकायचं आहे", "remember": True},
+        json={"message": "माझं गाव नाशिक आहे आणि मला चेनबद्दल शिकायचं आहे", "remember": True, "consent": True},
     )
 
     assert len(app.state.memory.list_memories()) == 1

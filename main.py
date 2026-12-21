@@ -208,6 +208,9 @@ class ChatRequest(BaseModel):
     message: str = Field(..., max_length=MAX_MESSAGE_LENGTH)
     language: Language = "auto"
     remember: bool = False
+    # Asked once, on the first memory. true grants it, false refuses it,
+    # empty means the question has not been answered yet.
+    consent: bool | None = None
     persona: str = DEFAULT_PERSONA
     # Optional: send the same id on follow-up messages to keep the thread.
     session_id: str = Field(default="", max_length=64)
@@ -1641,6 +1644,32 @@ def create_app(
 
         memory_saved = False
         memory_reason = ""
+        consent_needed = False
+        if request.remember and memory_store is not None:
+            # The question is asked once, on the first memory, and never again.
+            try:
+                granted = any(
+                    entry.category == "consent"
+                    for entry in memory_store.list_memories(category="consent")
+                )
+            except MemoryKeyError:
+                granted = False
+
+            if request.consent is False:
+                request = request.model_copy(update={"remember": False})
+                memory_reason = "you said no to saving"
+            elif request.consent is True and not granted:
+                memory_store.save_memory(
+                    content="Memory consent granted on this device.",
+                    category="consent",
+                    language=language,
+                    user_consent=True,
+                    source="consent",
+                )
+            elif not granted:
+                request = request.model_copy(update={"remember": False})
+                consent_needed = True
+
         if request.remember and memory_store is not None:
             keep, memory_reason = worth_remembering(message)
             if keep:
@@ -1694,7 +1723,9 @@ def create_app(
             memory_saved=memory_saved,
             reasoning_steps=reasoning_steps,
             memory_note=(
-                memory_note(memory_saved, memory_reason) if memory_reason else None
+                "May I keep this on this machine? Answer once and I will not ask again."
+                if consent_needed
+                else (memory_note(memory_saved, memory_reason) if memory_reason else None)
             ),
             persona=request.persona,
             language_mismatch=language_mismatch,

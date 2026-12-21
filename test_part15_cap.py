@@ -36,9 +36,9 @@ MESSAGE = "माझं गाव नाशिक आहे आणि मला 
 def test_the_cap_stops_a_third_memory_and_says_so(tmp_path):
     api = client(tmp_path, cap=2)
 
-    first = api.post("/chat", json={"message": MESSAGE, "remember": True}).json()
-    second = api.post("/chat", json={"message": MESSAGE + " आज", "remember": True}).json()
-    third = api.post("/chat", json={"message": MESSAGE + " उद्या", "remember": True}).json()
+    first = api.post("/chat", json={"message": MESSAGE, "remember": True, "consent": True}).json()
+    second = api.post("/chat", json={"message": MESSAGE + " आज", "remember": True, "consent": True}).json()
+    third = api.post("/chat", json={"message": MESSAGE + " उद्या", "remember": True, "consent": True}).json()
 
     assert first["memory_saved"] is True
     assert second["memory_saved"] is True
@@ -49,9 +49,9 @@ def test_the_cap_stops_a_third_memory_and_says_so(tmp_path):
 
 def test_the_limit_does_not_stop_the_answer(tmp_path):
     api = client(tmp_path, cap=1)
-    api.post("/chat", json={"message": MESSAGE, "remember": True})
+    api.post("/chat", json={"message": MESSAGE, "remember": True, "consent": True})
 
-    third = api.post("/chat", json={"message": MESSAGE + " पुन्हा", "remember": True}).json()
+    third = api.post("/chat", json={"message": MESSAGE + " पुन्हा", "remember": True, "consent": True}).json()
 
     assert third["reply"]
     assert third["memory_saved"] is False
