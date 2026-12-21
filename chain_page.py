@@ -5,6 +5,7 @@ a sourced fact and which are still empty, because an empty topic is the honest
 answer to half the questions.
 """
 
+from chain_intelligence import staleness
 from ecosystem import TOPICS
 
 TEMPLATE = """<!DOCTYPE html>
@@ -33,7 +34,9 @@ TEMPLATE = """<!DOCTYPE html>
 </style>
 </head>
 <body>
-  <div class="card">
+  
+    {readings}
+<div class="card">
     <h1>Chain · sourced facts only</h1>
     <p id="coverage">Reading…</p>
     <ul id="topics">{items}</ul>
@@ -62,11 +65,43 @@ TEMPLATE = """<!DOCTYPE html>
 """
 
 
-def render(counts: dict) -> str:
+def readings_block(readings) -> str:
+    """How old each reading on this page is.
+
+    A chain page is a photograph, not a live feed. Saying how old the photograph
+    is the difference between a fact and a guess.
+    """
+    if not readings:
+        return ""
+
+    lines = []
+    for reading in readings:
+        label = str(reading.get("label", "reading"))
+        report = staleness(reading.get("fetched_at", ""))
+        age = report.get("age_seconds")
+        css = "stale" if report.get("stale") else ""
+        when = (
+            "no readable time"
+            if age is None
+            else (f"{age} seconds ago" if age < 120 else f"{age // 60} minutes ago")
+        )
+        lines.append(
+            f'<li class="{css}"><span>{label}</span><span>{when}</span></li>'
+        )
+
+    return (
+        '<h2>Age of these readings</h2>\n'
+        '    <ul class="readings">\n      ' + "\n      ".join(lines) + "\n    </ul>"
+    )
+
+
+def render(counts: dict, readings=None) -> str:
     items = []
     for topic in TOPICS:
         number = int(counts.get(topic, 0))
         css = "empty" if number == 0 else ""
         label = "no sourced fact yet" if number == 0 else f"{number} fact{'s' if number != 1 else ''}"
         items.append(f'<li class="{css}"><span>{topic}</span><span>{label}</span></li>')
-    return TEMPLATE.format(items="\n      ".join(items))
+    return TEMPLATE.format(
+        items="\n      ".join(items), readings=readings_block(readings or [])
+    )
