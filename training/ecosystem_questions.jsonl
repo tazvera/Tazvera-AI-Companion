@@ -32,3 +32,29 @@
 {"topic": "unfinished", "language": "mr", "question": "काय अजून तयार झालं नाही?"}
 {"topic": "unfinished", "language": "hi", "question": "क्या अभी तैयार नहीं हुआ?"}
 {"topic": "unfinished", "language": "en", "question": "What is not built yet?"}
+{"topic": "network", "language": "mr", "question": "शार्डिअम चेन कोणती नेटवर्क आहे?"}
+{"topic": "network", "language": "hi", "question": "शार्डिअम चेन कौन सा नेटवर्क है?"}
+{"topic": "network", "language": "en", "question": "What kind of network is the Shardeum chain?"}
+{"topic": "network", "language": "mr", "question": "नोड म्हणजे काय आणि तो काय करतो?"}
+{"topic": "network", "language": "en", "question": "What does a node do?"}
+{"topic": "network", "language": "hi", "question": "नेटवर्क कैसे चलता है?"}
+{"topic": "transactions", "language": "mr", "question": "व्यवहार पूर्ण व्हायला किती वेळ लागतो?"}
+{"topic": "transactions", "language": "hi", "question": "लेनदेन पूरा होने में कितना समय लगता है?"}
+{"topic": "transactions", "language": "mr", "question": "सही म्हणजे काय?"}
+{"topic": "transactions", "language": "en", "question": "What does a signature do?"}
+{"topic": "security", "language": "mr", "question": "माझे शब्द चोरीला गेले तर काय करू?"}
+{"topic": "security", "language": "hi", "question": "अगर मेरे शब्द चोरी हो जाएँ तो क्या करूँ?"}
+{"topic": "security", "language": "en", "question": "What if my seed words are stolen?"}
+{"topic": "security", "language": "mr", "question": "टीम कधीही गुपिते मागते का?"}
+{"topic": "security", "language": "en", "question": "Does the team ever ask for secrets?"}
+{"topic": "fees", "language": "mr", "question": "फी कमी कशी होते?"}
+{"topic": "fees", "language": "hi", "question": "फीस कम कैसे होती है?"}
+{"topic": "fees", "language": "en", "question": "How can a fee be lower?"}
+{"topic": "wallet", "language": "mr", "question": "वॉलेटचा बॅकअप कसा घ्यावा?"}
+{"topic": "wallet", "language": "hi", "question": "वॉलेट का बैकअप कैसे लें?"}
+{"topic": "wallet", "language": "en", "question": "How do I back up the wallet?"}
+{"topic": "official", "language": "mr", "question": "अधिकृत माहिती कुठे मिळेल?"}
+{"topic": "official", "language": "hi", "question": "आधिकारिक जानकारी कहाँ मिलेगी?"}
+{"topic": "unfinished", "language": "mr", "question": "अजून काय तयार नाही?"}
+{"topic": "security", "language": "hi", "question": "टीम कभी गुप्त चीज़ें माँगती है क्या?"}
+{"topic": "transactions", "language": "en", "question": "What is checked before a transaction is accepted?"}
