@@ -250,6 +250,12 @@ class ChatResponse(BaseModel):
     reasoning_steps: list[str] = Field(default_factory=list)
 
 
+class MemoryEditRequest(BaseModel):
+    """A correction to one stored memory. The id and the date are kept."""
+
+    content: str = Field(min_length=1, max_length=2000)
+
+
 class MemoryCreateRequest(BaseModel):
     content: str = Field(..., max_length=2000)
     category: str = Field(default=DEFAULT_CATEGORY, max_length=50)
@@ -1718,6 +1724,21 @@ def create_app(
         if not store.delete_memory(memory_id):
             raise HTTPException(status_code=404, detail="Memory not found.")
         return {"deleted": True}
+
+    @application.patch(
+        "/memory/{memory_id}",
+        dependencies=[Depends(require_client_key), Depends(require_session)],
+    )
+    def edit_memory(memory_id: str, request: MemoryEditRequest) -> dict[str, bool]:
+        """Correct a memory instead of deleting it and losing its date."""
+        store = require_memory()
+        try:
+            updated = store.update_memory(memory_id, request.content)
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+        if not updated:
+            raise HTTPException(status_code=404, detail="Memory not found.")
+        return {"updated": True}
 
     @application.delete(
         "/memory",

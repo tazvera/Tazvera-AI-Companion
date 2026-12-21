@@ -176,6 +176,22 @@ class EncryptedMemoryStore:
             )
         return entries
 
+    def update_memory(self, memory_id: str, content: str) -> bool:
+        """Correct one memory in place. Editing is not deleting and re-adding:
+        the id, the category and the date stay, only the words change."""
+        clean_content = (content or "").strip()
+        if not clean_content:
+            raise ValueError("Memory content cannot be empty.")
+
+        encrypted = self._cipher.encrypt(clean_content.encode("utf-8"))
+        with self._connect() as connection:
+            cursor = connection.execute(
+                "UPDATE user_memories SET encrypted_content = ? WHERE id = ?",
+                (encrypted, memory_id),
+            )
+            connection.commit()
+            return cursor.rowcount > 0
+
     def delete_memory(self, memory_id: str) -> bool:
         with self._connect() as connection:
             cursor = connection.execute(
