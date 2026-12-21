@@ -69,6 +69,7 @@ from ecosystem_seed import seed as seed_ecosystem_facts
 from ecosystem_eval import load_questions, run as run_ecosystem_eval
 from selfcheck import build_selfcheck
 from model_pick import choose as choose_model
+from preserve import invented_numbers
 from checkin import asks_for_a_checkin, line_for as checkin_line, note as checkin_note
 from wallet_context import asks_about_balance, context_line
 from wallet_page import WALLET_PAGE
@@ -1494,11 +1495,17 @@ def create_app(
             # A cheap check on the answer itself: empty, a claim that money was
             # moved, or an answer that ignores the question. It labels the reply
             # and never rewrites or blocks it.
+            invented = invented_numbers(reply or "", f"{told}\n{message}")
             self_check_issues = list(
                 REASONING_ENGINE.self_check(
                     message, reply or "", language, given_facts=told
                 ).issues
             )
+            if invented:
+                # A number that was never given is not a detail, it is a risk.
+                self_check_issues.append(
+                    "number not in the given facts: " + ", ".join(invented)
+                )
 
             # One retry, chosen from the table in reply_retry.py: a loop, an
             # ignored fact, or an answer too thin for the question. The retry is
