@@ -1626,6 +1626,8 @@ def create_app(
                     category="conversation",
                     language=language,
                     user_consent=True,
+                    # The words that produced it, so the memory can be recognised.
+                    source=redact_pii(message),
                 )
                 memory_saved = True
             except (PrivacyConsentError, ValueError, MemoryKeyError):

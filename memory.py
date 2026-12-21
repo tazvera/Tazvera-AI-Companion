@@ -28,6 +28,8 @@ class MemoryEntry(BaseModel):
     content: str
     language: str
     created_at: str
+    # The words that produced this memory, so it can be recognised later.
+    source: str = ""
 
 
 class PrivacyConsentError(Exception):
@@ -89,10 +91,19 @@ class EncryptedMemoryStore:
                     category TEXT NOT NULL,
                     encrypted_content BLOB NOT NULL,
                     language TEXT NOT NULL,
-                    created_at TEXT NOT NULL
+                    created_at TEXT NOT NULL,
+                    source TEXT NOT NULL DEFAULT ''
                 )
                 """
             )
+            # An older database has no source column; add it rather than lose it.
+            columns = {
+                row[1] for row in connection.execute("PRAGMA table_info(user_memories)")
+            }
+            if "source" not in columns:
+                connection.execute(
+                    "ALTER TABLE user_memories ADD COLUMN source TEXT NOT NULL DEFAULT ''"
+                )
             connection.commit()
 
     def save_memory(
@@ -101,6 +112,7 @@ class EncryptedMemoryStore:
         category: str = DEFAULT_CATEGORY,
         language: str = DEFAULT_LANGUAGE,
         user_consent: bool = False,
+        source: str = "",
     ) -> MemoryEntry:
         """Store one memory. Refuses unless consent is explicitly given."""
         if user_consent is not True:
@@ -120,10 +132,10 @@ class EncryptedMemoryStore:
             connection.execute(
                 """
                 INSERT INTO user_memories
-                    (id, category, encrypted_content, language, created_at)
-                VALUES (?, ?, ?, ?, ?)
+                    (id, category, encrypted_content, language, created_at, source)
+                VALUES (?, ?, ?, ?, ?, ?)
                 """,
-                (memory_id, category, encrypted, language, created_at),
+                (memory_id, category, encrypted, language, created_at, (source or "").strip()),
             )
             connection.commit()
 
@@ -172,6 +184,7 @@ class EncryptedMemoryStore:
                     content=content,
                     language=row["language"],
                     created_at=row["created_at"],
+                    source=(row["source"] if "source" in row.keys() else ""),
                 )
             )
         return entries
