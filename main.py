@@ -32,7 +32,13 @@ from typing import Any, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, RedirectResponse, HTMLResponse, JSONResponse
+from fastapi.responses import (
+    FileResponse,
+    HTMLResponse,
+    JSONResponse,
+    RedirectResponse,
+    StreamingResponse,
+)
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
@@ -1128,6 +1134,34 @@ def create_app(
     static_dir = FilePath(__file__).resolve().parent / "static"
     if static_dir.is_dir():
         application.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
+
+        @application.post(
+            "/chat/stream",
+            dependencies=[Depends(require_client_key), Depends(require_session)],
+        )
+        def chat_stream(request: ChatRequest) -> StreamingResponse:
+            """The same answer, arriving as it is written.
+
+            Server-sent events, one JSON object per event. A provider that cannot
+            stream still answers: its whole reply arrives as one chunk.
+            """
+            import json as json_module
+
+            def events():
+                try:
+                    stream = getattr(provider, "generate_stream", None)
+                    if stream is not None:
+                        for chunk in stream(request.message, request.language, ""):
+                            yield f"data: {json_module.dumps({'chunk': chunk}, ensure_ascii=False)}\n\n"
+                    else:
+                        reply = provider.generate(request.message, request.language, "")
+                        yield f"data: {json_module.dumps({'chunk': reply}, ensure_ascii=False)}\n\n"
+                except Exception as error:  # noqa: BLE001 - the message is the answer
+                    yield f"data: {json_module.dumps({'error': str(error)}, ensure_ascii=False)}\n\n"
+                    return
+                yield "data: [DONE]\n\n"
+
+            return StreamingResponse(events(), media_type="text/event-stream")
 
         @application.get(
             "/checkin",
