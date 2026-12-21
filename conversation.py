@@ -54,6 +54,26 @@ class ConversationStore:
 
         return "[Earlier in this conversation]\n" + "\n".join(lines)
 
+    def purge_text(self, text: str) -> int:
+        """Remove any turn that carries this text, in every session.
+
+        A deleted memory must not survive in a thread that is sent to the model
+        on the next turn: that would be a deletion in name only.
+        """
+        needle = (text or "").strip().casefold()
+        if not needle:
+            return 0
+
+        removed = 0
+        for session_id, turns in list(self._sessions.items()):
+            kept = [turn for turn in turns if needle not in turn.text.casefold()]
+            removed += len(turns) - len(kept)
+            if kept:
+                self._sessions[session_id] = deque(kept, maxlen=self.max_turns)
+            else:
+                self._sessions.pop(session_id, None)
+        return removed
+
     def forget(self, session_id: str) -> int:
         return 1 if self._sessions.pop(session_id, None) is not None else 0
 

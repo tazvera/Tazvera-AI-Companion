@@ -1759,8 +1759,22 @@ def create_app(
     )
     def delete_memory(memory_id: str) -> dict[str, bool]:
         store = require_memory()
+        content = ""
+        try:
+            content = next(
+                (entry.content for entry in store.list_memories() if entry.id == memory_id), ""
+            )
+        except MemoryKeyError:
+            content = ""
+
         if not store.delete_memory(memory_id):
             raise HTTPException(status_code=404, detail="Memory not found.")
+
+        # A deletion that leaves the words in a live thread is a deletion in name
+        # only: they would be sent to the model on the very next turn.
+        if content:
+            conversations.purge_text(content)
+
         return {"deleted": True}
 
     @application.patch(
