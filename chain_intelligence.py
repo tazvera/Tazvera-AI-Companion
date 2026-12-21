@@ -12,12 +12,17 @@ The AI observes and warns. It never acts on the chain.
 
 import ipaddress
 import json
+from datetime import datetime, timezone
 import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
+
+# A reading older than this is still shown, and marked: an old number that looks
+# fresh is worse than no number.
+STALE_AFTER_SECONDS = 60
 
 DEFAULT_RPC_URL = "http://127.0.0.1:26657"
 
@@ -159,8 +164,35 @@ class TazveraChainMonitor:
         return {
             "method": safe_method,
             "read_only": True,
+            "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "data": payload.get("result", payload),
         }
+
+
+def staleness(fetched_at: str, now: datetime | None = None) -> dict[str, Any]:
+    """How old a reading is, and whether that is too old to trust."""
+    moment = now or datetime.now(timezone.utc)
+    try:
+        taken = datetime.fromisoformat(fetched_at)
+    except (TypeError, ValueError):
+        return {"fetched_at": fetched_at, "age_seconds": None, "stale": True,
+                "note": "no readable time on this reading"}
+
+    if taken.tzinfo is None:
+        taken = taken.replace(tzinfo=timezone.utc)
+
+    age = max(int((moment - taken).total_seconds()), 0)
+    stale = age > STALE_AFTER_SECONDS
+    return {
+        "fetched_at": fetched_at,
+        "age_seconds": age,
+        "stale": stale,
+        "note": (
+            f"read {age} seconds ago; older than {STALE_AFTER_SECONDS} seconds, so it may have moved"
+            if stale
+            else f"read {age} seconds ago"
+        ),
+    }
 
 
 def summarize_health(metrics: Mapping[str, Any]) -> dict[str, Any]:
