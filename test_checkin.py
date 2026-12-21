@@ -25,3 +25,53 @@ def test_the_route_refuses_to_claim_it_reads_feelings():
     assert body["claims_to_read_feelings"] is False
     assert body["reads_heartbeat"] is False
     assert "cannot read a feeling" in note()
+
+
+def test_the_chat_offers_the_question_when_the_words_are_low(tmp_path):
+    import main as main_module
+
+    class Provider:
+        name = "recorder"
+
+        def __init__(self):
+            self.contexts = []
+
+        def generate(self, message, language, context=""):
+            self.contexts.append(context)
+            return "उत्तर"
+
+    provider = Provider()
+    client = TestClient(
+        create_app(
+            Settings(knowledge_path=str(tmp_path / "k.json"), ecosystem_seed=False),
+            provider=provider,
+        )
+    )
+
+    client.post("/chat", json={"message": "मी आज खूप दुखी आहे", "language": "mr"})
+
+    assert any("[Check-in]" in context for context in provider.contexts)
+
+
+def test_an_ordinary_question_gets_no_checkin(tmp_path):
+    class Provider:
+        name = "recorder"
+
+        def __init__(self):
+            self.contexts = []
+
+        def generate(self, message, language, context=""):
+            self.contexts.append(context)
+            return "उत्तर"
+
+    provider = Provider()
+    client = TestClient(
+        create_app(
+            Settings(knowledge_path=str(tmp_path / "k.json"), ecosystem_seed=False),
+            provider=provider,
+        )
+    )
+
+    client.post("/chat", json={"message": "चेनची फी किती आहे?", "language": "mr"})
+
+    assert all("[Check-in]" not in context for context in provider.contexts)
