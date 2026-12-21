@@ -24,3 +24,17 @@
 {"topic": "unfinished", "language": "mr", "question": "वॉलेटमध्ये अजून काय तयार नाही?"}
 {"topic": "unfinished", "language": "hi", "question": "वॉलेट में अभी क्या तैयार नहीं है?"}
 {"topic": "unfinished", "language": "en", "question": "What is not built in the wallet yet?"}
+{"topic": "wallet", "language": "mr", "question": "वॉलेटमध्ये नेटवर्क बदलल्यावर काय बदलतं?"}
+{"topic": "wallet", "language": "hi", "question": "वॉलेट में नेटवर्क बदलने पर क्या बदलता है?"}
+{"topic": "wallet", "language": "en", "question": "What changes when I switch the network?"}
+{"topic": "wallet", "language": "mr", "question": "माझा वॉलेटचा पत्ता दुसऱ्याला द्यायला हरकत नाही का?"}
+{"topic": "wallet", "language": "hi", "question": "मेरा वॉलेट पता दूसरे को देना ठीक है?"}
+{"topic": "wallet", "language": "en", "question": "Is it safe to share my wallet address?"}
+{"topic": "wallet", "language": "mr", "question": "वॉलेटमध्ये दोन खाती ठेवता येतात का?"}
+{"topic": "wallet", "language": "en", "question": "Can I keep two wallets?"}
+{"topic": "security", "language": "mr", "question": "वॉलेटचे शब्द कागदावर लिहावे का?"}
+{"topic": "security", "language": "hi", "question": "वॉलेट के शब्द कागज़ पर लिखूँ?"}
+{"topic": "security", "language": "en", "question": "Should I write the seed words on paper?"}
+{"topic": "security", "language": "mr", "question": "माझं वॉलेट कोणाला दाखवू नये?"}
+{"topic": "security", "language": "hi", "question": "मेरा वॉलेट किसे नहीं दिखाना चाहिए?"}
+{"topic": "security", "language": "en", "question": "Who should not see my wallet?"}
