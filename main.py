@@ -160,6 +160,7 @@ ECOSYSTEM_NOTICES = {
 }
 
 Language = Literal["auto", "hi", "mr", "en"]
+SUPPORTED_REPLY_LANGUAGES = ("mr", "hi", "en")
 DEFAULT_LANGUAGE = "mr"
 
 # Devanagari is shared by Marathi and Hindi, so script alone cannot tell them
@@ -238,6 +239,8 @@ class ChatResponse(BaseModel):
     is_code_mixed: bool = False
     confirmation_prompt: str | None = None
     detected_primary_language: str | None = None
+    # Said plainly when the answer cannot be in the language asked for.
+    notice: str | None = None
 
 
 class MemoryCreateRequest(BaseModel):
@@ -1266,6 +1269,18 @@ def create_app(
                 language_confidence=1.0 if request.language != "auto" else 0.0,
             )
 
+        # Only three languages can be written well. For anything else, answer in
+        # English and say so, instead of letting the model drift into half a
+        # language nobody asked for.
+        notice: str | None = None
+        asked = request.language
+        if asked not in ("auto", *SUPPORTED_REPLY_LANGUAGES):
+            notice = (
+                f"This companion answers in Marathi, Hindi and English only. "
+                f"{asked} is not supported yet, so this answer is in English."
+            )
+            request = request.model_copy(update={"language": "en"})
+
         language, detection = resolve_language_full(request.language, message)
         brain_ctx = (
             build_brain_language_context(detection) if detection is not None else None
@@ -1466,6 +1481,10 @@ def create_app(
                             brain_reply = retried
                         else:
                             language_mismatch = True
+                            notice = (
+                                "The answer below came back in another language. "
+                                "The model could not be corrected this time."
+                            )
 
             # A model can run away and return thousands of characters. The
             # answer is kept, but bounded, and the cut is marked.
@@ -1568,6 +1587,7 @@ def create_app(
             memory_saved=memory_saved,
             persona=request.persona,
             language_mismatch=language_mismatch,
+            notice=notice,
             self_check_issues=self_check_issues,
             language_confidence=(
                 detection.confidence if detection is not None else 1.0
