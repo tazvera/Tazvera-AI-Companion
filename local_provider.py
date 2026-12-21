@@ -253,6 +253,77 @@ class LocalModelProvider:
             self.breaker.record_success()
             return reply
 
+    def generate_stream(self, message: str, language: str, context: str = ""):
+        """Yield the reply as it is written, instead of waiting for all of it.
+
+        Ollama streams one JSON object per line. If the runtime is down the first
+        call raises before anything is yielded, so a caller can still report an
+        honest error rather than half a sentence.
+        """
+        if self.breaker.is_open():
+            raise LocalProviderUnavailableError(
+                "The local runtime failed repeatedly and is being rested for "
+                "a moment. Nothing was sent."
+            )
+
+        clean_message = (message or "").strip()
+        if not clean_message:
+            raise ValueError("Message cannot be empty.")
+
+        payload = {
+            "model": self.model,
+            "system": SYSTEM_PROMPT,
+            "prompt": build_prompt(clean_message, language, context),
+            "stream": True,
+        }
+        request = urllib.request.Request(
+            f"{self.base_url}/api/generate",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+
+        try:
+            response = urllib.request.urlopen(request, timeout=self.timeout_seconds)
+        except urllib.error.HTTPError as error:
+            self.breaker.record_failure()
+            if error.code == 404:
+                raise LocalProviderUnavailableError(
+                    f"Local model {self.model!r} is not installed in Ollama. "
+                    "Automatic download is disabled; install it first."
+                ) from None
+            raise LocalProviderUnavailableError(
+                f"Local Ollama runtime returned HTTP {error.code}."
+            ) from None
+        except (urllib.error.URLError, TimeoutError, OSError):
+            self.breaker.record_failure()
+            raise LocalProviderUnavailableError(
+                "Local Ollama runtime is unreachable or timed out on loopback."
+            ) from None
+
+        produced = False
+        with response:
+            for line in response:
+                text = line.decode("utf-8", errors="replace").strip()
+                if not text:
+                    continue
+                try:
+                    piece = json.loads(text)
+                except json.JSONDecodeError:
+                    continue
+                chunk = piece.get("response") or ""
+                if chunk:
+                    produced = True
+                    yield chunk
+
+        if produced:
+            self.breaker.record_success()
+        else:
+            self.breaker.record_failure()
+            raise LocalProviderUnavailableError(
+                "The local runtime returned an empty answer. Nothing was invented."
+            )
+
     def _generate_once(self, message: str, language: str, context: str = "") -> str:
         """Ask the local model for a reply.
 
