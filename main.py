@@ -70,6 +70,7 @@ from ecosystem_eval import load_questions, run as run_ecosystem_eval
 from selfcheck import build_selfcheck
 from model_pick import choose as choose_model
 from mixed_script import correction_line as mixed_correction, is_mixed
+from memory_worth import note as memory_note, worth_remembering
 from preserve import invented_numbers
 from checkin import asks_for_a_checkin, line_for as checkin_line, note as checkin_note
 from wallet_context import asks_about_balance, context_line
@@ -227,6 +228,8 @@ class ChatResponse(BaseModel):
     pending_action: ActionRequest | None = None
     memory_used_count: int = 0
     memory_saved: bool = False
+    # Said plainly: what was kept, or why nothing was.
+    memory_note: str | None = None
     persona: str = DEFAULT_PERSONA
     # True when the reply came back in another language and the one retry did
     # not fix it. The answer is still returned; it is just labelled.
@@ -1579,6 +1582,11 @@ def create_app(
             status = "approval_required"
 
         memory_saved = False
+        memory_reason = ""
+        if request.remember and memory_store is not None:
+            keep, memory_reason = worth_remembering(message)
+            if not keep:
+                request = request.model_copy(update={"remember": False})
         if request.remember and memory_store is not None:
             try:
                 # A stored conversation keeps the meaning, not the number.
@@ -1615,6 +1623,9 @@ def create_app(
             pending_action=pending_action,
             memory_used_count=memory_used_count,
             memory_saved=memory_saved,
+            memory_note=(
+                memory_note(memory_saved, memory_reason) if memory_reason else None
+            ),
             persona=request.persona,
             language_mismatch=language_mismatch,
             notice=notice,
