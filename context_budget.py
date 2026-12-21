@@ -20,6 +20,7 @@ DEFAULT_BUDGET_CHARS = 2000
 PRIORITY = {
     "persona": 100,
     "language": 95,
+    "reasoning": 92,
     "thread": 90,
     "facts": 80,
     "events": 60,

@@ -246,6 +246,8 @@ class ChatResponse(BaseModel):
     detected_primary_language: str | None = None
     # Said plainly when the answer cannot be in the language asked for.
     notice: str | None = None
+    # The steps the model was given. Visible, so nobody has to guess.
+    reasoning_steps: list[str] = Field(default_factory=list)
 
 
 class MemoryCreateRequest(BaseModel):
@@ -1437,6 +1439,28 @@ def create_app(
         )
         memory_context = budgeted.text
 
+        # A short plan goes in front of the model, so a small one has an order to
+        # follow instead of guessing where to start. The steps are ordinary, and
+        # they are returned to the caller: nothing is hidden.
+        reasoning_steps: list[str] = []
+        if config.reasoning_plan_enabled:
+            plan = REASONING_ENGINE.plan(message, language=language)
+            reasoning_steps = [f"{step.index}. {step.title}" for step in plan.steps]
+            if reasoning_steps:
+                budgeted = fit_context(
+                    {
+                        "persona": f"[Persona]\n{persona_directive}",
+                        "language": language_directive,
+                        "reasoning": "[Reasoning plan]\n" + "\n".join(reasoning_steps),
+                        "thread": thread,
+                        "facts": told,
+                        "events": past_context,
+                        "memory": memory_context,
+                    },
+                    budget=config.context_budget_chars,
+                )
+                memory_context = budgeted.text
+
         try:
             brain_reply = generate_with_attempts(
                 brain,
@@ -1623,6 +1647,7 @@ def create_app(
             pending_action=pending_action,
             memory_used_count=memory_used_count,
             memory_saved=memory_saved,
+            reasoning_steps=reasoning_steps,
             memory_note=(
                 memory_note(memory_saved, memory_reason) if memory_reason else None
             ),
