@@ -70,6 +70,7 @@ from ecosystem_seed import seed as seed_ecosystem_facts
 from ecosystem_eval import load_questions, run as run_ecosystem_eval
 from selfcheck import build_selfcheck
 from model_pick import choose as choose_model
+import care
 import checks_log
 from contradictions import find as find_contradictions
 from fact_freshness import summary as freshness_summary
@@ -1371,6 +1372,16 @@ def create_app(
             request = request.model_copy(update={"language": "en"})
 
         language, detection = resolve_language_full(request.language, message)
+
+        # A self-harm signal is answered here, with care, before anything else:
+        # no model, no memory, no record.
+        if care.signals(message):
+            return ChatResponse(
+                reply=care.reply(language),
+                language=language,
+                status="care_needed",
+                language_confidence=1.0,
+            )
         brain_ctx = (
             build_brain_language_context(detection) if detection is not None else None
         )
