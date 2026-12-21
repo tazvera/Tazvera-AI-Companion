@@ -67,11 +67,12 @@ def test_the_context_names_the_source(tmp_path):
     assert "no source given" not in context
 
 
-def test_an_entry_without_a_source_says_so(tmp_path):
+def test_an_entry_without_a_source_is_marked_as_the_persons_own(tmp_path):
+    """Part 31: nothing is stored without provenance, even the person's own words."""
     store = KnowledgeBase(path=tmp_path / "k.json")
     store.add(title="पुणे", body="पुणे महाराष्ट्रात आहे.")
 
-    assert "no source given" in store.as_context("पुणे कुठे आहे?")
+    assert "तुम्ही सांगितलं" in store.as_context("पुणे कुठे आहे?")
 
 
 def test_a_corrupt_file_does_not_stop_the_start(tmp_path):
