@@ -85,11 +85,18 @@ class KnowledgeBase:
         if not clean_body:
             raise KnowledgeError("A knowledge entry needs a body.")
 
+        clean_source = (source or "").strip()
+        if origin == "shipped" and not clean_source:
+            # A shipped fact without provenance is a rumour with a nice font.
+            raise KnowledgeError("A shipped fact needs a source.")
+        if origin != "shipped" and not clean_source:
+            clean_source = "तुम्ही सांगितलं"
+
         entry = KnowledgeEntry(
             id=uuid.uuid4().hex[:12],
             title=clean_title[:200],
             body=clean_body[:4000],
-            source=(source or "").strip()[:300],
+            source=clean_source[:300],
             language=language,
             created_at=datetime.now(timezone.utc).isoformat(),
             origin="shipped" if origin == "shipped" else "person",
