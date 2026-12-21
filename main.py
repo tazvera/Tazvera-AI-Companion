@@ -1570,11 +1570,15 @@ def create_app(
             # A small model will sometimes answer in the wrong language. One
             # corrective retry, then the truth: the reply is labelled, not hidden.
             language_mismatch = False
+            # One correction per turn, whichever check asked for it: three
+            # retries in a row is a slow turn and a worse answer.
+            retries_left = 1
             reply_text = brain_reply if isinstance(brain_reply, str) else ""
 
             if language in ("mr", "hi", "en") and len(reply_text.strip()) > 20:
                 seen = detect_universal_language(reply_text).primary_language
-                if seen != language:
+                if seen != language and retries_left > 0:
+                    retries_left -= 1
                     correction = (
                         f"[Correction] That answer was in {seen}. "
                         f"Answer the same question again in {language}, nothing else."
@@ -1600,9 +1604,12 @@ def create_app(
                             )
 
             # A reply that mixes two scripts gets one correction, then the truth.
-            if language in ("mr", "hi") and is_mixed(
-                brain_reply if isinstance(brain_reply, str) else ""
+            if (
+                language in ("mr", "hi")
+                and retries_left > 0
+                and is_mixed(brain_reply if isinstance(brain_reply, str) else "")
             ):
+                retries_left -= 1
                 try:
                     fixed = generate_with_attempts(
                         brain,
@@ -1648,7 +1655,13 @@ def create_app(
             # ignored fact, or an answer too thin for the question. The retry is
             # kept only if it clears the issue it was sent for.
             correction = next_correction(self_check_issues)
-            if correction is not None:
+            if correction is not None and retries_left <= 0:
+                notice = notice or (
+                    "One correction was already tried this turn; this answer is "
+                    "what the model settled on."
+                )
+            if correction is not None and retries_left > 0:
+                retries_left -= 1
                 marker = marker_for(correction)
                 try:
                     retried = generate_with_attempts(
