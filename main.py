@@ -1165,12 +1165,31 @@ def create_app(
         if entry is None:
             raise HTTPException(status_code=404, detail="No such fact.")
 
+        # The older versions of this fact, oldest first, so the change is readable.
+        history = sorted(
+            (
+                item
+                for item in knowledge_base.all()
+                if item.id.startswith(f"{entry.id}#v")
+            ),
+            key=lambda item: item.id,
+        )
+
         return {
             "fact": asdict(entry),
             "sentence": entry.body,
             "where_it_came_from": entry.source,
             "checked_at": entry.checked_at,
             "replaced_by": entry.superseded_by,
+            "versions": [
+                {
+                    "id": item.id,
+                    "sentence": item.body,
+                    "checked_at": item.checked_at,
+                    "source": item.source,
+                }
+                for item in history
+            ],
         }
 
     @application.post(
