@@ -73,6 +73,8 @@ CHAT_PAGE = """<!DOCTYPE html>
   .panel[open] summary { border-bottom: 1px solid var(--line); }
   .panel__body { padding: 10px 13px 13px; display: grid; gap: 8px; }
   .mem.rejected { opacity: .5; text-decoration: line-through; }
+  .versions { display: block; margin-top: 6px; }
+  .versions .old { display: block; opacity: .7; }
   .mem { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; font-size: 14px; }
   .mem small { color: var(--dim); font-size: 11.5px; display: block; margin-top: 2px; }
   .mem button { min-width: 0; padding: 5px 10px; font-size: 12.5px; background: transparent; color: var(--warn); border-color: var(--line); }
@@ -1041,6 +1043,39 @@ CHAT_PAGE = """<!DOCTYPE html>
   var knowPanel = document.getElementById("knowPanel");
   var knowList = document.getElementById("knowList");
 
+  // Open one fact: the sentence in force, then the older ones, oldest first.
+  function openFact(entryId, row) {
+    var box = row.querySelector(".versions");
+    if (box) { box.remove(); return; }
+
+    fetch("/knowledge/item/" + encodeURIComponent(entryId), { headers: apiHeaders() })
+      .then(function (r) { return r.json(); })
+      .then(function (body) {
+        var panel = document.createElement("div");
+        panel.className = "versions";
+        var now = document.createElement("small");
+        now.textContent = "now: " + (body.sentence || "");
+        panel.appendChild(now);
+
+        (body.versions || []).forEach(function (version) {
+          var old = document.createElement("small");
+          old.className = "old";
+          old.textContent = (version.checked_at || "earlier") + ": " + version.sentence;
+          panel.appendChild(old);
+        });
+
+        if (!(body.versions || []).length) {
+          var none = document.createElement("small");
+          none.className = "old";
+          none.textContent = "no earlier version";
+          panel.appendChild(none);
+        }
+
+        row.appendChild(panel);
+      })
+      .catch(function () { /* leave it closed rather than pretend */ });
+  }
+
   function loadKnowledge() {
     fetch("/knowledge", { headers: apiHeaders() })
       .then(function (r) { return r.json(); })
@@ -1064,6 +1099,9 @@ CHAT_PAGE = """<!DOCTYPE html>
             bodyText.textContent += " · rejected" +
               (entry.rejected_reason ? ": " + entry.rejected_reason : "");
           }
+          title.style.cursor = "pointer";
+          title.title = "Open this fact";
+          title.addEventListener("click", function () { openFact(entry.id, row); });
           left.appendChild(title);
           left.appendChild(bodyText);
           var del = document.createElement("button");
