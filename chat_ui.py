@@ -573,6 +573,21 @@ CHAT_PAGE = """<!DOCTYPE html>
           });
           row.appendChild(left);
           if (!entry.rejected) { row.appendChild(rejectBtn); }
+
+          // A rejection can be a mistake too, so it can be undone.
+          if (entry.rejected) {
+            var restoreBtn = document.createElement("button");
+            restoreBtn.type = "button";
+            restoreBtn.className = "ghost";
+            restoreBtn.textContent = "Restore";
+            restoreBtn.addEventListener("click", function () {
+              fetch("/knowledge/item/" + encodeURIComponent(entry.id) + "/restore", {
+                method: "POST",
+                headers: apiHeaders()
+              }).then(function () { loadKnowledge(); });
+            });
+            row.appendChild(restoreBtn);
+          }
           row.appendChild(del);
           memList.appendChild(row);
         });

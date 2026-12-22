@@ -192,6 +192,24 @@ class KnowledgeBase:
         self._save()
         return next(entry for entry in self._entries if entry.id == entry_id)
 
+    def restore(self, entry_id: str) -> KnowledgeEntry:
+        """Undo a rejection: the fact comes back into use, with no reason left."""
+        found = False
+        updated = []
+        for entry in self._entries:
+            if entry.id == entry_id:
+                found = True
+                updated.append(replace(entry, rejected=False, rejected_reason=""))
+            else:
+                updated.append(entry)
+
+        if not found:
+            raise KnowledgeError("That fact does not exist.")
+
+        self._entries = updated
+        self._save()
+        return next(entry for entry in self._entries if entry.id == entry_id)
+
     def current(self) -> list[KnowledgeEntry]:
         """The facts still in force: not replaced, and not rejected."""
         return [

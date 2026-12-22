@@ -1175,6 +1175,18 @@ def create_app(
             raise HTTPException(status_code=404, detail="No such fact.") from None
         return {"rejected": True, "id": entry.id, "reason": entry.rejected_reason}
 
+    @application.post(
+        "/knowledge/item/{entry_id}/restore",
+        dependencies=[Depends(require_client_key), Depends(require_session)],
+    )
+    def restore_knowledge(entry_id: str) -> dict[str, Any]:
+        """Undo a rejection. A mistake in the other direction is still a mistake."""
+        try:
+            entry = knowledge_base.restore(entry_id)
+        except KnowledgeError:
+            raise HTTPException(status_code=404, detail="No such fact.") from None
+        return {"restored": True, "id": entry.id, "rejected": entry.rejected}
+
     @application.delete(
         "/knowledge/{entry_id}",
         dependencies=[Depends(require_client_key), Depends(require_session)],
