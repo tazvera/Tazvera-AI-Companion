@@ -616,6 +616,22 @@ CHAT_PAGE = """<!DOCTYPE html>
   var input = document.getElementById("m");
   var lang = document.getElementById("lang");
   var persona = document.getElementById("persona");
+
+  // The choices a person makes about how the companion answers are theirs to
+  // keep: they are remembered on this device, not asked for again on every visit.
+  try {
+    var savedLang = localStorage.getItem("tzv_lang");
+    var savedPersona = localStorage.getItem("tzv_persona");
+    if (savedLang) { lang.value = savedLang; }
+    if (savedPersona) { persona.value = savedPersona; }
+  } catch (error) { /* private mode: the choices simply are not remembered */ }
+
+  lang.addEventListener("change", function () {
+    try { localStorage.setItem("tzv_lang", lang.value); } catch (error) { /* private mode */ }
+  });
+  persona.addEventListener("change", function () {
+    try { localStorage.setItem("tzv_persona", persona.value); } catch (error) { /* private mode */ }
+  });
   var keyBox = document.getElementById("key");
 
   // The key is optional and lives only in this input, never in storage.
