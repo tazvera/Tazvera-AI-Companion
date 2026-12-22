@@ -210,6 +210,15 @@ CHAT_PAGE = """<!DOCTYPE html>
         </small>
       </div>
     </details>
+    <details class="panel" id="routesPanel">
+      <summary>What this machine can do</summary>
+      <div class="panel__body">
+        <div id="routesText" class="empty">Open to look.</div>
+        <small style="display:block;margin-top:6px;">
+          A list, not a switch. Nothing here sends a transaction or moves money.
+        </small>
+      </div>
+    </details>
     <details class="panel" id="eyePanel">
       <summary>What I see</summary>
       <div class="panel__body">
@@ -374,8 +383,24 @@ CHAT_PAGE = """<!DOCTYPE html>
       loadKnowledge();
       loadMemories();
       loadWallet();
+      loadRoutes();
     } catch (error) { /* a section that is off stays empty */ }
   });
+
+  // A list, read-only: what the machine serves, and how many of each kind.
+  function loadRoutes() {
+    fetch("/routes", { headers: { "X-Tazvera-Key": (localStorage.getItem("tzv_key") || "") } })
+      .then(function (response) { return response.json(); })
+      .then(function (body) {
+        if (!body || typeof body.count !== "number") { return; }
+        var kinds = body.kinds || {};
+        document.getElementById("routesText").textContent =
+          body.count + " routes · " + (kinds.read || 0) + " read · " +
+          (kinds.write || 0) + " write · " + (kinds.page || 0) + " page";
+        document.getElementById("routesText").className = "";
+      })
+      .catch(function () { /* leave the section empty rather than pretend */ });
+  }
 
   var form = document.getElementById("f");
   var input = document.getElementById("m");
