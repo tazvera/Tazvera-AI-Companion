@@ -96,6 +96,49 @@ class KnowledgeBase:
                 continue
         return entries
 
+    # --- audit -----------------------------------------------------------
+    @property
+    def history_path(self) -> Path:
+        return self.path.with_suffix(self.path.suffix + ".history.json")
+
+    def _audit(self, action: str, entry_id: str, detail: str = "") -> None:
+        """One line per change: what happened, to which fact, and when.
+
+        No words from the fact are copied here — the fact itself is the record of
+        its own text. This is the trail of who did what.
+        """
+        line = {
+            "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "action": action,
+            "entry_id": entry_id,
+            "detail": (detail or "")[:200],
+            "actor": "person",
+        }
+        try:
+            self.history_path.parent.mkdir(parents=True, exist_ok=True)
+            existing = []
+            if self.history_path.is_file():
+                try:
+                    existing = json.loads(self.history_path.read_text(encoding="utf-8"))
+                except (OSError, json.JSONDecodeError):
+                    existing = []
+            existing.append(line)
+            # A trail longer than this stops being a trail and becomes a hoard.
+            self.history_path.write_text(
+                json.dumps(existing[-500:], ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+        except OSError:
+            pass  # a failed audit must never stop the change itself
+
+    def audit(self, limit: int = 50) -> list[dict]:
+        if not self.history_path.is_file():
+            return []
+        try:
+            lines = json.loads(self.history_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return []
+        return list(reversed(lines))[:limit]
+
     def _save(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.path.write_text(
@@ -143,6 +186,7 @@ class KnowledgeBase:
         )
         self._entries.append(entry)
         self._save()
+        self._audit("add", entry.id, entry.title)
         return entry
 
     def all(self) -> list[KnowledgeEntry]:
@@ -170,6 +214,7 @@ class KnowledgeBase:
             for entry in self._entries
         ]
         self._save()
+        self._audit("correct", entry_id, f"replaced by {new_entry.id}")
         return next(entry for entry in self._entries if entry.id == new_entry.id)
 
     def reject(self, entry_id: str, reason: str = "") -> KnowledgeEntry:
@@ -190,6 +235,7 @@ class KnowledgeBase:
 
         self._entries = updated
         self._save()
+        self._audit("reject", entry_id, reason)
         return next(entry for entry in self._entries if entry.id == entry_id)
 
     def restore(self, entry_id: str) -> KnowledgeEntry:
@@ -208,6 +254,7 @@ class KnowledgeBase:
 
         self._entries = updated
         self._save()
+        self._audit("restore", entry_id)
         return next(entry for entry in self._entries if entry.id == entry_id)
 
     def current(self) -> list[KnowledgeEntry]:

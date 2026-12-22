@@ -1145,6 +1145,17 @@ def create_app(
         return {"entries": [asdict(e) for e in entries], "count": len(entries)}
 
     @application.get(
+        "/knowledge/audit",
+        dependencies=[Depends(require_client_key), Depends(require_session)],
+    )
+    def knowledge_audit(limit: int = 50) -> dict[str, Any]:
+        """What changed, in which fact, and when. No fact text is copied here."""
+        if not 1 <= limit <= 200:
+            raise HTTPException(status_code=422, detail="limit must be between 1 and 200.")
+        lines = knowledge_base.audit(limit=limit)
+        return {"count": len(lines), "changes": lines}
+
+    @application.get(
         "/knowledge/item/{entry_id}",
         dependencies=[Depends(require_client_key), Depends(require_session)],
     )
