@@ -431,9 +431,12 @@ CHAT_PAGE = """<!DOCTYPE html>
     try { localStorage.setItem(FACE_KEY, on ? "1" : "0"); } catch (error) { /* private mode */ }
   }
 
-  // ?face=1 opens straight into face mode, so a link can carry the choice.
+  // The face is there when the page opens: it is the companion, not a setting.
+  // Only a person who turned it off sees the plain page, and the eye brings it back.
   var wantsFace = new URLSearchParams(location.search).get("face") === "1";
-  try { setFaceMode(wantsFace || localStorage.getItem(FACE_KEY) === "1"); } catch (error) { setFaceMode(wantsFace); }
+  var savedFace = null;
+  try { savedFace = localStorage.getItem(FACE_KEY); } catch (error) { /* private mode */ }
+  setFaceMode(wantsFace || savedFace !== "0");
   faceBtn.addEventListener("click", function () {
     setFaceMode(!document.body.classList.contains("face-mode"));
   });
@@ -1681,11 +1684,15 @@ CHAT_PAGE = """<!DOCTYPE html>
   document.getElementById("m").addEventListener("keydown", function (event) {
     if (event.key !== "Enter" || event.shiftKey) { return; }
     event.preventDefault();
+    // A held key repeats, and a repeat is not another message.
+    if (event.repeat) { return; }
+    if (document.getElementById("send").disabled) { return; }
     document.getElementById("send").click();
   });
 
   form.addEventListener("submit", function (event) {
     event.preventDefault();
+    if (send.disabled) return;   // one message at a time, whatever pressed the button
     var text = input.value.trim();
     if (!text) return;
 
