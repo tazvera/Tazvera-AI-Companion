@@ -211,6 +211,15 @@ CHAT_PAGE = """<!DOCTYPE html>
         </small>
       </div>
     </details>
+    <details class="panel" id="auditPanel">
+      <summary>What changed, newest first</summary>
+      <div class="panel__body">
+        <div id="auditList" class="empty">Open to look.</div>
+        <small style="display:block;margin-top:6px;">
+          Time and action only. The words of a fact are not copied here.
+        </small>
+      </div>
+    </details>
     <details class="panel" id="factsAgePanel">
       <summary>How fresh the facts are</summary>
       <div class="panel__body">
@@ -408,6 +417,7 @@ CHAT_PAGE = """<!DOCTYPE html>
       loadRoutes();
       loadChecks();
       loadFactAge();
+      loadAudit();
     } catch (error) { /* a section that is off stays empty */ }
   });
 
@@ -467,6 +477,34 @@ CHAT_PAGE = """<!DOCTYPE html>
         target.textContent = body.count + " facts · oldest checked " + oldest +
           (newest !== oldest ? " · newest " + newest : "");
         target.className = "";
+      })
+      .catch(function () { /* leave it empty rather than pretend */ });
+  }
+
+  // The trail of changes, newest first, without any of the fact's words.
+  function loadAudit() {
+    fetch("/knowledge/audit?limit=20", { headers: apiHeaders() })
+      .then(function (r) { return r.json(); })
+      .then(function (body) {
+        var list = document.getElementById("auditList");
+        if (!body.changes || !body.changes.length) {
+          list.className = "empty";
+          list.textContent = "Nothing has changed yet.";
+          return;
+        }
+        list.className = "";
+        list.textContent = "";
+        body.changes.forEach(function (line) {
+          var row = document.createElement("div");
+          row.className = "mem";
+          var when = document.createElement("small");
+          when.textContent = (line.at || "").replace("T", " ").replace("+00:00", " UTC") +
+            " · " + (line.action || "");
+          row.textContent = line.action || "change";
+          if (line.detail) { row.textContent += " · " + line.detail; }
+          row.appendChild(when);
+          list.appendChild(row);
+        });
       })
       .catch(function () { /* leave it empty rather than pretend */ });
   }
