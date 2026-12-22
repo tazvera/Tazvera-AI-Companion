@@ -1426,5 +1426,292 @@
     "entry_id": "bd04ffbb6bd6",
     "detail": "पुणे",
     "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "4323f961fe65",
+    "detail": "network: What the chain is",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "4f70d15b23c8",
+    "detail": "network: What it is not",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "76eede056d8e",
+    "detail": "network: Separate from Shardeum TZV",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "ce367b3793b5",
+    "detail": "network: Peers and transport",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "284da460c2a1",
+    "detail": "network: The HTTP API is local",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "537c74aca5d0",
+    "detail": "network: Build requirements",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "22448edb7863",
+    "detail": "transactions: What a signature covers",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "adad918bbe17",
+    "detail": "transactions: Sender must match the key",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "ab3187a3bab8",
+    "detail": "transactions: Checks before acceptance",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "3d0baabf9f16",
+    "detail": "transactions: A block commits to its contents",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "b853b5a32ce1",
+    "detail": "transactions: All or nothing",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "98556ae37a94",
+    "detail": "fees: The prototype fee",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "14fccac9f311",
+    "detail": "fees: Fees do not pay validators",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "0578613b220e",
+    "detail": "fees: Fee policy is still open",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "fb883bcdb7dd",
+    "detail": "security: Cryptography is not homemade",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "9b667382185f",
+    "detail": "security: Keys are wiped",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "6073b5e1dad2",
+    "detail": "security: What must happen before real money",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "91b1daf7a7a7",
+    "detail": "security: The team never asks for secrets",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "1a0ea3e87b9d",
+    "detail": "security: How to report a problem",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "cf77c8cd80b7",
+    "detail": "wallet: What the wallet is",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "02354fcd4fd3",
+    "detail": "wallet: How it is built",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "bafd32ef4d1b",
+    "detail": "wallet: Create and import",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "dc983544b5a3",
+    "detail": "wallet: Locks and confirmation",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "61edcf93d4c7",
+    "detail": "wallet: Networks it starts on",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "a057ae5bceef",
+    "detail": "wallet: Send, receive and request",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "14d4b4d7dfee",
+    "detail": "wallet: Test token faucet",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "35f1015f38e0",
+    "detail": "official: Chain status today",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "76c12cf60dc9",
+    "detail": "official: Wallet status today",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "90507d0507e0",
+    "detail": "unfinished: No consensus or finality",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "d39629180fdd",
+    "detail": "unfinished: Cross-machine work is unproven",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "ed5b6a29a22d",
+    "detail": "unfinished: Addresses are a prototype convention",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "b4d063139da7",
+    "detail": "unfinished: Resource protection is partial",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:11+00:00",
+    "action": "add",
+    "entry_id": "7e1e9265ffce",
+    "detail": "ecosystem-seed: shipped chain facts",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:28+00:00",
+    "action": "add",
+    "entry_id": "abed8ecf30c1",
+    "detail": "पुणे",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:04:28+00:00",
+    "action": "add",
+    "entry_id": "c952d353480f",
+    "detail": "पुणे",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:09:55+00:00",
+    "action": "add",
+    "entry_id": "1e186d503730",
+    "detail": "पुणे",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:09:55+00:00",
+    "action": "add",
+    "entry_id": "0cf3dc109740",
+    "detail": "पुणे",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:22:20+00:00",
+    "action": "add",
+    "entry_id": "60a5567f60ae",
+    "detail": "पुणे",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:22:20+00:00",
+    "action": "add",
+    "entry_id": "b3578a567fe7",
+    "detail": "पुणे",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:23:14+00:00",
+    "action": "add",
+    "entry_id": "eb9322439ec2",
+    "detail": "पुणे",
+    "actor": "person"
+  },
+  {
+    "at": "2026-12-22T12:23:14+00:00",
+    "action": "add",
+    "entry_id": "b2c79c13378d",
+    "detail": "पुणे",
+    "actor": "person"
   }
 ]
