@@ -254,6 +254,9 @@ class ChatResponse(BaseModel):
     language_mismatch: bool = False
     # Problems the self-check found in the answer. It is still returned.
     self_check_issues: list[str] = Field(default_factory=list)
+    # The facts this answer leaned on, each one openable. Empty when the answer
+    # used none, which is itself worth knowing.
+    sources: list[dict] = Field(default_factory=list)
     # Phase 5: surface Universal Language Engine metadata honestly.
     # Only mr / hi / en are used for actual reply text today; other detected
     # languages are reported but mapped to a supported reply language.
@@ -1584,6 +1587,19 @@ def create_app(
         )
         memory_context = budgeted.text
 
+        # The facts that actually went into this prompt, so the answer can point
+        # at them instead of asking the person to take its word.
+        used_facts = [
+            {
+                "id": entry.id,
+                "title": entry.title,
+                "source": entry.source,
+                "checked_at": entry.checked_at,
+                "href": f"/knowledge/item/{entry.id}",
+            }
+            for entry in knowledge_base.search(message, limit=3)
+        ]
+
         # A short plan goes in front of the model, so a small one has an order to
         # follow instead of guessing where to start. The steps are ordinary, and
         # they are returned to the caller: nothing is hidden.
@@ -1847,6 +1863,7 @@ def create_app(
             memory_used_count=memory_used_count,
             memory_saved=memory_saved,
             reasoning_steps=reasoning_steps,
+            sources=used_facts,
             context_sent=memory_context if request.explain else None,
             memory_note=(
                 "May I keep this on this machine? Answer once and I will not ask again."
