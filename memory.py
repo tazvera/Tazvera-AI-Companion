@@ -32,6 +32,16 @@ class MemoryEntry(BaseModel):
     source: str = ""
 
 
+# A memory store that grows forever becomes a diary nobody asked for. The limit
+# is generous and the warning comes before the refusal, not after.
+MAX_MEMORIES = 2000
+NEAR_FULL_PERCENT = 80
+
+
+class MemoryLimitError(MemoryError):
+    """The memory store has reached its ceiling."""
+
+
 class PrivacyConsentError(Exception):
     """Raised when a write is attempted without explicit user consent."""
 
@@ -115,6 +125,11 @@ class EncryptedMemoryStore:
         source: str = "",
     ) -> MemoryEntry:
         """Store one memory. Refuses unless consent is explicitly given."""
+        if self._count_rows() >= MAX_MEMORIES:
+            raise MemoryLimitError(
+                f"The memory store is full: {MAX_MEMORIES} memories is the limit. "
+                "Delete an old memory before adding another."
+            )
         if user_consent is not True:
             raise PrivacyConsentError(
                 "User consent is required before storing any personal memory."
@@ -146,6 +161,34 @@ class EncryptedMemoryStore:
             language=language,
             created_at=created_at,
         )
+
+    def _count_rows(self) -> int:
+        """How many memories are stored, counted without decrypting any of them.
+
+        A store written with another key can still be counted; refusing to count
+        it would turn a status question into an outage.
+        """
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT COUNT(*) AS n FROM user_memories WHERE category != 'consent'"
+            ).fetchone()
+        return int(row["n"]) if row else 0
+
+    def usage(self) -> dict:
+        """How full the memory store is, and whether it is getting close.
+
+        A store written with another key cannot be counted, and that is reported
+        rather than raised: this is a status call, not a read of the memories.
+        """
+        used = self._count_rows()
+        percent = round(used * 100 / MAX_MEMORIES, 2) if MAX_MEMORIES else 0.0
+        return {
+            "used": used,
+            "limit": MAX_MEMORIES,
+            "free": max(MAX_MEMORIES - used, 0),
+            "percent": percent,
+            "near_full": percent >= NEAR_FULL_PERCENT,
+        }
 
     def list_memories(self, category: str | None = None) -> list[MemoryEntry]:
         """Return the user's memories, decrypted for their own eyes only."""
