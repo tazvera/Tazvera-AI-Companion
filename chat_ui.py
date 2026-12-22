@@ -180,6 +180,7 @@ CHAT_PAGE = """<!DOCTYPE html>
         </select>
         <button id="send" type="submit">Send</button>
       </div>
+      <div id="err" class="err" role="status" aria-live="polite"></div>
   </form>
 
   <div id="drawer" hidden>
