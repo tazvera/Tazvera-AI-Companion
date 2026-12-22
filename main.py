@@ -1141,6 +1141,24 @@ def create_app(
         )
         return {"entries": [asdict(e) for e in entries], "count": len(entries)}
 
+    @application.get(
+        "/knowledge/item/{entry_id}",
+        dependencies=[Depends(require_client_key), Depends(require_session)],
+    )
+    def get_knowledge(entry_id: str) -> dict[str, Any]:
+        """One fact, with the sentence it came from and where that sentence came from."""
+        entry = next((item for item in knowledge_base.all() if item.id == entry_id), None)
+        if entry is None:
+            raise HTTPException(status_code=404, detail="No such fact.")
+
+        return {
+            "fact": asdict(entry),
+            "sentence": entry.body,
+            "where_it_came_from": entry.source,
+            "checked_at": entry.checked_at,
+            "replaced_by": entry.superseded_by,
+        }
+
     @application.delete(
         "/knowledge/{entry_id}",
         dependencies=[Depends(require_client_key), Depends(require_session)],
