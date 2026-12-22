@@ -1162,6 +1162,19 @@ def create_app(
             "replaced_by": entry.superseded_by,
         }
 
+    @application.post(
+        "/knowledge/item/{entry_id}/reject",
+        dependencies=[Depends(require_client_key), Depends(require_session)],
+    )
+    def reject_knowledge(entry_id: str, request: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Mark a fact wrong. It is kept, and it stops being used to answer."""
+        reason = str((request or {}).get("reason", ""))
+        try:
+            entry = knowledge_base.reject(entry_id, reason)
+        except KnowledgeError:
+            raise HTTPException(status_code=404, detail="No such fact.") from None
+        return {"rejected": True, "id": entry.id, "reason": entry.rejected_reason}
+
     @application.delete(
         "/knowledge/{entry_id}",
         dependencies=[Depends(require_client_key), Depends(require_session)],
