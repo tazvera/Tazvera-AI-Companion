@@ -1646,6 +1646,14 @@ CHAT_PAGE = """<!DOCTYPE html>
 
   document.getElementById("m").addEventListener("input", autoGrow);
 
+  // Enter sends, Shift+Enter starts a new line: what a person expects from a
+  // message box, and the only way to write a paragraph without sending it.
+  document.getElementById("m").addEventListener("keydown", function (event) {
+    if (event.key !== "Enter" || event.shiftKey) { return; }
+    event.preventDefault();
+    document.getElementById("send").click();
+  });
+
   form.addEventListener("submit", function (event) {
     event.preventDefault();
     var text = input.value.trim();
