@@ -1061,6 +1061,23 @@ CHAT_PAGE = """<!DOCTYPE html>
           var old = document.createElement("small");
           old.className = "old";
           old.textContent = (version.checked_at || "earlier") + ": " + version.sentence;
+
+          // Undoing a correction is still a correction: the current one is kept.
+          var bringBack = document.createElement("button");
+          bringBack.type = "button";
+          bringBack.className = "ghost";
+          bringBack.textContent = "Bring back";
+          bringBack.title = "Make this the current sentence";
+          bringBack.addEventListener("click", function () {
+            fetch("/knowledge/item/" + encodeURIComponent(entryId) +
+                  "/restore-version/" + encodeURIComponent(version.id), {
+              method: "POST",
+              headers: apiHeaders()
+            }).then(function () { loadKnowledge(); loadAudit(); });
+          });
+
+          old.appendChild(document.createTextNode(" "));
+          old.appendChild(bringBack);
           panel.appendChild(old);
         });
 
