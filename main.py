@@ -1802,6 +1802,16 @@ def create_app(
                     "number not in the given facts: " + ", ".join(invented)
                 )
 
+            # A full store is the person's business, said where they are reading,
+            # not only in a drawer they may never open.
+            if memory_store is not None:
+                usage = memory_store.usage()
+                if usage.get("near_full"):
+                    notice = notice or (
+                        f"Memory is {usage['percent']}% full ({usage['used']} of "
+                        f"{usage['limit']}); new memories will stop being kept soon."
+                    )
+
             # Only the kind of issue is counted: never the words themselves.
             checks_log.record(self_check_issues)
 
