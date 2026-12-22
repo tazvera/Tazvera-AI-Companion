@@ -545,6 +545,22 @@ CHAT_PAGE = """<!DOCTYPE html>
           meta.textContent = entry.category + " · " + entry.language;
           left.appendChild(text);
           left.appendChild(meta);
+          // Wrong facts are rejected, not deleted: the record of being wrong stays.
+          var rejectBtn = document.createElement("button");
+          rejectBtn.type = "button";
+          rejectBtn.className = "ghost";
+          rejectBtn.textContent = "Reject";
+          rejectBtn.title = "Mark this fact wrong; it stops being used";
+          rejectBtn.addEventListener("click", function () {
+            var reason = window.prompt("Why is this wrong? (optional)", "");
+            if (reason === null) { return; }
+            fetch("/knowledge/item/" + encodeURIComponent(entry.id) + "/reject", {
+              method: "POST",
+              headers: apiHeaders(),
+              body: JSON.stringify({ reason: reason })
+            }).then(function () { loadKnowledge(); });
+          });
+
           var del = document.createElement("button");
           del.type = "button";
           del.textContent = "Delete";
@@ -553,6 +569,7 @@ CHAT_PAGE = """<!DOCTYPE html>
               .then(function () { loadMemories(); });
           });
           row.appendChild(left);
+          row.appendChild(rejectBtn);
           row.appendChild(del);
           memList.appendChild(row);
         });
