@@ -128,6 +128,7 @@ from memory import (
     EncryptedMemoryStore,
     MemoryEntry,
     MemoryKeyError,
+    MemoryLimitError,
     PrivacyConsentError,
 )
 from permissions import (
@@ -1037,6 +1038,8 @@ def create_app(
             "missing": topic_report["missing"],
             "complete": topic_report["complete"],
         }
+        if memory_store is not None:
+            report["memory"] = {**report.get("memory", {}), **memory_store.usage()}
         report["events"] = {
             "count": len(event_store.list_events(limit=100)) if event_store else 0
         }
@@ -1975,6 +1978,8 @@ def create_app(
                 language=request.language,
                 user_consent=request.user_consent,
             )
+        except MemoryLimitError as error:
+            raise HTTPException(status_code=409, detail=str(error)) from None
         except PrivacyConsentError:
             raise HTTPException(
                 status_code=403,
