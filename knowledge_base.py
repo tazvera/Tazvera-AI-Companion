@@ -193,29 +193,43 @@ class KnowledgeBase:
         return list(self._entries)
 
     def correct(self, entry_id: str, title: str, body: str, source: str = "") -> KnowledgeEntry:
-        """Replace a fact's words, keeping the old one as history."""
+        """Replace a fact's words, keeping the old version as history.
+
+        The id stays the same. A link somebody saved yesterday still opens the
+        fact today, and the trail still points at one thing rather than a chain of
+        new ids.
+        """
         old = next((entry for entry in self._entries if entry.id == entry_id), None)
         if old is None:
             raise KnowledgeError("That fact does not exist.")
 
-        new_entry = self.add(
+        versions = sum(1 for entry in self._entries if entry.id.startswith(f"{entry_id}#v"))
+        history_id = f"{entry_id}#v{versions + 1}"
+
+        history = replace(
+            old,
+            id=history_id,
+            superseded_by=entry_id,
+            checked_at=old.checked_at,
+        )
+        updated = replace(
+            old,
             title=title,
             body=body,
-            source=source or old.source,
-            language=old.language,
-            origin=old.origin,
+            source=(source or old.source).strip()[:300],
+            checked_at=datetime.now(timezone.utc).date().isoformat(),
+            supersedes=history_id,
+            rejected=False,
+            rejected_reason="",
         )
+
         self._entries = [
-            replace(entry, superseded_by=new_entry.id) if entry.id == entry_id else entry
-            for entry in self._entries
+            updated if entry.id == entry_id else entry for entry in self._entries
         ]
-        self._entries = [
-            replace(entry, supersedes=entry_id) if entry.id == new_entry.id else entry
-            for entry in self._entries
-        ]
+        self._entries.append(history)
         self._save()
-        self._audit("correct", entry_id, f"replaced by {new_entry.id}")
-        return next(entry for entry in self._entries if entry.id == new_entry.id)
+        self._audit("correct", entry_id, f"version {versions + 2}, kept as {history_id}")
+        return updated
 
     def reject(
         self, entry_id: str, reason: str = "", contradicted_with: str = ""

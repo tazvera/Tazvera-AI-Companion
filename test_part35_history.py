@@ -10,9 +10,11 @@ def test_a_correction_keeps_the_old_fact(tmp_path):
     new = store.correct(old.id, title="fees: फी", body="फी 12 आहे", source="tazvera/chain @ bbb")
 
     everything = {entry.id: entry for entry in store.all()}
-    assert everything[old.id].superseded_by == new.id
-    assert new.supersedes == old.id
-    assert everything[old.id].body == "फी 10 आहे", "history keeps the old words"
+    # Part 80: the id stays with the fact, so the new words keep it and the old
+    # words are kept under a version id.
+    assert new.id == old.id
+    assert everything[new.supersedes].body == "फी 10 आहे", "history keeps the old words"
+    assert everything[new.supersedes].superseded_by == old.id
 
 
 def test_the_answer_uses_the_correction_only(tmp_path):
