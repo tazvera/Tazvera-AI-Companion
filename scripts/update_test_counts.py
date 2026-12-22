@@ -9,6 +9,7 @@ It counts collected tests, so it never runs them.
 
 import argparse
 import re
+from datetime import date
 import subprocess
 import sys
 from pathlib import Path
