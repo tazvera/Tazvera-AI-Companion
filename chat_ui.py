@@ -448,22 +448,15 @@ CHAT_PAGE = """<!DOCTYPE html>
 
   // Opening the menu fills every section once, so nothing is stale on arrival.
   document.getElementById("menuBtn").addEventListener("click", function () {
-    try {
-      loadActions();
-      loadCoverage();
-      loadEvents();
-      loadKnowledge();
-      loadMemories();
-      loadMemFill();
-      loadCategories();
-      loadNowStrip();
-      loadWallet();
-      loadRoutes();
-      loadChecks();
-      loadFactAge();
-      loadAudit();
-      loadPairs();
-    } catch (error) { /* a section that is off stays empty */ }
+    // Each section loads on its own: one that throws must not leave the rest of
+    // the drawer empty, which is what a single try/catch did.
+    [
+      loadActions, loadCoverage, loadEvents, loadKnowledge, loadMemories,
+      loadMemFill, loadCategories, loadNowStrip, loadWallet, loadRoutes,
+      loadChecks, loadFactAge, loadAudit, loadPairs
+    ].forEach(function (load) {
+      try { load(); } catch (error) { /* that section stays empty */ }
+    });
   });
 
   // A list, read-only: what the machine serves, and how many of each kind.
