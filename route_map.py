@@ -52,6 +52,7 @@ REVIEWED: frozenset[tuple[str, str]] = frozenset({
     ("/health", "GET"),
     ("/knowledge", "GET"),
     ("/knowledge", "POST"),
+    ("/knowledge/audit", "GET"),
     ("/knowledge/item/{entry_id}", "GET"),
     ("/knowledge/item/{entry_id}/reject", "POST"),
     ("/knowledge/item/{entry_id}/restore", "POST"),
