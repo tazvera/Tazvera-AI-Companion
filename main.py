@@ -2016,6 +2016,19 @@ def create_app(
             ) from None
 
     @application.delete(
+        "/memory/category/{category}",
+        dependencies=[Depends(require_client_key), Depends(require_session)],
+    )
+    def delete_memory_category(category: str) -> dict[str, Any]:
+        """Forget a whole category of memories, and say how many went."""
+        store = require_memory()
+        try:
+            removed = store.delete_category(category)
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+        return {"category": category, "deleted": removed}
+
+    @application.delete(
         "/memory/{memory_id}",
         dependencies=[Depends(require_client_key), Depends(require_session)],
     )
