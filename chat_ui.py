@@ -607,6 +607,20 @@ CHAT_PAGE = """<!DOCTYPE html>
 
   var form = document.getElementById("f");
   var input = document.getElementById("m");
+  // The box speaks the language that is chosen, so a person who reads English is
+  // not met by a Marathi prompt they cannot read.
+  var PLACEHOLDERS = {
+    mr: "तुमचा संदेश लिहा…",
+    hi: "अपना संदेश लिखें…",
+    en: "Write your message…"
+  };
+
+  function setPlaceholder() {
+    var box = document.getElementById("m");
+    var chosen = (lang && lang.value) || "mr";
+    box.placeholder = PLACEHOLDERS[chosen] || PLACEHOLDERS.en;
+  }
+
   var lang = document.getElementById("lang");
   var persona = document.getElementById("persona");
 
@@ -619,8 +633,11 @@ CHAT_PAGE = """<!DOCTYPE html>
     if (savedPersona) { persona.value = savedPersona; }
   } catch (error) { /* private mode: the choices simply are not remembered */ }
 
+  setPlaceholder();   // the box starts in the language that is chosen
+
   lang.addEventListener("change", function () {
     try { localStorage.setItem("tzv_lang", lang.value); } catch (error) { /* private mode */ }
+    setPlaceholder();
   });
   persona.addEventListener("change", function () {
     try { localStorage.setItem("tzv_persona", persona.value); } catch (error) { /* private mode */ }
