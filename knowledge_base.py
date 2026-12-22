@@ -231,6 +231,33 @@ class KnowledgeBase:
         self._audit("correct", entry_id, f"version {versions + 2}, kept as {history_id}")
         return updated
 
+    def restore_version(self, entry_id: str, version_id: str) -> KnowledgeEntry:
+        """Make an older version current again, keeping the one it replaces.
+
+        Undoing a correction is still a correction: nothing is thrown away.
+        """
+        current = next((entry for entry in self._entries if entry.id == entry_id), None)
+        if current is None:
+            raise KnowledgeError("That fact does not exist.")
+
+        version = next(
+            (
+                entry
+                for entry in self._entries
+                if entry.id == version_id and entry.id.startswith(f"{entry_id}#v")
+            ),
+            None,
+        )
+        if version is None:
+            raise KnowledgeError("That version of the fact does not exist.")
+
+        return self.correct(
+            entry_id,
+            title=version.title,
+            body=version.body,
+            source=version.source,
+        )
+
     def reject(
         self, entry_id: str, reason: str = "", contradicted_with: str = ""
     ) -> KnowledgeEntry:
