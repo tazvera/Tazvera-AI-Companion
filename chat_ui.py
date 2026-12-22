@@ -72,6 +72,7 @@ CHAT_PAGE = """<!DOCTYPE html>
   .panel summary { cursor: pointer; padding: 10px 13px; font-size: 13.5px; color: var(--dim); }
   .panel[open] summary { border-bottom: 1px solid var(--line); }
   .panel__body { padding: 10px 13px 13px; display: grid; gap: 8px; }
+  .mem.rejected { opacity: .5; text-decoration: line-through; }
   .mem { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; font-size: 14px; }
   .mem small { color: var(--dim); font-size: 11.5px; display: block; margin-top: 2px; }
   .mem button { min-width: 0; padding: 5px 10px; font-size: 12.5px; background: transparent; color: var(--warn); border-color: var(--line); }
@@ -537,7 +538,9 @@ CHAT_PAGE = """<!DOCTYPE html>
         memList.textContent = "";
         result.b.forEach(function (entry) {
           var row = document.createElement("div");
-          row.className = "mem";
+          // A rejected fact stays visible, greyed, with the reason: the history of
+          // what we got wrong is worth reading.
+          row.className = entry.rejected ? "mem rejected" : "mem";
           var left = document.createElement("div");
           var text = document.createElement("div");
           text.textContent = entry.content;
@@ -569,7 +572,7 @@ CHAT_PAGE = """<!DOCTYPE html>
               .then(function () { loadMemories(); });
           });
           row.appendChild(left);
-          row.appendChild(rejectBtn);
+          if (!entry.rejected) { row.appendChild(rejectBtn); }
           row.appendChild(del);
           memList.appendChild(row);
         });
@@ -948,6 +951,10 @@ CHAT_PAGE = """<!DOCTYPE html>
           title.textContent = entry.title;
           var bodyText = document.createElement("small");
           bodyText.textContent = entry.body + (entry.source ? " · source: " + entry.source : " · no source");
+          if (entry.rejected) {
+            bodyText.textContent += " · rejected" +
+              (entry.rejected_reason ? ": " + entry.rejected_reason : "");
+          }
           left.appendChild(title);
           left.appendChild(bodyText);
           var del = document.createElement("button");
