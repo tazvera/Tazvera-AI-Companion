@@ -210,6 +210,15 @@ CHAT_PAGE = """<!DOCTYPE html>
         </small>
       </div>
     </details>
+    <details class="panel" id="factsAgePanel">
+      <summary>How fresh the facts are</summary>
+      <div class="panel__body">
+        <div id="factsAgeText" class="empty">Open to look.</div>
+        <small style="display:block;margin-top:6px;">
+          Each fact carries the day it was last checked, and an answer shows it.
+        </small>
+      </div>
+    </details>
     <details class="panel" id="checksPanel">
       <summary>Checks that fired</summary>
       <div class="panel__body">
@@ -397,6 +406,7 @@ CHAT_PAGE = """<!DOCTYPE html>
       loadWallet();
       loadRoutes();
       loadChecks();
+      loadFactAge();
     } catch (error) { /* a section that is off stays empty */ }
   });
 
@@ -436,6 +446,29 @@ CHAT_PAGE = """<!DOCTYPE html>
       headers: { "X-Tazvera-Key": (localStorage.getItem("tzv_key") || "") }
     }).then(loadChecks).catch(function () { /* nothing to clear */ });
   });
+
+  // How old the facts behind an answer are: the oldest and the newest.
+  function loadFactAge() {
+    fetch("/knowledge?limit=100", { headers: { "X-Tazvera-Key": (localStorage.getItem("tzv_key") || "") } })
+      .then(function (response) { return response.json(); })
+      .then(function (body) {
+        var dates = (body.entries || []).map(function (entry) {
+          return entry.checked_at || "";
+        }).filter(function (value) { return value; }).sort();
+        var target = document.getElementById("factsAgeText");
+        if (!dates.length) {
+          target.textContent = "no fact carries a date yet";
+          target.className = "empty";
+          return;
+        }
+        var oldest = dates[0];
+        var newest = dates[dates.length - 1];
+        target.textContent = body.count + " facts · oldest checked " + oldest +
+          (newest !== oldest ? " · newest " + newest : "");
+        target.className = "";
+      })
+      .catch(function () { /* leave it empty rather than pretend */ });
+  }
 
   var form = document.getElementById("f");
   var input = document.getElementById("m");
