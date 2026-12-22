@@ -1171,7 +1171,31 @@ CHAT_PAGE = """<!DOCTYPE html>
       .catch(function () { return { spoken: false, reason: "Could not reach the voice endpoint." }; });
   }
 
-  function bubble(text, cls, meta) {
+  // The facts this answer leaned on, as links that open them.
+  function sourcesFor(list) {
+    if (!list || !list.length) { return null; }
+
+    var box = document.createElement("div");
+    box.className = "sources";
+    var label = document.createElement("span");
+    label.textContent = "From: ";
+    box.appendChild(label);
+
+    list.forEach(function (item, index) {
+      var link = document.createElement("a");
+      link.href = item.href || "/chain";
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.textContent = item.title || item.id;
+      if (item.checked_at) { link.title = "checked " + item.checked_at; }
+      if (index) { box.appendChild(document.createTextNode(" · ")); }
+      box.appendChild(link);
+    });
+
+    return box;
+  }
+
+  function bubble(text, cls, meta, sources) {
     var div = document.createElement("div");
     div.className = "msg " + cls;
     div.textContent = text;
@@ -1232,6 +1256,9 @@ CHAT_PAGE = """<!DOCTYPE html>
       m.textContent = meta;
       div.appendChild(m);
     }
+
+    var links = sourcesFor(sources);
+    if (links) { div.appendChild(links); }
     log.appendChild(div);
     log.scrollTop = log.scrollHeight;
   }
@@ -1393,7 +1420,7 @@ CHAT_PAGE = """<!DOCTYPE html>
         }
         if (body.notice) meta.push(body.notice);
         var cls = body.status === "ok" ? "bot" : "bot warn";
-        bubble(body.reply, cls, meta.join(" · "));
+        bubble(body.reply, cls, meta.join(" · "), body.sources);
         remember(cls, body.reply, meta.join(" · "));
       })
       .catch(function () {
