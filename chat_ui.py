@@ -1554,7 +1554,7 @@ CHAT_PAGE = """<!DOCTYPE html>
     return box;
   }
 
-  function bubble(text, cls, meta, sources, isPlaceholder) {
+  function bubble(text, cls, meta, sources, isPlaceholder, fullMeta) {
     var div = document.createElement("div");
     div.className = "msg " + cls;
     div.textContent = text;
@@ -1613,6 +1613,8 @@ CHAT_PAGE = """<!DOCTYPE html>
       var m = document.createElement("div");
       m.className = "meta";
       m.textContent = meta;
+      // calmer meta: the line stays short, the whole detail is one hover away
+      if (fullMeta) { div.title = fullMeta; }
       div.appendChild(m);
     }
 
@@ -1810,7 +1812,11 @@ CHAT_PAGE = """<!DOCTYPE html>
         }
         if (body.notice) meta.push(body.notice);
         var cls = body.status === "ok" ? "bot" : "bot warn";
-        bubble(body.reply, cls, meta.join(" · "), body.sources, body.placeholder);
+        // calmer meta: two facts on the line, the rest on hover, not a wall of words
+        var shownMeta = meta.slice(0, 2).join(" · ");
+        bubble(
+          body.reply, cls, shownMeta, body.sources, body.placeholder, meta.join(" · ")
+        );
         remember(cls, body.reply, meta.join(" · "));
       })
       .catch(function () {
