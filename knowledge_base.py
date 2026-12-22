@@ -217,8 +217,14 @@ class KnowledgeBase:
         self._audit("correct", entry_id, f"replaced by {new_entry.id}")
         return next(entry for entry in self._entries if entry.id == new_entry.id)
 
-    def reject(self, entry_id: str, reason: str = "") -> KnowledgeEntry:
-        """Mark a fact wrong without deleting it: the record of being wrong stays."""
+    def reject(
+        self, entry_id: str, reason: str = "", contradicted_with: str = ""
+    ) -> KnowledgeEntry:
+        """Mark a fact wrong without deleting it: the record of being wrong stays.
+
+        ``contradicted_with`` names the other fact it disagreed with, so the trail
+        can say why it went, not only that it went.
+        """
         found = False
         updated = []
         for entry in self._entries:
@@ -235,7 +241,14 @@ class KnowledgeBase:
 
         self._entries = updated
         self._save()
-        self._audit("reject", entry_id, reason)
+        if contradicted_with:
+            self._audit(
+                "reject_contradicted",
+                entry_id,
+                f"contradicted by {contradicted_with}" + (f": {reason}" if reason else ""),
+            )
+        else:
+            self._audit("reject", entry_id, reason)
         return next(entry for entry in self._entries if entry.id == entry_id)
 
     def restore(self, entry_id: str) -> KnowledgeEntry:
