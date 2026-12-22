@@ -625,6 +625,15 @@ CHAT_PAGE = """<!DOCTYPE html>
     if (key) headers["X-Tazvera-Key"] = key;
     return headers;
   }
+  // The box grows with what is written in it, up to the ceiling the stylesheet
+  // sets. A long message should be readable while it is being written.
+  function autoGrow() {
+    var box = document.getElementById("m");
+    if (!box) { return; }
+    box.style.height = "auto";
+    box.style.height = Math.min(box.scrollHeight, Math.round(window.innerHeight * 0.4)) + "px";
+  }
+
   var send = document.getElementById("send");
   var err = document.getElementById("err");
   var remember = document.getElementById("remember");
@@ -1627,6 +1636,8 @@ CHAT_PAGE = """<!DOCTYPE html>
     fetch("/chat/session/" + encodeURIComponent(sessionId), { method: "DELETE", headers: apiHeaders() })
       .catch(function () {});
   });
+
+  document.getElementById("m").addEventListener("input", autoGrow);
 
   form.addEventListener("submit", function (event) {
     event.preventDefault();
