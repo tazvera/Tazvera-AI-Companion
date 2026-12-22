@@ -262,6 +262,9 @@ class ChatResponse(BaseModel):
     # The facts this answer leaned on, each one openable. Empty when the answer
     # used none, which is itself worth knowing.
     sources: list[dict] = Field(default_factory=list)
+    # True when no model answered and this is the standing text. The bubble says
+    # so, so a placeholder is never read as an answer.
+    placeholder: bool = False
     # Phase 5: surface Universal Language Engine metadata honestly.
     # Only mr / hi / en are used for actual reply text today; other detected
     # languages are reported but mapped to a supported reply language.
@@ -1751,10 +1754,12 @@ def create_app(
             ) from None
 
         self_check_issues: list[str] = []
+        is_placeholder = False
 
         if brain_reply is None:
             reply = PLACEHOLDER_REPLIES.get(language, PLACEHOLDER_REPLIES["en"])
             status = "brain_not_connected"
+            is_placeholder = True
             language_mismatch = False
         else:
             # A small model will sometimes answer in the wrong language. One
@@ -1984,6 +1989,7 @@ def create_app(
             pending_action=pending_action,
             memory_used_count=memory_used_count,
             memory_used=memory_used,
+            placeholder=is_placeholder,
             memory_saved=memory_saved,
             reasoning_steps=reasoning_steps,
             sources=used_facts,

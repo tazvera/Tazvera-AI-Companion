@@ -73,6 +73,7 @@ CHAT_PAGE = """<!DOCTYPE html>
   .panel[open] summary { border-bottom: 1px solid var(--line); }
   .panel__body { padding: 10px 13px 13px; display: grid; gap: 8px; }
   .mem.rejected { opacity: .5; text-decoration: line-through; }
+  .placeholderMark { font-size: 12px; color: var(--dim); margin-bottom: 4px; }
   .now { font-size: 13px; padding: 8px 10px; margin-bottom: 10px; border-radius: 10px; background: rgba(255,255,255,.06); }
   .versions { display: block; margin-top: 6px; }
   .versions .old { display: block; opacity: .7; }
@@ -1517,7 +1518,7 @@ CHAT_PAGE = """<!DOCTYPE html>
     return box;
   }
 
-  function bubble(text, cls, meta, sources) {
+  function bubble(text, cls, meta, sources, isPlaceholder) {
     var div = document.createElement("div");
     div.className = "msg " + cls;
     div.textContent = text;
@@ -1577,6 +1578,14 @@ CHAT_PAGE = """<!DOCTYPE html>
       m.className = "meta";
       m.textContent = meta;
       div.appendChild(m);
+    }
+
+    // A placeholder is labelled on the bubble itself, not in a footnote.
+    if (isPlaceholder) {
+      var mark = document.createElement("div");
+      mark.className = "placeholderMark";
+      mark.textContent = "placeholder — no model connected";
+      div.insertBefore(mark, div.firstChild);
     }
 
     var links = sourcesFor(sources);
@@ -1742,7 +1751,7 @@ CHAT_PAGE = """<!DOCTYPE html>
         }
         if (body.notice) meta.push(body.notice);
         var cls = body.status === "ok" ? "bot" : "bot warn";
-        bubble(body.reply, cls, meta.join(" · "), body.sources);
+        bubble(body.reply, cls, meta.join(" · "), body.sources, body.placeholder);
         remember(cls, body.reply, meta.join(" · "));
       })
       .catch(function () {
