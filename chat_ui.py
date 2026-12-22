@@ -1663,6 +1663,8 @@ CHAT_PAGE = """<!DOCTYPE html>
     bubble(text, "me", null);
     remember("me", text, "");
     input.value = "";
+    autoGrow();          // the box shrinks back with the text it no longer holds
+    input.focus();       // and the cursor is ready for the next thing said
     send.disabled = true;
 
     // The words appear as they are written. If the stream cannot start, the
