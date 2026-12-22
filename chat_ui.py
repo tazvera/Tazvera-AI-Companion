@@ -1467,10 +1467,12 @@ CHAT_PAGE = """<!DOCTYPE html>
   // One id per browser tab session, so follow-up questions keep the thread.
   var sessionId = (function () {
     try {
-      var existing = window.sessionStorage.getItem(SESSION_KEY);
+      // localStorage, not sessionStorage: the page restores the earlier turns on
+      // reload, so the thread the model is given must be the same thread.
+      var existing = window.localStorage.getItem(SESSION_KEY);
       if (existing) return existing;
       var fresh = "s-" + Math.random().toString(36).slice(2) + Date.now().toString(36);
-      window.sessionStorage.setItem(SESSION_KEY, fresh);
+      window.localStorage.setItem(SESSION_KEY, fresh);
       return fresh;
     } catch (e) {
       return "s-" + Date.now().toString(36);
