@@ -122,6 +122,12 @@ CHAT_PAGE = """<!DOCTYPE html>
   }
   #key, #knowTitle, #knowBody, #knowSource, #ecoTitle, #ecoBody, #ecoSource,
   /* The message box is the one control that matters: it gets room, not one line. */
+  /* The controls under the box: they wrap when they must, and Send stays at the
+     end of the line where the eye looks for it. */
+  #f .row { flex-wrap: wrap; row-gap: 6px; }
+  #f .row .check { font-size: 13px; white-space: nowrap; }
+  #key { flex: 1 1 140px; min-width: 0; }
+  #send { margin-left: auto; }
   #m { min-height: 68px; max-height: 40vh; resize: none; line-height: 1.4; }
   #ecoBatch, #evtText, #evtWhen, #eyeQuestion, #m {
     background: var(--bg); color: var(--text);
