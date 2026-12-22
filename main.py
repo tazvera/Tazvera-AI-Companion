@@ -246,6 +246,10 @@ class ChatResponse(BaseModel):
     requires_approval: bool = False
     pending_action: ActionRequest | None = None
     memory_used_count: int = 0
+    # Which memories went into this answer. Ids and categories only: the words are
+    # already on the person's own machine, and a response is a bad place to copy
+    # them again.
+    memory_used: list[dict] = Field(default_factory=list)
     memory_saved: bool = False
     # Said plainly: what was kept, or why nothing was.
     memory_note: str | None = None
@@ -1583,6 +1587,7 @@ def create_app(
             )
 
         memory_used_count = 0
+        memory_used: list[dict] = []
         memory_context = ""
         if memory_store is not None and brain.name != "none":
             try:
@@ -1598,6 +1603,14 @@ def create_app(
             )
             memory_context = build_memory_context(entries)
             memory_used_count = len(entries)
+            memory_used = [
+                {
+                    "id": entry.id,
+                    "category": entry.category,
+                    "created_at": entry.created_at,
+                }
+                for entry in entries
+            ]
 
         # Events and facts are separate stores, so they are added whatever the
         # memory flag says: a fact you typed is useful even with memory off.
@@ -1947,6 +1960,7 @@ def create_app(
             requires_approval=pending_action is not None,
             pending_action=pending_action,
             memory_used_count=memory_used_count,
+            memory_used=memory_used,
             memory_saved=memory_saved,
             reasoning_steps=reasoning_steps,
             sources=used_facts,
