@@ -317,6 +317,7 @@ CHAT_PAGE = """<!DOCTYPE html>
       <summary>Memories on this machine</summary>
       <div class="panel__body">
         <div id="memList" class="empty">Open to load.</div>
+        <small id="memFill" style="display:block;margin-top:6px;"></small>
       </div>
     </details>
     </div>
@@ -424,6 +425,7 @@ CHAT_PAGE = """<!DOCTYPE html>
       loadEvents();
       loadKnowledge();
       loadMemories();
+      loadMemFill();
       loadWallet();
       loadRoutes();
       loadChecks();
@@ -623,6 +625,25 @@ CHAT_PAGE = """<!DOCTYPE html>
           " · " + result.body.net + " · read-only" + when;
       })
       .catch(function () { line.textContent = "Could not read the wallet."; });
+  }
+
+  // How full the memory store is, said before it refuses rather than after.
+  function loadMemFill() {
+    fetch("/capabilities", { headers: apiHeaders() })
+      .then(function (r) { return r.json(); })
+      .then(function (caps) {
+        var store = caps.memory || {};
+        var line = document.getElementById("memFill");
+        if (typeof store.used !== "number") {
+          line.textContent = store.readable === false
+            ? "The memories cannot be counted with this key."
+            : "";
+          return;
+        }
+        line.textContent = store.used + " of " + store.limit + " memories (" +
+          store.percent + "%)" + (store.near_full ? " · nearly full" : "");
+      })
+      .catch(function () { /* the count is optional */ });
   }
 
   function loadMemories() {
