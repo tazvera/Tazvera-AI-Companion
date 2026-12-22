@@ -211,6 +211,15 @@ CHAT_PAGE = """<!DOCTYPE html>
         </small>
       </div>
     </details>
+    <details class="panel" id="pairsPanel">
+      <summary>Facts that disagree</summary>
+      <div class="panel__body">
+        <div id="pairsList" class="empty">Open to look.</div>
+        <small style="display:block;margin-top:6px;">
+          Keeping one rejects the other, and the trail records which one went.
+        </small>
+      </div>
+    </details>
     <details class="panel" id="auditPanel">
       <summary>What changed, newest first</summary>
       <div class="panel__body">
@@ -418,6 +427,7 @@ CHAT_PAGE = """<!DOCTYPE html>
       loadChecks();
       loadFactAge();
       loadAudit();
+      loadPairs();
     } catch (error) { /* a section that is off stays empty */ }
   });
 
@@ -503,6 +513,52 @@ CHAT_PAGE = """<!DOCTYPE html>
           row.textContent = line.action || "change";
           if (line.detail) { row.textContent += " · " + line.detail; }
           row.appendChild(when);
+          list.appendChild(row);
+        });
+      })
+      .catch(function () { /* leave it empty rather than pretend */ });
+  }
+
+  // Two facts that disagree, with one press to keep either of them.
+  function loadPairs() {
+    fetch("/knowledge/contradictions", { headers: apiHeaders() })
+      .then(function (r) { return r.json(); })
+      .then(function (body) {
+        var list = document.getElementById("pairsList");
+        if (!body.pairs || !body.pairs.length) {
+          list.className = "empty";
+          list.textContent = "No two facts disagree on a number.";
+          return;
+        }
+        list.className = "";
+        list.textContent = "";
+        body.pairs.forEach(function (pair) {
+          var row = document.createElement("div");
+          row.className = "mem";
+          var label = document.createElement("small");
+          label.textContent = (pair.subject || "same subject") + " · " +
+            (pair.first.numbers || []).join(",") + " vs " +
+            (pair.second.numbers || []).join(",");
+          row.appendChild(label);
+
+          [[pair.first, pair.second], [pair.second, pair.first]].forEach(function (side) {
+            var keep = document.createElement("button");
+            keep.type = "button";
+            keep.className = "ghost";
+            keep.textContent = "Keep " + (side[0].numbers || []).join(",");
+            keep.addEventListener("click", function () {
+              fetch("/knowledge/item/" + encodeURIComponent(side[1].id) + "/reject", {
+                method: "POST",
+                headers: apiHeaders(),
+                body: JSON.stringify({
+                  reason: "disagrees with the kept fact",
+                  contradicted_with: side[0].id
+                })
+              }).then(function () { loadPairs(); loadKnowledge(); loadAudit(); });
+            });
+            row.appendChild(keep);
+          });
+
           list.appendChild(row);
         });
       })
