@@ -53,6 +53,7 @@ TEMPLATE = """<!DOCTYPE html>
 <body>
   
     {readings}
+    {disagreements}
 <div class="card">
     <h1>Chain · sourced facts only</h1>
     <p id="coverage">Reading…</p>
@@ -112,7 +113,17 @@ def readings_block(readings) -> str:
     )
 
 
-def render(counts: dict, readings=None) -> str:
+def disagreements_block(count: int) -> str:
+    """How many pairs of facts disagree. Zero is a fact worth printing too."""
+    if count <= 0:
+        return '<p class="agree">No two facts disagree on a number.</p>'
+    return (
+        f'<p class="disagree">{count} pair{"s" if count != 1 else ""} of facts '
+        "disagree on a number. Both are kept; neither is guessed to be right.</p>"
+    )
+
+
+def render(counts: dict, readings=None, disagreements: int = 0) -> str:
     items = []
     for topic in TOPICS:
         number = int(counts.get(topic, 0))
@@ -120,5 +131,7 @@ def render(counts: dict, readings=None) -> str:
         label = "no sourced fact yet" if number == 0 else f"{number} fact{'s' if number != 1 else ''}"
         items.append(f'<li class="{css}"><span>{topic}</span><span>{label}</span></li>')
     return TEMPLATE.format(
-        items="\n      ".join(items), readings=readings_block(readings or [])
+        items="\n      ".join(items),
+        readings=readings_block(readings or []),
+        disagreements=disagreements_block(disagreements),
     )

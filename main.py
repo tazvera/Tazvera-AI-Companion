@@ -1371,7 +1371,11 @@ def create_app(
                 if getattr(entry, "checked_at", "")
             ][:1]
             return HTMLResponse(
-                render_chain_page(coverage(entries)["counts"], readings)
+                render_chain_page(
+                    coverage(entries)["counts"],
+                    readings,
+                    len(find_contradictions(entries)),
+                )
             )
 
         @application.get("/wallet", include_in_schema=False)
