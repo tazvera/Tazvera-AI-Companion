@@ -1661,7 +1661,7 @@ CHAT_PAGE = """<!DOCTYPE html>
           return reader.read().then(function (step) {
             if (step.done) return;
             streamed += decoder.decode(step.value, { stream: true });
-            var lines = streamed.split("\n\n");
+            var lines = streamed.split("\\n\\n");
             streamed = lines.pop();
             lines.forEach(function (block) {
               var line = block.trim();
