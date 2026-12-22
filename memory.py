@@ -267,6 +267,23 @@ class EncryptedMemoryStore:
             connection.commit()
             return cursor.rowcount > 0
 
+    def delete_category(self, category: str) -> int:
+        """Delete every memory in one category, and say how many went.
+
+        One press for a whole kind of thing beats deleting them one at a time and
+        wondering whether one was missed.
+        """
+        clean = (category or "").strip()
+        if not clean:
+            raise ValueError("A category is required.")
+
+        with self._connect() as connection:
+            cursor = connection.execute(
+                "DELETE FROM user_memories WHERE category = ?", (clean,)
+            )
+            connection.commit()
+            return cursor.rowcount
+
     def wipe_all_memories(self) -> int:
         with self._connect() as connection:
             cursor = connection.execute("DELETE FROM user_memories")

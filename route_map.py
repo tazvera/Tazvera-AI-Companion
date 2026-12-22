@@ -65,6 +65,7 @@ REVIEWED: frozenset[tuple[str, str]] = frozenset({
     ("/memory", "DELETE"),
     ("/memory", "GET"),
     ("/memory", "POST"),
+    ("/memory/category/{category}", "DELETE"),
     ("/memory/{memory_id}", "DELETE"),
     ("/memory/{memory_id}", "PATCH"),
     ("/openapi.json", "GET"),
