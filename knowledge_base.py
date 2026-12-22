@@ -17,6 +17,11 @@ from memory_retrieval import MemoryRetriever
 from memory import MemoryEntry
 
 
+# A store that grows without a ceiling becomes slow to search and heavy to carry.
+# The number is generous: this is a limit, not a target.
+MAX_ENTRIES = 5000
+
+
 class KnowledgeError(ValueError):
     """An entry that cannot be stored."""
 
@@ -162,6 +167,12 @@ class KnowledgeBase:
             raise KnowledgeError("A knowledge entry needs a title.")
         if not clean_body:
             raise KnowledgeError("A knowledge entry needs a body.")
+
+        if len(self._entries) >= MAX_ENTRIES:
+            raise KnowledgeError(
+                f"The fact store is full: {MAX_ENTRIES} facts is the limit. "
+                "Reject or delete an old fact before adding another."
+            )
 
         clean_source = (source or "").strip()
         if origin == "shipped" and not clean_source:
