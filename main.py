@@ -1350,17 +1350,40 @@ def create_app(
                     yield f"data: {json_module.dumps({'error': message}, ensure_ascii=False)}\n\n"
                     return
 
+                # The same facts the ordinary answer would have used: streaming
+                # must not be a thinner answer that arrives faster.
+                facts = knowledge_base.search(request.message, limit=3)
+                context = knowledge_base.as_context(request.message, limit=3)
+                sources = [
+                    {
+                        "id": entry.id,
+                        "title": entry.title,
+                        "source": entry.source,
+                        "checked_at": entry.checked_at,
+                        "href": f"/knowledge/item/{entry.id}",
+                    }
+                    for entry in facts
+                ]
+
                 try:
                     stream = getattr(provider, "generate_stream", None)
                     if stream is not None:
-                        for chunk in stream(request.message, request.language, ""):
+                        for chunk in stream(request.message, request.language, context):
                             yield f"data: {json_module.dumps({'chunk': chunk}, ensure_ascii=False)}\n\n"
                     else:
-                        reply = provider.generate(request.message, request.language, "")
+                        reply = provider.generate(request.message, request.language, context)
                         yield f"data: {json_module.dumps({'chunk': reply}, ensure_ascii=False)}\n\n"
                 except Exception as error:  # noqa: BLE001 - the message is the answer
                     yield f"data: {json_module.dumps({'error': str(error)}, ensure_ascii=False)}\n\n"
                     return
+
+                # The last event carries what the answer leaned on, so the links
+                # can appear under a streamed bubble too.
+                yield (
+                    "data: "
+                    + json_module.dumps({"done": True, "sources": sources}, ensure_ascii=False)
+                    + "\n\n"
+                )
                 yield "data: [DONE]\n\n"
 
             return StreamingResponse(events(), media_type="text/event-stream")
