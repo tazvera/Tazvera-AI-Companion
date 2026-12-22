@@ -676,6 +676,11 @@ CHAT_PAGE = """<!DOCTYPE html>
           forget.className = "ghost";
           forget.textContent = "Forget all " + name;
           forget.addEventListener("click", function () {
+            // A whole category in one press is worth one question first: a slip
+            // here loses words the person cannot get back.
+            if (!window.confirm("Forget all " + counts[name] + " memories in " + name + "?")) {
+              return;
+            }
             fetch("/memory/category/" + encodeURIComponent(name), {
               method: "DELETE",
               headers: apiHeaders()
