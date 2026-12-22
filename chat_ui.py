@@ -91,7 +91,7 @@ CHAT_PAGE = """<!DOCTYPE html>
     flex: none;
     width: 100%;
     max-width: 720px;
-    padding: 6px 18px 12px;
+    padding: 6px 18px max(14px, env(safe-area-inset-bottom));
   }
 
   @media (max-width: 640px) {
@@ -111,7 +111,7 @@ CHAT_PAGE = """<!DOCTYPE html>
     body { padding: 8px; overflow-x: hidden; }
     .drawer { width: 100%; max-width: 100%; }
     #f { padding: 8px; gap: 6px; }
-    #m { font-size: 15px; min-height: 44px; }
+    #m { font-size: 15px; min-height: 56px; }
     #send { padding: 14px; font-size: 16px; }
     #menuBtn, #faceBtn { padding: 6px 10px; font-size: 15px; }
     .msg { font-size: 15px; max-width: 100%; }
@@ -119,6 +119,8 @@ CHAT_PAGE = """<!DOCTYPE html>
     table, pre { max-width: 100%; overflow-x: auto; }
   }
   #key, #knowTitle, #knowBody, #knowSource, #ecoTitle, #ecoBody, #ecoSource,
+  /* The message box is the one control that matters: it gets room, not one line. */
+  #m { min-height: 68px; max-height: 40vh; resize: none; line-height: 1.4; }
   #ecoBatch, #evtText, #evtWhen, #eyeQuestion, #m {
     background: var(--bg); color: var(--text);
     border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
@@ -149,7 +151,7 @@ CHAT_PAGE = """<!DOCTYPE html>
   </main>
 
   <form id="f" onsubmit="return false">
-      <textarea id="m" placeholder="तुमचा संदेश लिहा…" rows="1" required></textarea>
+      <textarea id="m" placeholder="तुमचा संदेश लिहा…" rows="2" required></textarea>
       <div class="row">
         <label class="check" title="Store this message in encrypted memory on this machine">
           <input type="checkbox" id="remember"> Remember
