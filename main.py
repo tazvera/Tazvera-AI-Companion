@@ -1207,6 +1207,18 @@ def create_app(
         return {"rejected": True, "id": entry.id, "reason": entry.rejected_reason}
 
     @application.post(
+        "/knowledge/item/{entry_id}/restore-version/{version_id}",
+        dependencies=[Depends(require_client_key), Depends(require_session)],
+    )
+    def restore_knowledge_version(entry_id: str, version_id: str) -> dict[str, Any]:
+        """Bring an older version back as the current one; nothing is discarded."""
+        try:
+            entry = knowledge_base.restore_version(entry_id, version_id)
+        except KnowledgeError:
+            raise HTTPException(status_code=404, detail="No such fact or version.") from None
+        return {"restored_version": version_id, "current": entry.id, "sentence": entry.body}
+
+    @application.post(
         "/knowledge/item/{entry_id}/restore",
         dependencies=[Depends(require_client_key), Depends(require_session)],
     )
