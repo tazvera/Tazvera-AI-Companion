@@ -73,6 +73,7 @@ CHAT_PAGE = """<!DOCTYPE html>
   .panel[open] summary { border-bottom: 1px solid var(--line); }
   .panel__body { padding: 10px 13px 13px; display: grid; gap: 8px; }
   .mem.rejected { opacity: .5; text-decoration: line-through; }
+  .now { font-size: 13px; padding: 8px 10px; margin-bottom: 10px; border-radius: 10px; background: rgba(255,255,255,.06); }
   .versions { display: block; margin-top: 6px; }
   .versions .old { display: block; opacity: .7; }
   .mem { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; font-size: 14px; }
@@ -162,6 +163,7 @@ CHAT_PAGE = """<!DOCTYPE html>
       <button type="button" id="drawerClose" class="ghost">Close</button>
     </div>
     <div class="drawer__body">
+    <div id="nowStrip" class="now">Looking…</div>
     <h2 class="drawer__title">Status</h2>
     <div id="brain" class="sub">Checking the local model…</div>
     <div id="caps" class="sub">Checking what this machine can do…</div>
@@ -428,6 +430,7 @@ CHAT_PAGE = """<!DOCTYPE html>
       loadMemories();
       loadMemFill();
       loadCategories();
+      loadNowStrip();
       loadWallet();
       loadRoutes();
       loadChecks();
@@ -692,6 +695,42 @@ CHAT_PAGE = """<!DOCTYPE html>
         });
       })
       .catch(function () { /* leave it empty rather than pretend */ });
+  }
+
+  // The three things a person looks for, in one line, before the long lists:
+  // whether a model is connected, how many facts there are, and the balance.
+  function loadNowStrip() {
+    var strip = document.getElementById("nowStrip");
+    var parts = [];
+
+    fetch("/capabilities", { headers: apiHeaders() })
+      .then(function (r) { return r.json(); })
+      .then(function (caps) {
+        var model = (caps.model || {}).name || "none";
+        parts.push(model === "none" ? "model: not connected" : "model: " + model);
+        var knowledge = caps.knowledge || {};
+        if (typeof knowledge.entries === "number") {
+          parts.push(knowledge.entries + " facts");
+        }
+        if (typeof knowledge.used === "number" && typeof knowledge.limit === "number") {
+          parts.push(knowledge.used + "/" + knowledge.limit + " stored");
+        }
+        strip.textContent = parts.join(" · ");
+        strip.className = "now";
+      })
+      .catch(function () {
+        strip.textContent = "status unavailable";
+        strip.className = "now empty";
+      });
+
+    fetch("/wallet/balance", { headers: apiHeaders() })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (wallet) {
+        if (!wallet || wallet.balance === undefined) { return; }
+        parts.push(wallet.balance + " " + (wallet.symbol || ""));
+        strip.textContent = parts.join(" · ");
+      })
+      .catch(function () { /* the balance is optional, the rest still shows */ });
   }
 
   function loadMemories() {
