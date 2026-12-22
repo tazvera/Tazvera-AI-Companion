@@ -210,6 +210,18 @@ CHAT_PAGE = """<!DOCTYPE html>
         </small>
       </div>
     </details>
+    <details class="panel" id="checksPanel">
+      <summary>Checks that fired</summary>
+      <div class="panel__body">
+        <div id="checksText" class="empty">Open to look.</div>
+        <div class="row" style="margin-top:8px;">
+          <button type="button" id="checksClear" class="ghost">Clear the counts</button>
+        </div>
+        <small style="display:block;margin-top:6px;">
+          Only the kind of check is counted, never the words.
+        </small>
+      </div>
+    </details>
     <details class="panel" id="routesPanel">
       <summary>What this machine can do</summary>
       <div class="panel__body">
@@ -384,6 +396,7 @@ CHAT_PAGE = """<!DOCTYPE html>
       loadMemories();
       loadWallet();
       loadRoutes();
+      loadChecks();
     } catch (error) { /* a section that is off stays empty */ }
   });
 
@@ -401,6 +414,28 @@ CHAT_PAGE = """<!DOCTYPE html>
       })
       .catch(function () { /* leave the section empty rather than pretend */ });
   }
+
+  // Which checks have fired, by kind, and a button that clears them.
+  function loadChecks() {
+    fetch("/selfcheck", { headers: { "X-Tazvera-Key": (localStorage.getItem("tzv_key") || "") } })
+      .then(function (response) { return response.json(); })
+      .then(function (body) {
+        var line = (body.checks || []).filter(function (item) {
+          return item.name === "self_checks";
+        })[0];
+        if (!line) { return; }
+        document.getElementById("checksText").textContent = line.detail;
+        document.getElementById("checksText").className = "";
+      })
+      .catch(function () { /* leave it empty rather than pretend */ });
+  }
+
+  document.getElementById("checksClear").addEventListener("click", function () {
+    fetch("/selfcheck/checks", {
+      method: "DELETE",
+      headers: { "X-Tazvera-Key": (localStorage.getItem("tzv_key") || "") }
+    }).then(loadChecks).catch(function () { /* nothing to clear */ });
+  });
 
   var form = document.getElementById("f");
   var input = document.getElementById("m");
