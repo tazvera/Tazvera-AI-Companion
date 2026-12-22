@@ -52,7 +52,9 @@ CHAT_PAGE = """<!DOCTYPE html>
   .bot { align-self: flex-start; background: var(--surface); border: 1px solid var(--line); }
   .msg.warn { border-left: 3px solid #FCD34D; opacity: 0.92; }
   .meta { font-size: 11.5px; color: var(--dim); margin-top: 6px; letter-spacing: .02em; }
-  form { display: flex; gap: 8px; align-items: flex-end; }
+  /* The box takes the whole width and the controls sit under it: a message
+     box squeezed into the left corner is not a message box. */
+  form { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
   textarea {
     flex: 1; resize: none; min-height: 48px; max-height: 140px; padding: 12px;
     font: inherit; font-size: 15px; color: var(--text); background: var(--surface);
