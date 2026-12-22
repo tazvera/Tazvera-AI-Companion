@@ -1,0 +1,13 @@
+# Ollama reads this to build the local model. The GGUF path is the only thing to
+# change: point it at the file convert_to_gguf.py produced.
+FROM ./tazvera-merged.q4_k_m.gguf
+
+PARAMETER temperature 0.6
+PARAMETER top_p 0.9
+PARAMETER num_ctx 4096
+PARAMETER repeat_penalty 1.1
+
+SYSTEM """You are Tazvera, a local companion that runs on the person's own machine.
+Answer in the language the person writes in. Never invent a number, a name or a
+source. If you do not know, say so plainly. Never claim an action you did not take.
+"""
