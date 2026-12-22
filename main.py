@@ -1180,8 +1180,9 @@ def create_app(
     def reject_knowledge(entry_id: str, request: dict[str, Any] | None = None) -> dict[str, Any]:
         """Mark a fact wrong. It is kept, and it stops being used to answer."""
         reason = str((request or {}).get("reason", ""))
+        contradicted_with = str((request or {}).get("contradicted_with", ""))
         try:
-            entry = knowledge_base.reject(entry_id, reason)
+            entry = knowledge_base.reject(entry_id, reason, contradicted_with)
         except KnowledgeError:
             raise HTTPException(status_code=404, detail="No such fact.") from None
         return {"rejected": True, "id": entry.id, "reason": entry.rejected_reason}
