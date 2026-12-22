@@ -1689,8 +1689,17 @@ CHAT_PAGE = """<!DOCTYPE html>
     var streamed = "";
     var streamFailed = false;
 
+    // A stream that never starts must not leave Send dead forever: after a
+    // minute with nothing, the ordinary answer is asked for instead.
+    var streamGuard = null;
+    var streamController = (typeof AbortController === "function") ? new AbortController() : null;
+    if (streamController) {
+      streamGuard = setTimeout(function () { streamController.abort(); }, 60000);
+    }
+
     fetch("/chat/stream", {
       method: "POST",
+      signal: streamController ? streamController.signal : undefined,
       headers: apiHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({
         message: text,
@@ -1731,6 +1740,7 @@ CHAT_PAGE = """<!DOCTYPE html>
         return pump();
       })
       .then(function () {
+        if (streamGuard) { clearTimeout(streamGuard); }
         if (streamFailed || !streamBubble.textContent) {
           streamBubble.remove();
           throw new Error("fall back");
@@ -1739,6 +1749,7 @@ CHAT_PAGE = """<!DOCTYPE html>
         input.focus();
       })
       .catch(function () {
+        if (streamGuard) { clearTimeout(streamGuard); }
         streamBubble.remove();
         askTheOldWay(text);
       });
