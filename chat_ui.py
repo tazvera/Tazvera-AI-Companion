@@ -486,6 +486,18 @@ CHAT_PAGE = """<!DOCTYPE html>
         }
         var oldest = dates[0];
         var newest = dates[dates.length - 1];
+        var usage = "";
+        fetch("/capabilities", { headers: apiHeaders() })
+          .then(function (r) { return r.json(); })
+          .then(function (caps) {
+            var store = (caps.knowledge || {});
+            if (typeof store.used === "number") {
+              document.getElementById("factsAgeText").title =
+                store.used + " of " + store.limit + " facts (" + store.percent + "%)";
+            }
+          })
+          .catch(function () { /* the count is optional */ });
+
         target.textContent = body.count + " facts · oldest checked " + oldest +
           (newest !== oldest ? " · newest " + newest : "");
         target.className = "";

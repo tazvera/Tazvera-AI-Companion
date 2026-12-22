@@ -322,6 +322,16 @@ class KnowledgeBase:
         self._audit("restore", entry_id)
         return next(entry for entry in self._entries if entry.id == entry_id)
 
+    def usage(self) -> dict:
+        """How full the store is. A number a person can act on before it refuses."""
+        used = len(self._entries)
+        return {
+            "used": used,
+            "limit": MAX_ENTRIES,
+            "free": max(MAX_ENTRIES - used, 0),
+            "percent": round(used * 100 / MAX_ENTRIES, 2) if MAX_ENTRIES else 0.0,
+        }
+
     def current(self) -> list[KnowledgeEntry]:
         """The facts still in force: not replaced, and not rejected."""
         return [

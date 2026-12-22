@@ -1028,7 +1028,7 @@ def create_app(
         # The stores are separate from the flags, so their contents are counted
         # rather than guessed from a boolean.
         entries = knowledge_base.all()
-        report["knowledge"] = {"entries": len(entries)}
+        report["knowledge"] = {"entries": len(entries), **knowledge_base.usage()}
         # Which topics have nothing behind them, said in every door that reports
         # capabilities, not only on the chain page.
         topic_report = coverage(entries)
@@ -1406,6 +1406,7 @@ def create_app(
                     coverage(entries)["counts"],
                     readings,
                     len(find_contradictions(entries)),
+                    knowledge_base.usage(),
                 )
             )
 

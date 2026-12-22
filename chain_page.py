@@ -54,6 +54,7 @@ TEMPLATE = """<!DOCTYPE html>
   
     {readings}
     {disagreements}
+    {store}
 <div class="card">
     <h1>Chain · sourced facts only</h1>
     <p id="coverage">Reading…</p>
@@ -123,7 +124,23 @@ def disagreements_block(count: int) -> str:
     )
 
 
-def render(counts: dict, readings=None, disagreements: int = 0) -> str:
+def store_block(usage: dict | None) -> str:
+    """How full the fact store is: a number to act on before it refuses."""
+    if not usage:
+        return ""
+    return (
+        f'<p class="store">{usage.get("used", 0)} of {usage.get("limit", 0)} facts '
+        f'({usage.get("percent", 0)}%). '
+        f'{usage.get("free", 0)} places left.</p>'
+    )
+
+
+def render(
+    counts: dict,
+    readings=None,
+    disagreements: int = 0,
+    usage: dict | None = None,
+) -> str:
     items = []
     for topic in TOPICS:
         number = int(counts.get(topic, 0))
@@ -134,4 +151,5 @@ def render(counts: dict, readings=None, disagreements: int = 0) -> str:
         items="\n      ".join(items),
         readings=readings_block(readings or []),
         disagreements=disagreements_block(disagreements),
+        store=store_block(usage),
     )
