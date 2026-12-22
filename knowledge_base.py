@@ -64,6 +64,9 @@ class KnowledgeEntry:
     # When the fact was last confirmed. Shown with the answer, so an old fact
     # looks old instead of looking current.
     checked_at: str = ""
+    # A fact the person says is wrong. It is kept, and it is not used again.
+    rejected: bool = False
+    rejected_reason: str = ""
 
 
 @dataclass
@@ -169,9 +172,31 @@ class KnowledgeBase:
         self._save()
         return next(entry for entry in self._entries if entry.id == new_entry.id)
 
+    def reject(self, entry_id: str, reason: str = "") -> KnowledgeEntry:
+        """Mark a fact wrong without deleting it: the record of being wrong stays."""
+        found = False
+        updated = []
+        for entry in self._entries:
+            if entry.id == entry_id:
+                found = True
+                updated.append(
+                    replace(entry, rejected=True, rejected_reason=(reason or "").strip()[:300])
+                )
+            else:
+                updated.append(entry)
+
+        if not found:
+            raise KnowledgeError("That fact does not exist.")
+
+        self._entries = updated
+        self._save()
+        return next(entry for entry in self._entries if entry.id == entry_id)
+
     def current(self) -> list[KnowledgeEntry]:
-        """The facts still in force: everything not replaced by a correction."""
-        return [entry for entry in self._entries if not entry.superseded_by]
+        """The facts still in force: not replaced, and not rejected."""
+        return [
+            entry for entry in self._entries if not entry.superseded_by and not entry.rejected
+        ]
 
     def delete(self, entry_id: str) -> bool:
         before = len(self._entries)
