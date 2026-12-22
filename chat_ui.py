@@ -317,6 +317,7 @@ CHAT_PAGE = """<!DOCTYPE html>
       <summary>Memories on this machine</summary>
       <div class="panel__body">
         <div id="memList" class="empty">Open to load.</div>
+        <div id="memCategories" style="margin-top:8px;"></div>
         <small id="memFill" style="display:block;margin-top:6px;"></small>
       </div>
     </details>
@@ -426,6 +427,7 @@ CHAT_PAGE = """<!DOCTYPE html>
       loadKnowledge();
       loadMemories();
       loadMemFill();
+      loadCategories();
       loadWallet();
       loadRoutes();
       loadChecks();
@@ -644,6 +646,47 @@ CHAT_PAGE = """<!DOCTYPE html>
           store.percent + "%)" + (store.near_full ? " · nearly full" : "");
       })
       .catch(function () { /* the count is optional */ });
+  }
+
+  // The categories a person's memories fall into, each with one button to forget it.
+  function loadCategories() {
+    fetch("/memory", { headers: apiHeaders() })
+      .then(function (r) { return r.json(); })
+      .then(function (body) {
+        var box = document.getElementById("memCategories");
+        if (!box) { return; }
+        var counts = {};
+        (body || []).forEach(function (entry) {
+          var name = entry.category || "other";
+          counts[name] = (counts[name] || 0) + 1;
+        });
+        var names = Object.keys(counts).sort();
+        if (!names.length) {
+          box.textContent = "";
+          return;
+        }
+        box.textContent = "";
+        names.forEach(function (name) {
+          var row = document.createElement("div");
+          row.className = "mem";
+          var label = document.createElement("small");
+          label.textContent = name + " · " + counts[name];
+          var forget = document.createElement("button");
+          forget.type = "button";
+          forget.className = "ghost";
+          forget.textContent = "Forget all " + name;
+          forget.addEventListener("click", function () {
+            fetch("/memory/category/" + encodeURIComponent(name), {
+              method: "DELETE",
+              headers: apiHeaders()
+            }).then(function () { loadMemories(); loadCategories(); loadMemFill(); });
+          });
+          row.appendChild(label);
+          row.appendChild(forget);
+          box.appendChild(row);
+        });
+      })
+      .catch(function () { /* leave it empty rather than pretend */ });
   }
 
   function loadMemories() {
