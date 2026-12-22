@@ -47,7 +47,10 @@ def test_the_chunks_arrive_in_order(tmp_path):
 
     events = parse(response.text)
     assert events[-1] == "[DONE]"
-    text = "".join(event["chunk"] for event in events if isinstance(event, dict))
+    # Part 98 adds a final event carrying the sources; only chunks are text.
+    text = "".join(
+        event["chunk"] for event in events if isinstance(event, dict) and "chunk" in event
+    )
     assert text == "नमस्कार भाऊ, काय करतोस?"
 
 
