@@ -103,6 +103,20 @@ CHAT_PAGE = """<!DOCTYPE html>
     #key { flex: 1 1 100% !important; }
     #send { flex: 1 1 100%; padding: 12px; font-size: 15px; }
   }
+  /* 390 pixels is the width of the phone this is used on. Everything here is
+     about keeping the message box and Send on the first screen, and keeping the
+     page from scrolling sideways. */
+  @media (max-width: 390px) {
+    body { padding: 8px; overflow-x: hidden; }
+    .drawer { width: 100%; max-width: 100%; }
+    #f { padding: 8px; gap: 6px; }
+    #m { font-size: 15px; min-height: 44px; }
+    #send { padding: 14px; font-size: 16px; }
+    #menuBtn, #faceBtn { padding: 6px 10px; font-size: 15px; }
+    .msg { font-size: 15px; max-width: 100%; }
+    .now { font-size: 12px; }
+    table, pre { max-width: 100%; overflow-x: auto; }
+  }
   #key, #knowTitle, #knowBody, #knowSource, #ecoTitle, #ecoBody, #ecoSource,
   #ecoBatch, #evtText, #evtWhen, #eyeQuestion, #m {
     background: var(--bg); color: var(--text);
