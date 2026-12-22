@@ -35,7 +35,8 @@ def test_it_loads_when_the_drawer_opens(tmp_path):
     page = client(tmp_path).get("/ui").text
 
     assert "loadNowStrip" in page
-    assert page.index("loadNowStrip();") > page.index("menuBtn")
+    # Part 96 follow-up: the loaders now sit in a list, each with its own guard.
+    assert page.index("loadNowStrip") > page.index("menuBtn")
 
 
 def test_the_balance_is_optional(tmp_path):
