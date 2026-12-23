@@ -382,8 +382,9 @@ def test_the_face_is_off_until_the_eye_button_asks_for_it():
 def test_the_shell_uses_the_dark_palette():
     body = client().get("/ui").text
 
-    assert "--bg: #050806;" in body
-    assert "--accent: #4cf27e;" in body
+    # The brand palette replaced the first dark one on purpose.
+    assert "--bg: #0E3B2E;" in body
+    assert "--accent: #4CF27E;" in body
 
 
 def test_a_link_can_open_face_mode():

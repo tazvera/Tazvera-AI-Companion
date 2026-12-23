@@ -12,26 +12,37 @@ CHAT_PAGE = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Tazvera AI Companion</title>
 <style>
+  /* The brand: deep green ground, white words, a bright green highlight and
+     orange kept for labels and the one main button. */
   :root {
-    --bg: #050806;
-    --surface: #0b100d;
-    --line: #016b57;
-    --text: #ffffff;
-    --dim: #a3b3a8;
-    --accent: #4cf27e;
+    --bg: #0E3B2E;
+    --surface: #071A13;
+    --surface-deep: #06120E;
+    --surface-mid: #0B100D;
+    --line: #0E3B2E;
+    --text: #FFFFFF;
+    --text-soft: #DDE7E0;
+    --dim: #A3B0A8;
+    --accent: #4CF27E;
+    --label: #F06D0D;
     --warn: #fca5a5;
+    --font-site: "Space Grotesk", "Mukta", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+    --font-name: "Unbounded", "Space Grotesk", sans-serif;
   }
   * { box-sizing: border-box; }
+  code, .mono, #routesPanel code { font-family: var(--font-mono); }
   body {
     margin: 0; height: 100dvh; overflow: hidden; background: var(--bg); color: var(--text);
-    font-family: "Segoe UI", "Noto Sans Devanagari", system-ui, sans-serif;
+    font-family: var(--font-site);
     display: flex; flex-direction: column; align-items: center;
   }
   header { width: 100%; max-width: 720px; padding: 12px 18px 8px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .topbar__actions { display: flex; gap: 8px; }
   #menuBtn, #faceBtn { background: transparent; color: var(--text); border: 1px solid var(--line); padding: 6px 12px; font-size: 16px; }
   #faceBtn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
-  h1 { font-size: 16px; margin: 0; font-weight: 700; white-space: nowrap; }
+  /* The name is the one place the display face is used. */
+  h1 { font-family: var(--font-name); font-size: 16px; margin: 0; font-weight: 700; white-space: nowrap; }
   .sub a { color: var(--accent); text-decoration: none; }
   .sub a:hover { text-decoration: underline; }
   .sub { font-size: 13px; color: var(--dim); }
