@@ -382,8 +382,8 @@ def test_the_face_is_off_until_the_eye_button_asks_for_it():
 def test_the_shell_uses_the_dark_palette():
     body = client().get("/ui").text
 
-    # The brand palette replaced the first dark one on purpose.
-    assert "--bg: #0E3B2E;" in body
+    # The ground was lightened on request: same family, calmer.
+    assert "--bg: #1E6B58;" in body
     assert "--accent: #4CF27E;" in body
 
 
