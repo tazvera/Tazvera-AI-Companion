@@ -1892,18 +1892,21 @@ CHAT_PAGE = """<!DOCTYPE html>
 
   form.addEventListener("submit", function (event) {
     event.preventDefault();
-    if (send.disabled) return;   // one message at a time, whatever pressed the button
     var text = input.value.trim();
     if (!text) return;
 
+    // The box empties first: whatever happens next, the words that were sent are
+    // not left sitting in it, and the next message can be typed.
+    input.value = "";
+    autoGrow();
+    input.focus();
     err.textContent = "";
     bubble(text, "me", null);
-    remember("me", text, "");
-    faceListeningCue();
-    startThinkingCue();
-    input.value = "";
-    autoGrow();          // the box shrinks back with the text it no longer holds
-    input.focus();       // and the cursor is ready for the next thing said
+    try { remember("me", text, ""); } catch (e) { /* a blocked store must not stop the send */ }
+    // The cues are decoration: a cue that throws must never stop the message.
+    try { faceListeningCue(); } catch (e) {}
+    try { startThinkingCue(); } catch (e) {}
+    // A send that failed earlier must not wedge the page for ever.
     send.disabled = true;
 
     // The words appear as they are written. If the stream cannot start, the
