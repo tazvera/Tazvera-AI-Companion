@@ -35,3 +35,9 @@ static/avatar3d/models/*.glb
 
 # Facts the user typed are personal: the file lives next to the app, not in git.
 knowledge.json
+
+# Data files that hold a person's own words. They stay on the machine that wrote
+# them and are never committed.
+knowledge.json.history.json
+tazvera_memory.db
+tazvera_memory_events.db
