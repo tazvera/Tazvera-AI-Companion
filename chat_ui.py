@@ -120,6 +120,10 @@ CHAT_PAGE = """<!DOCTYPE html>
     #f .row > * { flex: 1 1 auto; min-width: 0; }
     #key { flex: 1 1 100% !important; }
     #send { flex: 1 1 100%; padding: 12px; font-size: 15px; }
+    /* The face gives up its height first, so the box and Send stay on screen. */
+    #faceWrap { flex: 0 0 30%; min-height: 140px; padding: 4px 8px 0; }
+    header { padding: 8px 12px 4px; }
+    main { padding: 4px 12px 8px; }
   }
   /* 390 pixels is the width of the phone this is used on. Everything here is
      about keeping the message box and Send on the first screen, and keeping the
@@ -133,6 +137,9 @@ CHAT_PAGE = """<!DOCTYPE html>
     #menuBtn, #faceBtn { padding: 6px 10px; font-size: 15px; }
     .msg { font-size: 15px; max-width: 100%; }
     .now { font-size: 12px; }
+    /* On the phone the face is a strip, not half the screen. */
+    #faceWrap { flex: 0 0 26%; min-height: 120px; }
+    h1 { font-size: 14px; }
     table, pre { max-width: 100%; overflow-x: auto; }
   }
   #key, #knowTitle, #knowBody, #knowSource, #ecoTitle, #ecoBody, #ecoSource,
