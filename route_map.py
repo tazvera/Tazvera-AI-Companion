@@ -27,6 +27,7 @@ REVIEWED: frozenset[tuple[str, str]] = frozenset({
     ("/avatar3d", "GET"),
     ("/brain/status", "GET"),
     ("/capabilities", "GET"),
+    ("/models", "GET"),
     ("/chain", "GET"),
     ("/chain/status", "GET"),
     ("/chat", "POST"),
