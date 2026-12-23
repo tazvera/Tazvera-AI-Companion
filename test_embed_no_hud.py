@@ -14,8 +14,9 @@ FACE_JS = Path(__file__).resolve().parent / "static" / "robot2050" / "robot_face
 def test_the_canvas_caption_is_off_when_embedded():
     text = FACE_JS.read_text(encoding="utf-8")
 
-    assert 'document.body.classList.contains("embedded")' in text
-    assert "if (embedded) { return; }" in text
+    # The zip detects embed mode once and guards the caption with it.
+    assert "this.embed = !!(" in text
+    assert "if (!this.embed) {" in text
 
 
 def test_the_page_has_no_visor_label(tmp_path):
