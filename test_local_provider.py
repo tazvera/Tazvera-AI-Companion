@@ -384,3 +384,22 @@ def test_the_prompt_sent_to_ollama_states_the_language(monkeypatch):
     provider().generate("नमस्कार", "mr")
 
     assert "फक्त मराठीत उत्तर दे" in captured["body"]["prompt"]
+
+
+# --- exact Ollama model identity ------------------------------------------
+
+
+def test_a_different_tag_of_the_same_model_family_is_not_installed(monkeypatch):
+    monkeypatch.setattr(
+        local_provider.urllib.request,
+        "urlopen",
+        lambda request, timeout=None: FakeResponse(
+            {"models": [{"name": "gemma2:9b"}]}
+        ),
+    )
+
+    health = provider(model="gemma2:2b").check_runtime_health()
+
+    assert health["reachable"] is True
+    assert health["model_installed"] is False
+    assert health["installed_models"] == ["gemma2:9b"]
