@@ -89,9 +89,11 @@
       const top = h * 0.62;
       const sway = Math.sin(t * 0.9) * w * 0.006;
       const breathe = Math.sin(t * 1.1) * h * 0.004;
+      // The body leans a little towards wherever the head is turned.
+      const lean = (d.head_yaw || 0) * w * 0.02;
 
       ctx.save();
-      ctx.translate(sway, breathe);
+      ctx.translate(sway + lean, breathe);
 
       // shoulders and chest
       ctx.beginPath();
@@ -185,8 +187,12 @@
       this._drawBody(ctx, w, h, t, d);
 
       const breathY = this._breath * 2.2;
-      const yaw = d.head_yaw * 16;
-      const pitch = d.head_pitch * 12;
+      // At rest the head still moves: a slow drift left and right, and a small
+      // nod, so a waiting companion does not look switched off.
+      const idleYaw = Math.sin(t * 0.55) * 2.4;
+      const idlePitch = Math.sin(t * 0.9 + 1.3) * 1.6;
+      const yaw = d.head_yaw * 16 + idleYaw;
+      const pitch = d.head_pitch * 12 + idlePitch;
 
       ctx.save();
       ctx.translate(w * 0.5 + yaw * 0.7, h * 0.36 + pitch * 0.55 + breathY);
