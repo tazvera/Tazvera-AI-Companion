@@ -4,6 +4,7 @@
 <div id="mouth">लोड हो रहा है…</div>
 <script type="module">
 import * as THREE from 'three';
+import {namaste} from '/static/face/namaste.js';
 import {GLTFLoader} from '/static/face/lib/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from '/static/face/lib/libs/meshopt_decoder.module.js';
 const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.appendChild(R.domElement);
@@ -13,7 +14,7 @@ const sun=new THREE.DirectionalLight(0xfff1e0,1.8);sun.position.set(1,2,3);S.add
 function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}
 addEventListener('resize',size);size();
 const L=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-let mixer,acts={},now,faces=[],frames=null,clock=0,talking=false,mouthGoal=0,nextBlink=2,blinkEnd=0;
+let greet,greetT=0,mixer,acts={},now,faces=[],frames=null,clock=0,talking=false,mouthGoal=0,nextBlink=2,blinkEnd=0;
 function play(n,once){const a=acts[n];if(!a||a===now)return;a.reset();a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat);a.clampWhenFinished=once;if(now)now.fadeOut(.4);a.fadeIn(.4).play();now=a}
 const morph={};
 function set(n,v){morph[n]=(morph[n]||0)+(v-(morph[n]||0))*.4;for(const m of faces){const i=m.morphTargetDictionary[n];if(i!==undefined)m.morphTargetInfluences[i]=morph[n]}}
@@ -23,16 +24,17 @@ Promise.all([L.loadAsync('/static/face/person.glb'),L.loadAsync('/static/face/mo
  mixer=new THREE.AnimationMixer(man);
  for(const c of m.animations)acts[c.name]=mixer.clipAction(c);
  mixer.addEventListener('finished',()=>play('idle_breathe'));
- play('wave',true);mixer.update(.5);man.updateMatrixWorld(true);
+ play('idle_breathe');mixer.update(.5);greet=namaste(man);man.updateMatrixWorld(true);
  let head;man.traverse(o=>{if(!head&&o.isBone&&/head/i.test(o.name))head=o});
  const h=head.getWorldPosition(new THREE.Vector3());
- C.position.set(h.x,h.y-.3,h.z+2.7);C.lookAt(h.x,h.y-.36,h.z);
+ C.position.set(h.x,h.y-.22,h.z+2.15);C.lookAt(h.x,h.y-.27,h.z);
  document.getElementById('mouth').remove();
 }).catch(e=>{document.getElementById('mouth').textContent='चेहरा लोड नहीं हुआ';console.error(e)});
 const timer=new THREE.Clock();let t=0;
 R.setAnimationLoop(()=>{
  const dt=timer.getDelta();t+=dt;
  if(mixer){mixer.update(dt);
+  if(greet){greetT+=Math.min(dt,.05);greet(Math.max(0,Math.min(1,greetT/.8,(4-greetT)/.8)));if(greetT>4||talking||frames)greet=null}
   let open=mouthGoal;
   if(frames){let f;for(const x of frames){if(x.time_ms>clock)break;f=x}open=f?f.mouth_open:0}
   else if(talking)open=Math.abs(Math.sin(t*10)*Math.sin(t*4.3));
