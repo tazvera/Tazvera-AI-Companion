@@ -20,7 +20,8 @@ def test_a_body_is_drawn():
 def test_it_has_two_hands():
     text = source()
 
-    assert "two hands resting at the sides" in text
+    # The hands now rest and gesture; the comment changed with the behaviour.
+    assert "Two hands" in text
     assert "for (const side of [-1, 1])" in text
 
 
@@ -37,3 +38,10 @@ def test_the_drawing_code_parses():
     )
 
     assert result.returncode == 0, result.stderr
+
+
+def test_the_hands_gesture_while_speaking():
+    text = source()
+
+    assert "const talking = Math.min(1, Math.max(0, d.mouth_open || 0))" in text
+    assert "lift" in text and "gesture" in text
