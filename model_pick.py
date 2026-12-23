@@ -18,6 +18,8 @@ _CHOSEN: dict[str, str] = {}
 
 def installed_models(base_url: str = DEFAULT_BASE_URL, timeout: float = TIMEOUT_SECONDS) -> list[str]:
     """The names Ollama says it has, local ones only."""
+    # A value pasted from a shell often carries a space; a URL with one is not a URL.
+    base_url = (base_url or DEFAULT_BASE_URL).strip()
     try:
         with urllib.request.urlopen(f"{base_url}/api/tags", timeout=timeout) as response:
             body = json.loads(response.read().decode("utf-8"))
@@ -35,6 +37,8 @@ def installed_models(base_url: str = DEFAULT_BASE_URL, timeout: float = TIMEOUT_
 
 def choose(base_url: str = DEFAULT_BASE_URL, configured: str = "") -> str:
     """The configured model, or the first local one, or an empty string."""
+    # A model name with a trailing space matches nothing Ollama lists.
+    configured = (configured or "").strip()
     if configured:
         return configured
 
