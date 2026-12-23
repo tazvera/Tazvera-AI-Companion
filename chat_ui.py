@@ -465,7 +465,7 @@ CHAT_PAGE = """<!DOCTYPE html>
     faceBtn.setAttribute("aria-pressed", on ? "true" : "false");
     var wrap = document.getElementById("faceWrap");
     if (wrap) wrap.setAttribute("aria-hidden", on ? "false" : "true");
-    if (!on) stopFaceSync();
+    if (!on) { stopFaceSync(); stopThinkingCue(); }
     try { localStorage.setItem(FACE_KEY, on ? "1" : "0"); } catch (error) { /* private mode */ }
   }
 
@@ -1641,7 +1641,9 @@ CHAT_PAGE = """<!DOCTYPE html>
       .catch(function () { return { spoken: false, reason: "Could not reach the voice endpoint." }; });
   }
 
-  // Face presence cues: mild gaze when the user speaks, auto-speak when face is on.
+  // --- Face presence (thinking + auto-speak) ---------------------------------
+  var _thinkTimer = null;
+
   function faceIsOn() {
     return document.body.classList.contains("face-mode");
   }
@@ -1656,10 +1658,9 @@ CHAT_PAGE = """<!DOCTYPE html>
 
   function faceListeningCue() {
     if (!faceIsOn()) return;
-    // Look slightly toward the user and open attention — not a cartoon stare.
     faceCue({
       eye_gaze_y: -0.12,
-      brow_raise: 0.25,
+      brow_raise: 0.22,
       mouth_open: 0,
       head_pitch: -0.04
     });
@@ -1677,18 +1678,64 @@ CHAT_PAGE = """<!DOCTYPE html>
     });
   }
 
-  // Auto-speak only when the face is visible, the text is a real answer,
-  // and the user did not just restore history (callers pass allowAuto).
+  function stopThinkingCue() {
+    if (_thinkTimer) { clearInterval(_thinkTimer); _thinkTimer = null; }
+  }
+
+  // Soft micro-motion while the model is working — not a loading spinner on the face.
+  function startThinkingCue() {
+    stopThinkingCue();
+    if (!faceIsOn()) return;
+    var t0 = Date.now();
+    _thinkTimer = setInterval(function () {
+      if (!faceIsOn()) { stopThinkingCue(); return; }
+      var t = (Date.now() - t0) / 1000;
+      faceCue({
+        eye_gaze_x: Math.sin(t * 0.9) * 0.18,
+        eye_gaze_y: -0.08 + Math.sin(t * 1.3) * 0.06,
+        brow_raise: 0.15 + Math.sin(t * 1.1) * 0.08,
+        mouth_open: 0,
+        head_yaw: Math.sin(t * 0.5) * 0.05,
+        head_pitch: -0.03
+      });
+    }, 120);
+  }
+
   function maybeAutoSpeak(text, options) {
     options = options || {};
     if (!faceIsOn()) return;
     if (!text || !String(text).trim()) return;
     if (options.placeholder) return;
     if (options.status && options.status !== "ok") return;
+    stopThinkingCue();
     speak(String(text).trim()).then(function (outcome) {
-      if (!outcome.spoken) return;
-      // After speech ends, the viseme player rests the mouth; nudge idle eyes.
-      setTimeout(faceIdleCue, 400);
+      if (!outcome || !outcome.spoken) {
+        faceIdleCue();
+        return;
+      }
+      setTimeout(faceIdleCue, 500);
+    });
+  }
+
+  // Stream bubbles start empty; re-bind the speaker to the final text.
+  function bindSpeakButton(div, text) {
+    if (!div || !text) return;
+    var btn = div.querySelector("button.speak");
+    if (!btn) return;
+    var fresh = btn.cloneNode(true);
+    fresh.disabled = false;
+    fresh.textContent = "🔊";
+    fresh.title = "Hear this";
+    btn.parentNode.replaceChild(fresh, btn);
+    fresh.addEventListener("click", function () {
+      fresh.disabled = true;
+      speak(text).then(function (outcome) {
+        fresh.disabled = false;
+        if (!outcome.spoken) {
+          fresh.textContent = "🔇";
+          fresh.title = outcome.reason || "No voice";
+        }
+      });
     });
   }
 
@@ -1847,6 +1894,7 @@ CHAT_PAGE = """<!DOCTYPE html>
     bubble(text, "me", null);
     remember("me", text, "");
     faceListeningCue();
+    startThinkingCue();
     input.value = "";
     autoGrow();          // the box shrinks back with the text it no longer holds
     input.focus();       // and the cursor is ready for the next thing said
@@ -1914,13 +1962,17 @@ CHAT_PAGE = """<!DOCTYPE html>
           streamBubble.remove();
           throw new Error("fall back");
         }
+        stopThinkingCue();
+        bindSpeakButton(streamBubble, streamBubble.textContent);
         maybeAutoSpeak(streamBubble.textContent, { status: "ok" });
         send.disabled = false;
         input.focus();
       })
       .catch(function () {
         if (streamGuard) { clearTimeout(streamGuard); }
+        stopThinkingCue();
         streamBubble.remove();
+        startThinkingCue();
         askTheOldWay(text);
       });
   });
@@ -1986,15 +2038,19 @@ CHAT_PAGE = """<!DOCTYPE html>
           body.reply, cls, shownMeta, body.sources, body.placeholder, meta.join(" · ")
         );
         remember(cls, body.reply, meta.join(" · "));
+        stopThinkingCue();
         maybeAutoSpeak(body.reply, {
           status: body.status,
           placeholder: !!body.placeholder
         });
       })
       .catch(function () {
+        stopThinkingCue();
+        faceIdleCue();
         err.textContent = "The API did not answer. Is uvicorn still running?";
       })
       .then(function () {
+        stopThinkingCue();
         send.disabled = false;
         input.focus();
       });
