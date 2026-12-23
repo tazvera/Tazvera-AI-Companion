@@ -472,7 +472,10 @@
     }
 
     _drawBrows(ctx, d) {
-      const raise = clamp(d.brow_raise, -1, 1);
+      // While speaking, the brows lift a little and settle back with the answer:
+      // a face that talks with its whole face, not only its mouth.
+      const speaking = clamp(d.mouth_open, 0, 1);
+      const raise = clamp(d.brow_raise + speaking * 0.35, -1, 1);
       const y = -36 - raise * 9;
       const curve = raise >= 0 ? -7 - raise * 5 : 3 - raise * 2;
       ctx.strokeStyle =
