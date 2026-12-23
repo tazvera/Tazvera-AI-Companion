@@ -391,7 +391,8 @@ def test_a_link_can_open_face_mode():
     body = client().get("/ui").text
 
     assert 'get("face") === "1"' in body
-    assert 'class="card__label">Tazvera Visor' in body
+    # The visor label was removed on purpose: the face stands without a caption.
+    assert 'class="card__label"' not in body
 
 
 def test_every_answer_can_be_heard_liked_and_copied():
