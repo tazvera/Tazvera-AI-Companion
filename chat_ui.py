@@ -171,7 +171,6 @@ CHAT_PAGE = """<!DOCTYPE html>
 
   <div id="faceWrap">
     <div class="card">
-      <span class="card__label">Tazvera Visor</span>
       <iframe id="faceFrame" src="/face?embed=1" title="Face"></iframe>
     </div>
   </div>

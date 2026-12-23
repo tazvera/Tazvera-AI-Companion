@@ -215,6 +215,11 @@
         ctx.fillRect(gx, gy, 1.2, 1.2);
       }
 
+      // Embedded in the companion page the face is a face: no name, no caption,
+      // no film grain. Those belong to the demo page, not to the product.
+      const embedded = document.body.classList.contains("embedded");
+      if (embedded) { return; }
+
       ctx.fillStyle = "rgba(76, 242, 126, 0.45)";
       ctx.font = "600 11px system-ui, sans-serif";
       ctx.fillText("TAZVERA AI", 14, h - 28);
