@@ -459,14 +459,17 @@ def test_speak_drives_face_with_audio_clock_visemes():
     assert "stopFaceSync" in body
 
 
-def test_face_on_auto_speak_and_listening_cue():
-    """When the face is up, a real answer can be spoken; listening cue is mild gaze."""
+def test_face_presence_thinking_and_auto_speak():
+    """Waiting shows a thinking cue; real answers can auto-speak when face is on."""
     body = client().get("/ui").text
+    assert "function startThinkingCue" in body
+    assert "function stopThinkingCue" in body
     assert "function maybeAutoSpeak" in body
-    assert "function faceListeningCue" in body
+    assert "function bindSpeakButton" in body
     assert "faceListeningCue();" in body
+    assert "startThinkingCue();" in body
+    assert "bindSpeakButton(streamBubble" in body
     assert "maybeAutoSpeak(streamBubble.textContent" in body
     assert "maybeAutoSpeak(body.reply" in body
-    # Must not speak placeholders or when face is off
     assert "if (!faceIsOn()) return;" in body
     assert "if (options.placeholder) return;" in body
