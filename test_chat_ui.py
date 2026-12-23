@@ -447,3 +447,13 @@ def test_auto_says_which_language_it_chose():
 
     assert 'var languageNames = { mr: "मराठी", hi: "हिंदी", en: "English" };' in body
     assert '"Auto → " + seen' in body
+
+
+def test_speak_drives_face_with_audio_clock_visemes():
+    """Lip sync is audio-clock-locked: server visemes + postMessage to the face iframe."""
+    body = client().get("/ui").text
+    assert "with_visemes: true" in body
+    assert "tazvera-visemes" in body
+    assert "tazvera-audio-clock" in body
+    assert "driveFaceVisemes" in body
+    assert "stopFaceSync" in body

@@ -179,6 +179,38 @@
     const canvas = document.getElementById("face");
     const face = new Robot2050Face(canvas);
 
+    // Parent /ui drives the mouth while audio plays (clock-locked visemes).
+    window.addEventListener("message", function (event) {
+      if (!event || !event.data || typeof event.data !== "object") return;
+      var data = event.data;
+      if (data.type === "tazvera-visemes") {
+        if (!Array.isArray(data.frames) || !data.frames.length) {
+          face.stopVisemes();
+          return;
+        }
+        var start = performance.now();
+        // Prefer parent-supplied clock if given; else local elapsed.
+        var getTime = function () {
+          if (typeof data.start_ms === "number" && data.clock === "parent") {
+            return Math.max(0, (performance.now() - start));
+          }
+          return Math.max(0, performance.now() - start);
+        };
+        // When parent posts audio_clock messages, update shared clock.
+        face._parentAudioMs = 0;
+        face.playVisemes(data.frames, function () {
+          return typeof face._parentAudioMs === "number" ? face._parentAudioMs : getTime();
+        });
+      } else if (data.type === "tazvera-audio-clock") {
+        face._parentAudioMs = Number(data.time_ms) || 0;
+      } else if (data.type === "tazvera-visemes-stop") {
+        face.stopVisemes();
+      } else if (data.type === "tazvera-state" && data.state) {
+        face.setState(data.state);
+      }
+    });
+
+
     const demos = {
       idle: { eye_gaze_x: 0, eye_gaze_y: 0, eye_blink: 0, mouth_open: 0, brow_raise: 0, head_yaw: 0, head_pitch: 0 },
       talk: { eye_gaze_x: 0.05, eye_gaze_y: 0, eye_blink: 0, mouth_open: 0.55, brow_raise: 0.1, head_yaw: 0.05, head_pitch: 0 },

@@ -465,6 +465,7 @@ CHAT_PAGE = """<!DOCTYPE html>
     faceBtn.setAttribute("aria-pressed", on ? "true" : "false");
     var wrap = document.getElementById("faceWrap");
     if (wrap) wrap.setAttribute("aria-hidden", on ? "false" : "true");
+    if (!on) stopFaceSync();
     try { localStorage.setItem(FACE_KEY, on ? "1" : "0"); } catch (error) { /* private mode */ }
   }
 
@@ -1561,12 +1562,62 @@ CHAT_PAGE = """<!DOCTYPE html>
     try { window.localStorage.removeItem(STORE_KEY); } catch (e) {}
   }
 
+  // Audio-clock-locked lip sync: waveform visemes from the server, mouth driven
+  // by audio.currentTime so the lips stay on the sound (not a free-running timer).
+  var _speakAudio = null;
+  var _speakClockTimer = null;
+
+  function stopFaceSync() {
+    if (_speakClockTimer) { clearInterval(_speakClockTimer); _speakClockTimer = null; }
+    if (_speakAudio) {
+      try { _speakAudio.pause(); } catch (e) {}
+      _speakAudio = null;
+    }
+    var frame = document.getElementById("faceFrame");
+    if (frame && frame.contentWindow) {
+      try { frame.contentWindow.postMessage({ type: "tazvera-visemes-stop" }, "*"); } catch (e) {}
+    }
+  }
+
+  function driveFaceVisemes(visemes, audio) {
+    var frame = document.getElementById("faceFrame");
+    if (!frame || !frame.contentWindow || !visemes || !visemes.length) return;
+    try {
+      frame.contentWindow.postMessage({
+        type: "tazvera-visemes",
+        frames: visemes,
+        clock: "parent"
+      }, "*");
+    } catch (e) { return; }
+    if (_speakClockTimer) clearInterval(_speakClockTimer);
+    _speakClockTimer = setInterval(function () {
+      if (!audio) return;
+      try {
+        frame.contentWindow.postMessage({
+          type: "tazvera-audio-clock",
+          time_ms: Math.round((audio.currentTime || 0) * 1000)
+        }, "*");
+      } catch (e) {}
+    }, 33);
+    var clear = function () {
+      if (_speakClockTimer) { clearInterval(_speakClockTimer); _speakClockTimer = null; }
+      try {
+        frame.contentWindow.postMessage({ type: "tazvera-visemes-stop" }, "*");
+      } catch (e) {}
+    };
+    audio.addEventListener("ended", clear);
+    audio.addEventListener("pause", function () {
+      if (audio.ended || audio.paused) clear();
+    });
+  }
+
   // Every answer gets a speaker: press it to hear the same words.
   function speak(text) {
+    stopFaceSync();
     return fetch("/voice/speak", {
       method: "POST",
       headers: apiHeaders({ "Content-Type": "application/json" }),
-      body: JSON.stringify({ text: text, language: "auto", with_visemes: false })
+      body: JSON.stringify({ text: text, language: "auto", with_visemes: true })
     })
       .then(function (response) {
         return response.json().then(function (body) { return { ok: response.ok, body: body }; });
@@ -1575,9 +1626,17 @@ CHAT_PAGE = """<!DOCTYPE html>
         if (!result.ok) {
           return { spoken: false, reason: (result.body && result.body.detail) ? String(result.body.detail) : "No voice runtime." };
         }
+        if (!result.body || !result.body.audio_base64) {
+          return { spoken: false, reason: "No audio in response." };
+        }
         var audio = new Audio("data:audio/wav;base64," + result.body.audio_base64);
-        audio.play();
-        return { spoken: true };
+        _speakAudio = audio;
+        driveFaceVisemes(result.body.visemes || [], audio);
+        var play = audio.play();
+        if (play && typeof play.catch === "function") {
+          play.catch(function () {});
+        }
+        return { spoken: true, visemes: (result.body.visemes || []).length };
       })
       .catch(function () { return { spoken: false, reason: "Could not reach the voice endpoint." }; });
   }
