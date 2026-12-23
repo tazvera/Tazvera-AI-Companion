@@ -45,3 +45,11 @@ def test_the_hands_gesture_while_speaking():
 
     assert "const talking = Math.min(1, Math.max(0, d.mouth_open || 0))" in text
     assert "lift" in text and "gesture" in text
+
+
+def test_the_head_drifts_and_the_body_leans():
+    text = source()
+
+    assert "idleYaw" in text and "idlePitch" in text
+    assert "const lean = (d.head_yaw || 0) * w * 0.02;" in text
+    assert "ctx.translate(sway + lean, breathe);" in text
