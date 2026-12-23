@@ -15,7 +15,7 @@ CHAT_PAGE = """<!DOCTYPE html>
   /* The brand: deep green ground, white words, a bright green highlight and
      orange kept for labels and the one main button. */
   :root {
-    --bg: #0E3B2E;
+    --bg: #1E6B58;
     --surface: #071A13;
     --surface-deep: #06120E;
     --surface-mid: #0B100D;
