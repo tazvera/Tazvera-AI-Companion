@@ -35,6 +35,12 @@
       this._t0 = performance.now();
       this._raf = 0;
       this._breath = 0;
+      this.embed = !!(
+        (typeof document !== "undefined" && document.body &&
+          document.body.classList.contains("embedded"))
+        || (typeof location !== "undefined" &&
+          /(?:^|[?&])embed=1(?:&|$)/.test(location.search || ""))
+      );
       this.resize();
       this.start();
     }
@@ -152,35 +158,27 @@
       const t = (now - this._t0) / 1000;
       const d = this._display;
 
-      // Seamless dark field — no card border, no hard frame.
-      const bg = ctx.createRadialGradient(
-        w * 0.5,
-        h * 0.38,
-        8,
-        w * 0.5,
-        h * 0.45,
-        w * 0.72
-      );
-      bg.addColorStop(0, "#101820");
-      bg.addColorStop(0.45, "#070b10");
-      bg.addColorStop(1, "#030507");
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, w, h);
-
-      // Soft ambient glow behind the figure (presence, not a border).
-      const aura = ctx.createRadialGradient(
-        w * 0.5,
-        h * 0.42,
-        20,
-        w * 0.5,
-        h * 0.45,
-        w * 0.42
-      );
-      aura.addColorStop(0, "rgba(61, 255, 240, 0.07)");
-      aura.addColorStop(0.55, "rgba(76, 242, 126, 0.03)");
-      aura.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = aura;
-      ctx.fillRect(0, 0, w, h);
+      // Embed: transparent — chat page colour shows through. Standalone: soft dark field.
+      if (this.embed) {
+        ctx.clearRect(0, 0, w, h);
+      } else {
+        const bg = ctx.createRadialGradient(
+          w * 0.5, h * 0.38, 8, w * 0.5, h * 0.45, w * 0.72
+        );
+        bg.addColorStop(0, "#101820");
+        bg.addColorStop(0.45, "#070b10");
+        bg.addColorStop(1, "#030507");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+        const aura = ctx.createRadialGradient(
+          w * 0.5, h * 0.42, 20, w * 0.5, h * 0.45, w * 0.42
+        );
+        aura.addColorStop(0, "rgba(61, 255, 240, 0.07)");
+        aura.addColorStop(0.55, "rgba(76, 242, 126, 0.03)");
+        aura.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = aura;
+        ctx.fillRect(0, 0, w, h);
+      }
 
       // The body under the visor: shoulders, chest and two hands, so the
       // companion is a person at the screen and not a floating mask.
@@ -215,17 +213,14 @@
         ctx.fillRect(gx, gy, 1.2, 1.2);
       }
 
-      // Embedded in the companion page the face is a face: no name, no caption,
-      // no film grain. Those belong to the demo page, not to the product.
-      const embedded = document.body.classList.contains("embedded");
-      if (embedded) { return; }
-
-      ctx.fillStyle = "rgba(76, 242, 126, 0.45)";
-      ctx.font = "600 11px system-ui, sans-serif";
-      ctx.fillText("TAZVERA AI", 14, h - 28);
-      ctx.fillStyle = "rgba(140, 150, 160, 0.65)";
-      ctx.font = "10px system-ui, sans-serif";
-      ctx.fillText("robot face · local", 14, h - 14);
+      if (!this.embed) {
+        ctx.fillStyle = "rgba(76, 242, 126, 0.45)";
+        ctx.font = "600 11px system-ui, sans-serif";
+        ctx.fillText("TAZVERA AI", 14, h - 28);
+        ctx.fillStyle = "rgba(140, 150, 160, 0.65)";
+        ctx.font = "10px system-ui, sans-serif";
+        ctx.fillText("robot face · local", 14, h - 14);
+      }
     }
 
     _drawShoulders(ctx, t) {

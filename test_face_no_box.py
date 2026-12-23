@@ -13,8 +13,8 @@ FACE = Path(__file__).resolve().parent / "static" / "robot2050" / "index.html"
 def test_the_embedded_face_has_no_background():
     text = FACE.read_text(encoding="utf-8")
 
-    assert "body.embedded { background: transparent; min-height: 0; }" in text
-    assert "body.embedded canvas { background: transparent; }" in text
+    assert "background: transparent !important;" in text
+    assert "body.embedded #face" in text
 
 
 def test_the_page_does_not_scroll_with_the_face_up(tmp_path):

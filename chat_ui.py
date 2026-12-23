@@ -47,16 +47,30 @@ CHAT_PAGE = """<!DOCTYPE html>
   .sub a:hover { text-decoration: underline; }
   .sub { font-size: 13px; color: var(--dim); }
   main { width: 100%; max-width: 720px; flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 6px 18px 10px; display: flex; flex-direction: column; gap: 12px; }
-  #faceWrap { display: none; flex: 0 0 42%; min-height: 190px; width: 100%; max-width: 720px; justify-content: center; padding: 6px 14px 0; }
-  /* The face stands on the page itself: no card, no border, no panel behind it,
-     and nothing to scroll. */
-  #faceWrap .card { width: 100%; height: 100%; border: 0; border-radius: 0;
-    background: transparent; overflow: hidden; position: relative; }
-  #faceWrap .card__label { position: absolute; top: 10px; left: 14px; font-size: 11px; color: var(--dim); letter-spacing: .04em; }
+  /* One product screen: face strip + messages + composer. No second window. */
+  #faceWrap {
+    display: none;
+    flex: 0 0 40%;
+    min-height: 200px;
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+    justify-content: center;
+    align-items: stretch;
+    padding: 0;
+    background: transparent;
+  }
+  #faceWrap .card {
+    width: 100%; height: 100%; border: 0; border-radius: 0; padding: 0;
+    background: transparent !important; overflow: hidden; position: relative;
+    box-shadow: none;
+  }
   body.face-mode #faceWrap { display: flex; }
-  /* One screen: with the face up, the middle of the page does not scroll. */
   body.face-mode main { overflow: hidden; }
-  #faceFrame { width: 100%; height: 100%; border: 0; border-radius: 0; background: transparent; overflow: hidden; }
+  #faceFrame {
+    width: 100%; height: 100%; border: 0; border-radius: 0;
+    background: transparent !important; overflow: hidden; display: block;
+  }
   #drawer { position: fixed; inset: 0; z-index: 30; background: var(--bg); overflow-y: auto; padding: 14px 18px 24px; }
   .drawer__head { display: flex; align-items: center; justify-content: space-between; max-width: 720px; margin: 0 auto 10px; }
   .drawer__body { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
@@ -164,14 +178,14 @@ CHAT_PAGE = """<!DOCTYPE html>
 <body>  <header>
     <h1>Tazvera AI Companion</h1>
     <div class="topbar__actions">
-      <button type="button" id="faceBtn" aria-label="Face" title="Tazvera Visor" aria-pressed="false">👁</button>
+      <button type="button" id="faceBtn" aria-label="Show or hide face" title="Face" aria-pressed="false">👁</button>
       <button type="button" id="menuBtn" aria-label="Settings" title="Settings">☰</button>
     </div>
   </header>
 
-  <div id="faceWrap">
+  <div id="faceWrap" aria-hidden="true">
     <div class="card">
-      <iframe id="faceFrame" src="/face?embed=1" title="Face"></iframe>
+      <iframe id="faceFrame" src="/face?embed=1" title="Tazvera AI face"></iframe>
     </div>
   </div>
 
@@ -449,6 +463,8 @@ CHAT_PAGE = """<!DOCTYPE html>
   function setFaceMode(on) {
     document.body.classList.toggle("face-mode", Boolean(on));
     faceBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    var wrap = document.getElementById("faceWrap");
+    if (wrap) wrap.setAttribute("aria-hidden", on ? "false" : "true");
     try { localStorage.setItem(FACE_KEY, on ? "1" : "0"); } catch (error) { /* private mode */ }
   }
 

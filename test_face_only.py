@@ -18,7 +18,7 @@ def test_no_border_around_the_face(tmp_path):
     rule = text[start : text.index("}", start)]
 
     assert "border: 0;" in rule
-    assert "background: transparent;" in rule
+    assert "background: transparent" in rule
     assert "border-radius: 0;" in rule
 
 
