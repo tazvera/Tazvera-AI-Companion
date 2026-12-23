@@ -1470,7 +1470,7 @@ def create_app(
         @application.get("/face", include_in_schema=False)
         def face_page() -> FileResponse:
             """The one face this project shows: a visor, not a human likeness."""
-            return FileResponse(static_dir / "robot2050" / "index.html")
+            return FileResponse(static_dir / "face" / "index.html")
 
         @application.get("/robot2050", include_in_schema=False)
         def robot_2050_page() -> RedirectResponse:
