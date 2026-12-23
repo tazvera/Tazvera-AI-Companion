@@ -69,6 +69,7 @@ from ecosystem import TOPICS, EcosystemFactError, coverage, topic_of, validate
 from ecosystem_seed import seed as seed_ecosystem_facts
 from ecosystem_eval import load_questions, run as run_ecosystem_eval
 from selfcheck import build_selfcheck
+import model_pick
 from model_pick import choose as choose_model
 import care
 import checks_log
@@ -1028,6 +1029,24 @@ def create_app(
             facts=len(knowledge_base.all()),
             events=len(event_store.list_events(limit=100)) if event_store else 0,
         )
+
+    @application.get("/models")
+    def models() -> dict[str, Any]:
+        """Which models this machine has, and which one the companion uses.
+
+        A person should be able to see what is installed without opening a shell,
+        and should know which of them is answering.
+        """
+        installed = model_pick.installed_models(config.ai_base_url)
+        chosen = model_pick.choose(config.ai_base_url, config.ai_model)
+        return {
+            "installed": installed,
+            "chosen": chosen or None,
+            "provider": config.ai_provider,
+            "count": len(installed),
+            # Nothing is downloaded by looking: an empty list means empty.
+            "downloads": False,
+        }
 
     @application.get("/capabilities")
     def capabilities() -> dict[str, Any]:
