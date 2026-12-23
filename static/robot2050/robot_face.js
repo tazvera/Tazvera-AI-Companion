@@ -116,16 +116,21 @@
       ctx.strokeStyle = "rgba(76, 242, 126, 0.55)";
       ctx.stroke();
 
-      // two hands resting at the sides, moving a little with the breath
-      const handY = top + h * 0.18 + Math.sin(t * 1.1 + 1) * h * 0.006;
+      // Two hands: they rest at the sides, and they lift and gesture while the
+      // companion is speaking, so the words have a body behind them.
+      const talking = Math.min(1, Math.max(0, d.mouth_open || 0));
+      const gesture = Math.sin(t * 2.6) * h * 0.012 * talking;
+      const lift = talking * h * 0.05;
+      const handY = top + h * 0.18 - lift + Math.sin(t * 1.1 + 1) * h * 0.006 + gesture;
       for (const side of [-1, 1]) {
+        const spread = 1 + talking * 0.10 * side * Math.sin(t * 1.7);
         ctx.beginPath();
         ctx.ellipse(
-          cx + side * w * 0.30,
+          cx + side * w * 0.30 * spread,
           handY,
           w * 0.045,
           h * 0.035,
-          side * 0.2,
+          side * (0.2 + talking * 0.25),
           0,
           Math.PI * 2
         );
