@@ -1,0 +1,11 @@
+header,#faceWrap,main,#f{width:100%;max-width:720px}
+body.face-mode #faceWrap{flex:1 1 62%;min-height:220px}
+body.face-mode main{overflow-y:auto;flex:0 1 22%}
+#f{display:flex;flex-direction:column;flex-wrap:nowrap;flex:0 0 auto;gap:8px;padding:8px 12px 12px}
+#f textarea#m{flex:none;width:100%;height:68px;font-size:17px;border-radius:14px}
+#f .row{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+#key{display:none}
+#f select{flex:1 1 90px;min-width:0}
+#send,#mic{flex:1 1 40%;margin:0;padding:14px;font-size:17px;border-radius:14px;border:0;font-weight:700}
+#send{background:#F06D0D;color:#fff}
+#mic{background:#4CF27E;color:#06120E}
