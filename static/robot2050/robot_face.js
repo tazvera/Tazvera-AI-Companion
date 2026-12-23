@@ -321,6 +321,42 @@
       ctx.fillStyle = plate;
       ctx.fill();
 
+      // Warmth and shape: a face reads as a face because of where the light
+      // falls, not because of its outline. Cheeks, nose bridge and chin.
+      ctx.save();
+      ctx.clip();
+      const warmth = ctx.createRadialGradient(0, 18, 6, 0, 10, 70);
+      warmth.addColorStop(0, "rgba(255, 214, 170, 0.10)");
+      warmth.addColorStop(0.6, "rgba(255, 190, 150, 0.04)");
+      warmth.addColorStop(1, "rgba(255, 190, 150, 0)");
+      ctx.fillStyle = warmth;
+      ctx.fillRect(-60, -84, 120, 164);
+
+      // nose bridge: a soft shadow down the middle
+      const bridge = ctx.createLinearGradient(-8, -30, 8, 40);
+      bridge.addColorStop(0, "rgba(0, 0, 0, 0)");
+      bridge.addColorStop(0.5, "rgba(0, 0, 0, 0.10)");
+      bridge.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = bridge;
+      ctx.fillRect(-10, -34, 20, 78);
+
+      // chin and lower lip light
+      const chin = ctx.createRadialGradient(0, 56, 2, 0, 56, 26);
+      chin.addColorStop(0, "rgba(255, 226, 190, 0.10)");
+      chin.addColorStop(1, "rgba(255, 226, 190, 0)");
+      ctx.fillStyle = chin;
+      ctx.fillRect(-30, 34, 60, 48);
+
+      // cheeks: the smallest touch, left and right
+      for (const side of [-1, 1]) {
+        const cheek = ctx.createRadialGradient(side * 28, 26, 2, side * 28, 26, 22);
+        cheek.addColorStop(0, "rgba(255, 170, 140, 0.07)");
+        cheek.addColorStop(1, "rgba(255, 170, 140, 0)");
+        ctx.fillStyle = cheek;
+        ctx.fillRect(side * 28 - 24, 2, 48, 48);
+      }
+      ctx.restore();
+
       // Reflection across the face plate
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
