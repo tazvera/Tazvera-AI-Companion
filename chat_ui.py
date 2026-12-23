@@ -174,6 +174,7 @@ CHAT_PAGE = """<!DOCTYPE html>
   .msg .act.on { color: var(--accent); }
   .msg .speak:hover { color: var(--accent); }
 </style>
+<style>/*FACE_CSS*/</style>
 </head>
 <body>  <header>
     <h1>Tazvera AI Companion</h1>
@@ -194,10 +195,10 @@ CHAT_PAGE = """<!DOCTYPE html>
   </main>
 
   <form id="f" onsubmit="return false">
-      <textarea id="m" placeholder="तुमचा संदेश लिहा…" rows="2" required></textarea>
+      <textarea id="m" placeholder="अपना संदेश लिखिए…" rows="2" required></textarea>
       <div class="row">
         <label class="check" title="Store this message in encrypted memory on this machine">
-          <input type="checkbox" id="remember"> Remember
+          <input type="checkbox" id="remember"> याद रखें
         </label>
         <input id="key" type="password" autocomplete="off" placeholder="Client key (only if set)"
            style="flex:0 0 170px;" />
@@ -213,7 +214,8 @@ CHAT_PAGE = """<!DOCTYPE html>
           <option value="hi">हिंदी</option>
           <option value="en">English</option>
         </select>
-        <button id="send" type="submit">Send</button>
+        <button id="mic" type="button">🎤 बोलिए</button>
+        <button id="send" type="submit">भेजें</button>
       </div>
       <div id="err" class="err" role="status" aria-live="polite"></div>
   </form>
@@ -659,7 +661,7 @@ CHAT_PAGE = """<!DOCTYPE html>
   function setPlaceholder() {
     var box = document.getElementById("m");
     var chosen = (lang && lang.value) || "mr";
-    box.placeholder = PLACEHOLDERS[chosen] || PLACEHOLDERS.en;
+    box.placeholder = PLACEHOLDERS[chosen] || PLACEHOLDERS.hi;
   }
 
   var lang = document.getElementById("lang");
@@ -1568,6 +1570,7 @@ CHAT_PAGE = """<!DOCTYPE html>
   var _speakClockTimer = null;
 
   function stopFaceSync() {
+    if (window.speechSynthesis) { window.speechSynthesis.cancel(); }
     if (_speakClockTimer) { clearInterval(_speakClockTimer); _speakClockTimer = null; }
     if (_speakAudio) {
       try { _speakAudio.pause(); } catch (e) {}
@@ -1624,6 +1627,7 @@ CHAT_PAGE = """<!DOCTYPE html>
       })
       .then(function (result) {
         if (!result.ok) {
+          if (window.tazveraDeviceSpeak && window.tazveraDeviceSpeak(text)) { return { spoken: true, visemes: 0 }; }
           return { spoken: false, reason: (result.body && result.body.detail) ? String(result.body.detail) : "No voice runtime." };
         }
         if (!result.body || !result.body.audio_base64) {
@@ -2065,6 +2069,12 @@ CHAT_PAGE = """<!DOCTYPE html>
 
   input.focus();
 </script>
+<script>/*TALK_JS*/</script>
 </body>
 </html>
 """
+
+# The new screen's style and voice live in their own files and are put inline here.
+_FACE_DIR = __import__("pathlib").Path(__file__).resolve().parent / "static" / "face"
+CHAT_PAGE = CHAT_PAGE.replace("/*FACE_CSS*/", (_FACE_DIR / "ui.css").read_text(encoding="utf-8"))
+CHAT_PAGE = CHAT_PAGE.replace("/*TALK_JS*/", (_FACE_DIR / "talk.js").read_text(encoding="utf-8"))

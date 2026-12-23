@@ -1,4 +1,4 @@
-"""One face: the 2050 visor. The other two routes point at it."""
+"""One face: the friendly human cartoon. The other two routes point at it."""
 
 from fastapi.testclient import TestClient
 
@@ -10,12 +10,12 @@ def client() -> TestClient:
     return TestClient(create_app(Settings(ecosystem_seed=False)))
 
 
-def test_the_face_is_the_visor():
+def test_the_face_is_the_human_one():
     response = client().get("/face")
 
     assert response.status_code == 200
-    assert "<h1>TAZVERA AI</h1>" in response.text
-    assert "Robot 2050 Face" not in response.text
+    assert "person.glb" in response.text
+    assert "tazvera-visemes" in response.text
 
 
 def test_the_old_face_address_points_at_the_new_one():
@@ -45,28 +45,6 @@ def test_the_page_offers_one_face_link():
     assert 'href="/face"' in body
     assert 'href="/avatar"' not in body
     assert 'href="/avatar3d"' not in body
-
-
-def test_the_face_does_not_show_a_year():
-    body = client().get("/face").text
-    script = (__import__("pathlib").Path(__file__).resolve().parent / "static" / "robot2050" / "robot_face.js").read_text(encoding="utf-8")
-
-    # The class name may keep its old identifier; nothing visible may claim a year.
-    # The code keeps its identifiers (path, class, visual_style); the visible
-    # text may not claim a year.
-    assert "TAZVERA ROBOT 2050" not in body
-    assert "Robot 2050 Face" not in body
-    assert "TAZVERA AI" in body
-    assert "TAZVERA · 2050" not in script
-    assert "no identity" not in script
-
-
-def test_the_demo_controls_work_rather_than_decorate():
-    """The new design shows them; every one of them changes the face."""
-    body = client().get("/face").text
-
-    for state in ("idle", "blink", "curious", "talk"):
-        assert f'data-demo="{state}"' in body, state
 
 
 def test_the_face_has_no_decorative_labels():

@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tazvera AI</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(circle at 50% 35%,#2a8a66,#0E3B2E 70%)}canvas{display:block}#mouth{position:fixed;top:45%;width:100%;text-align:center;color:#fff;font:16px sans-serif}</style>
+<script type="importmap">{"imports":{"three":"/static/face/lib/three.module.min.js"}}</script></head><body>
+<div id="mouth">लोड हो रहा है…</div>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from '/static/face/lib/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from '/static/face/lib/libs/meshopt_decoder.module.js';
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.appendChild(R.domElement);
+const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(26,1,.05,20);
+S.add(new THREE.HemisphereLight(0xffffff,0x445544,2));
+const sun=new THREE.DirectionalLight(0xfff1e0,1.8);sun.position.set(1,2,3);S.add(sun);
+function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}
+addEventListener('resize',size);size();
+const L=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+let mixer,acts={},now,faces=[],frames=null,clock=0,talking=false,mouthGoal=0,nextBlink=2,blinkEnd=0;
+function play(n,once){const a=acts[n];if(!a||a===now)return;a.reset();a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat);a.clampWhenFinished=once;if(now)now.fadeOut(.4);a.fadeIn(.4).play();now=a}
+const morph={};
+function set(n,v){morph[n]=(morph[n]||0)+(v-(morph[n]||0))*.4;for(const m of faces){const i=m.morphTargetDictionary[n];if(i!==undefined)m.morphTargetInfluences[i]=morph[n]}}
+Promise.all([L.loadAsync('/static/face/person.glb'),L.loadAsync('/static/face/moves.glb')]).then(([p,m])=>{
+ const man=p.scene;S.add(man);
+ man.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.morphTargetDictionary)faces.push(o)}});
+ mixer=new THREE.AnimationMixer(man);
+ for(const c of m.animations)acts[c.name]=mixer.clipAction(c);
+ mixer.addEventListener('finished',()=>play('idle_breathe'));
+ play('wave',true);mixer.update(.5);man.updateMatrixWorld(true);
+ let head;man.traverse(o=>{if(!head&&o.isBone&&/head/i.test(o.name))head=o});
+ const h=head.getWorldPosition(new THREE.Vector3());
+ C.position.set(h.x,h.y-.3,h.z+2.7);C.lookAt(h.x,h.y-.36,h.z);
+ document.getElementById('mouth').remove();
+}).catch(e=>{document.getElementById('mouth').textContent='चेहरा लोड नहीं हुआ';console.error(e)});
+const timer=new THREE.Clock();let t=0;
+R.setAnimationLoop(()=>{
+ const dt=timer.getDelta();t+=dt;
+ if(mixer){mixer.update(dt);
+  let open=mouthGoal;
+  if(frames){let f;for(const x of frames){if(x.time_ms>clock)break;f=x}open=f?f.mouth_open:0}
+  else if(talking)open=Math.abs(Math.sin(t*10)*Math.sin(t*4.3));
+  set('AK_25_JawOpen',open*.25);set('AA_VI_10_aa',open*.6);set('AA_VI_13_O',talking||frames?open*Math.abs(Math.sin(t*3))*.4:0);
+  if(t>nextBlink){blinkEnd=t+.14;nextBlink=t+2+Math.random()*3}
+  const b=t<blinkEnd?1:0;set('AK_09_EyeBlinkLeft',b);set('AK_10_EyeBlinkRight',b);
+  set('AK_44_MouthSmileLeft',.2);set('AK_45_MouthSmileRight',.2);
+ }
+ R.render(S,C);
+});
+addEventListener('message',ev=>{const d=ev.data||{};
+ if(d.type==='tazvera-visemes'){frames=d.frames;clock=0;play('talk')}
+ else if(d.type==='tazvera-audio-clock')clock=+d.time_ms||0;
+ else if(d.type==='tazvera-talk'){talking=!!d.on;play(talking?'talk':'idle_breathe')}
+ else if(d.type==='tazvera-visemes-stop'){frames=null;talking=false;play('idle_breathe')}
+ else if(d.type==='tazvera-state'&&d.state){mouthGoal=d.state.mouth_open||0;set('AK_03_BrowInnerUp',d.state.brow_raise||0)}
+});
+</script></body></html>
