@@ -47,7 +47,7 @@ CHAT_PAGE = """<!DOCTYPE html>
   .sub a:hover { text-decoration: underline; }
   .sub { font-size: 13px; color: var(--dim); }
   main { width: 100%; max-width: 720px; flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 6px 18px 10px; display: flex; flex-direction: column; gap: 12px; }
-  #faceWrap { display: none; flex: 0 0 42%; min-height: 190px; width: 100%; max-width: 720px; justify-content: center; padding: 6px 14px 0; }
+  #faceWrap { display: none; flex: 0 0 clamp(260px, 46vh, 420px); min-height: 0; width: 100%; max-width: 720px; justify-content: center; padding: 0; overflow: hidden; }
   /* The face stands on the page itself: no card, no border, no panel behind it,
      and nothing to scroll. */
   #faceWrap .card { width: 100%; height: 100%; border: 0; border-radius: 0;
@@ -55,7 +55,7 @@ CHAT_PAGE = """<!DOCTYPE html>
   #faceWrap .card__label { position: absolute; top: 10px; left: 14px; font-size: 11px; color: var(--dim); letter-spacing: .04em; }
   body.face-mode #faceWrap { display: flex; }
   /* One screen: with the face up, the middle of the page does not scroll. */
-  body.face-mode main { overflow: hidden; }
+  body.face-mode main { overflow: hidden; flex: 1 1 0; min-height: 0; }\n  body.face-mode #log { min-height: 0; }
   #faceFrame { width: 100%; height: 100%; border: 0; border-radius: 0; background: transparent; overflow: hidden; }
   #drawer { position: fixed; inset: 0; z-index: 30; background: var(--bg); overflow-y: auto; padding: 14px 18px 24px; }
   .drawer__head { display: flex; align-items: center; justify-content: space-between; max-width: 720px; margin: 0 auto 10px; }
@@ -1754,7 +1754,7 @@ CHAT_PAGE = """<!DOCTYPE html>
           return reader.read().then(function (step) {
             if (step.done) return;
             streamed += decoder.decode(step.value, { stream: true });
-            var lines = streamed.split("\\n\\n");
+            var lines = streamed.split("\n\n");
             streamed = lines.pop();
             lines.forEach(function (block) {
               var line = block.trim();
