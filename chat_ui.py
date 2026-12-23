@@ -1641,6 +1641,57 @@ CHAT_PAGE = """<!DOCTYPE html>
       .catch(function () { return { spoken: false, reason: "Could not reach the voice endpoint." }; });
   }
 
+  // Face presence cues: mild gaze when the user speaks, auto-speak when face is on.
+  function faceIsOn() {
+    return document.body.classList.contains("face-mode");
+  }
+
+  function faceCue(state) {
+    var frame = document.getElementById("faceFrame");
+    if (!frame || !frame.contentWindow || !state) return;
+    try {
+      frame.contentWindow.postMessage({ type: "tazvera-state", state: state }, "*");
+    } catch (e) {}
+  }
+
+  function faceListeningCue() {
+    if (!faceIsOn()) return;
+    // Look slightly toward the user and open attention — not a cartoon stare.
+    faceCue({
+      eye_gaze_y: -0.12,
+      brow_raise: 0.25,
+      mouth_open: 0,
+      head_pitch: -0.04
+    });
+  }
+
+  function faceIdleCue() {
+    if (!faceIsOn()) return;
+    faceCue({
+      eye_gaze_x: 0,
+      eye_gaze_y: 0,
+      brow_raise: 0,
+      mouth_open: 0,
+      head_pitch: 0,
+      head_yaw: 0
+    });
+  }
+
+  // Auto-speak only when the face is visible, the text is a real answer,
+  // and the user did not just restore history (callers pass allowAuto).
+  function maybeAutoSpeak(text, options) {
+    options = options || {};
+    if (!faceIsOn()) return;
+    if (!text || !String(text).trim()) return;
+    if (options.placeholder) return;
+    if (options.status && options.status !== "ok") return;
+    speak(String(text).trim()).then(function (outcome) {
+      if (!outcome.spoken) return;
+      // After speech ends, the viseme player rests the mouth; nudge idle eyes.
+      setTimeout(faceIdleCue, 400);
+    });
+  }
+
   // The facts this answer leaned on, as links that open them.
   function sourcesFor(list) {
     if (!list || !list.length) { return null; }
@@ -1795,6 +1846,7 @@ CHAT_PAGE = """<!DOCTYPE html>
     err.textContent = "";
     bubble(text, "me", null);
     remember("me", text, "");
+    faceListeningCue();
     input.value = "";
     autoGrow();          // the box shrinks back with the text it no longer holds
     input.focus();       // and the cursor is ready for the next thing said
@@ -1862,6 +1914,7 @@ CHAT_PAGE = """<!DOCTYPE html>
           streamBubble.remove();
           throw new Error("fall back");
         }
+        maybeAutoSpeak(streamBubble.textContent, { status: "ok" });
         send.disabled = false;
         input.focus();
       })
@@ -1933,6 +1986,10 @@ CHAT_PAGE = """<!DOCTYPE html>
           body.reply, cls, shownMeta, body.sources, body.placeholder, meta.join(" · ")
         );
         remember(cls, body.reply, meta.join(" · "));
+        maybeAutoSpeak(body.reply, {
+          status: body.status,
+          placeholder: !!body.placeholder
+        });
       })
       .catch(function () {
         err.textContent = "The API did not answer. Is uvicorn still running?";
