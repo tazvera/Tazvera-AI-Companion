@@ -37,11 +37,13 @@ CHAT_PAGE = """<!DOCTYPE html>
   .sub { font-size: 13px; color: var(--dim); }
   main { width: 100%; max-width: 720px; flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 6px 18px 10px; display: flex; flex-direction: column; gap: 12px; }
   #faceWrap { display: none; flex: 0 0 42%; min-height: 190px; width: 100%; max-width: 720px; justify-content: center; padding: 6px 14px 0; }
-  #faceWrap .card { width: 100%; height: 100%; border: 1px solid var(--line); border-radius: 16px;
-    background: radial-gradient(120% 120% at 50% 0%, #0d2b22 0%, #070d0b 70%); overflow: hidden; position: relative; }
+  /* The face stands on the page itself: no card, no border, no panel behind it,
+     and nothing to scroll. */
+  #faceWrap .card { width: 100%; height: 100%; border: 0; border-radius: 0;
+    background: transparent; overflow: hidden; position: relative; }
   #faceWrap .card__label { position: absolute; top: 10px; left: 14px; font-size: 11px; color: var(--dim); letter-spacing: .04em; }
   body.face-mode #faceWrap { display: flex; }
-  #faceFrame { width: 100%; height: 100%; border: 0; border-radius: 14px; background: #0b0f14; }
+  #faceFrame { width: 100%; height: 100%; border: 0; border-radius: 0; background: transparent; overflow: hidden; }
   #drawer { position: fixed; inset: 0; z-index: 30; background: var(--bg); overflow-y: auto; padding: 14px 18px 24px; }
   .drawer__head { display: flex; align-items: center; justify-content: space-between; max-width: 720px; margin: 0 auto 10px; }
   .drawer__body { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
