@@ -29,7 +29,7 @@
   class Robot2050Face {
     constructor(canvas) {
       this.canvas = canvas;
-      this.ctx = canvas.getContext("2d");
+      this.ctx = canvas.getContext("2d");\n      this.embedded = document.body.classList.contains("embedded");
       this.state = { ...DEFAULT_STATE };
       this._display = { ...DEFAULT_STATE };
       this._t0 = performance.now();
@@ -91,20 +91,17 @@
       const t = (now - this._t0) / 1000;
       const d = this._display;
 
-      // Seamless dark field — no card border, no hard frame.
-      const bg = ctx.createRadialGradient(
-        w * 0.5,
-        h * 0.38,
-        8,
-        w * 0.5,
-        h * 0.45,
-        w * 0.72
-      );
-      bg.addColorStop(0, "#101820");
-      bg.addColorStop(0.45, "#070b10");
-      bg.addColorStop(1, "#030507");
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, w, h);
+      // Embedded avatar inherits the companion page background.
+      if (!this.embedded) {
+        const bg = ctx.createRadialGradient(
+          w * 0.5, h * 0.38, 8, w * 0.5, h * 0.45, w * 0.72
+        );
+        bg.addColorStop(0, "#101820");
+        bg.addColorStop(0.45, "#070b10");
+        bg.addColorStop(1, "#030507");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+      }
 
       // Soft ambient glow behind the figure (presence, not a border).
       const aura = ctx.createRadialGradient(
@@ -126,9 +123,13 @@
       const pitch = d.head_pitch * 12;
 
       ctx.save();
-      ctx.translate(w * 0.5 + yaw * 0.7, h * 0.36 + pitch * 0.55 + breathY);
+      const figureScale = Math.min(w / 360, h / 414);
+      ctx.translate(w * 0.5, h * 0.5);
+      ctx.scale(figureScale, figureScale);
+      ctx.translate(yaw * 0.7, -63 + pitch * 0.55 + breathY);
       ctx.rotate((yaw * Math.PI) / 480);
 
+      this._drawBody(ctx, t);
       this._drawShoulders(ctx, t);
       this._drawNeck(ctx);
       this._drawHead(ctx, t);
@@ -146,12 +147,101 @@
         ctx.fillRect(gx, gy, 1.2, 1.2);
       }
 
-      ctx.fillStyle = "rgba(76, 242, 126, 0.45)";
-      ctx.font = "600 11px system-ui, sans-serif";
-      ctx.fillText("TAZVERA AI", 14, h - 28);
-      ctx.fillStyle = "rgba(140, 150, 160, 0.65)";
-      ctx.font = "10px system-ui, sans-serif";
-      ctx.fillText("robot face · local", 14, h - 14);
+      if (!this.embedded) {
+        ctx.fillStyle = "rgba(76, 242, 126, 0.45)";
+        ctx.font = "600 11px system-ui, sans-serif";
+        ctx.fillText("TAZVERA AI", 14, h - 28);
+        ctx.fillStyle = "rgba(140, 150, 160, 0.65)";
+        ctx.font = "10px system-ui, sans-serif";
+        ctx.fillText("robot face · local", 14, h - 14);
+      }
+    }
+
+    _drawBody(ctx, t) {
+      // Full-body companion silhouette: articulated arms, torso and legs.
+      const pulse = 0.5 + 0.5 * Math.sin(t * 1.1);
+
+      const leg = ctx.createLinearGradient(0, 205, 0, 270);
+      leg.addColorStop(0, "#17212a");
+      leg.addColorStop(1, "#080d13");
+      ctx.fillStyle = leg;
+      ctx.beginPath();
+      ctx.moveTo(-31, 205); ctx.lineTo(-8, 208); ctx.lineTo(-12, 263);
+      ctx.quadraticCurveTo(-22, 270, -39, 265); ctx.lineTo(-35, 246); ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(8, 208); ctx.lineTo(31, 205); ctx.lineTo(35, 246);
+      ctx.lineTo(39, 265); ctx.quadraticCurveTo(22, 270, 12, 263); ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#0b1418";
+      ctx.beginPath();
+      ctx.roundRect(-43, 258, 34, 13, 6);
+      ctx.roundRect(9, 258, 34, 13, 6);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(61,255,240,0.35)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-38, 264); ctx.lineTo(-16, 264);
+      ctx.moveTo(16, 264); ctx.lineTo(38, 264);
+      ctx.stroke();
+
+      const torso = ctx.createLinearGradient(-48, 130, 48, 238);
+      torso.addColorStop(0, "#1b2731");
+      torso.addColorStop(0.48, "#101922");
+      torso.addColorStop(1, "#080e15");
+      ctx.fillStyle = torso;
+      ctx.beginPath();
+      ctx.moveTo(-48, 137);
+      ctx.quadraticCurveTo(-42, 125, -25, 130);
+      ctx.lineTo(25, 130);
+      ctx.quadraticCurveTo(42, 125, 48, 137);
+      ctx.lineTo(38, 224);
+      ctx.quadraticCurveTo(0, 239, -38, 224);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "rgba(61,255,240,0.28)";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(76,242,126," + (0.2 + pulse * 0.22) + ")";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-22, 164); ctx.quadraticCurveTo(0, 174, 22, 164);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(61,255,240,0.75)";
+      ctx.beginPath();
+      ctx.roundRect(-8, 181, 16, 5, 2.5);
+      ctx.fill();
+
+      ctx.fillStyle = "#111b24";
+      ctx.beginPath();
+      ctx.moveTo(-48, 139); ctx.quadraticCurveTo(-72, 145, -79, 178);
+      ctx.lineTo(-72, 218); ctx.quadraticCurveTo(-67, 226, -59, 218);
+      ctx.lineTo(-57, 179); ctx.lineTo(-35, 158); ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(48, 139); ctx.quadraticCurveTo(72, 145, 79, 178);
+      ctx.lineTo(72, 218); ctx.quadraticCurveTo(67, 226, 59, 218);
+      ctx.lineTo(57, 179); ctx.lineTo(35, 158); ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(76,242,126,0.45)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(-67, 183, 7, 0, Math.PI * 2);
+      ctx.arc(67, 183, 7, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "#15232b";
+      ctx.beginPath();
+      ctx.roundRect(-74, 215, 17, 28, 7);
+      ctx.roundRect(57, 215, 17, 28, 7);
+      ctx.fill();
+      ctx.fillStyle = "rgba(61,255,240,0.7)";
+      ctx.beginPath();
+      ctx.arc(-65.5, 245, 3, 0, Math.PI * 2);
+      ctx.arc(65.5, 245, 3, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     _drawShoulders(ctx, t) {
