@@ -9,3 +9,7 @@ body.face-mode main{overflow-y:auto;flex:0 1 22%}
 #send,#mic{flex:1 1 40%;margin:0;padding:14px;font-size:17px;border-radius:14px;border:0;font-weight:700}
 #send{background:#F06D0D;color:#fff}
 #mic{background:#4CF27E;color:#06120E}
+#says{font-size:15px;line-height:1.4;max-height:72px;overflow-y:auto}#says:empty{display:none}
+#look{padding:12px;font-size:16px;border-radius:14px;border:2px solid #4CF27E;background:transparent;color:#4CF27E;font-weight:700}
+#says{flex:0 0 100%}
+body.face-mode #faceFrame{height:100%;max-height:100%}

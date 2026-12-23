@@ -214,6 +214,8 @@ CHAT_PAGE = """<!DOCTYPE html>
           <option value="hi">हिंदी</option>
           <option value="en">English</option>
         </select>
+        <div id="says" role="status"></div>
+        <button id="look" type="button">📷 देखिए</button>
         <button id="mic" type="button">🎤 बोलिए</button>
         <button id="send" type="submit">भेजें</button>
       </div>
@@ -2070,6 +2072,7 @@ CHAT_PAGE = """<!DOCTYPE html>
   input.focus();
 </script>
 <script>/*TALK_JS*/</script>
+<script>/*LOOK_JS*/</script>
 </body>
 </html>
 """
@@ -2078,3 +2081,4 @@ CHAT_PAGE = """<!DOCTYPE html>
 _FACE_DIR = __import__("pathlib").Path(__file__).resolve().parent / "static" / "face"
 CHAT_PAGE = CHAT_PAGE.replace("/*FACE_CSS*/", (_FACE_DIR / "ui.css").read_text(encoding="utf-8"))
 CHAT_PAGE = CHAT_PAGE.replace("/*TALK_JS*/", (_FACE_DIR / "talk.js").read_text(encoding="utf-8"))
+CHAT_PAGE = CHAT_PAGE.replace("/*LOOK_JS*/", (_FACE_DIR / "look.js").read_text(encoding="utf-8"))

@@ -27,7 +27,7 @@ Promise.all([L.loadAsync('/static/face/person.glb'),L.loadAsync('/static/face/mo
  play('idle_breathe');mixer.update(.5);greet=namaste(man);man.updateMatrixWorld(true);
  let head;man.traverse(o=>{if(!head&&o.isBone&&/head/i.test(o.name))head=o});
  const h=head.getWorldPosition(new THREE.Vector3());
- C.position.set(h.x,h.y-.22,h.z+2.15);C.lookAt(h.x,h.y-.27,h.z);
+ C.position.set(h.x,h.y-.13,h.z+2.15);C.lookAt(h.x,h.y-.18,h.z);
  document.getElementById('mouth').remove();
 }).catch(e=>{document.getElementById('mouth').textContent='चेहरा लोड नहीं हुआ';console.error(e)});
 const timer=new THREE.Clock();let t=0;
