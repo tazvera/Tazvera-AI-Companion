@@ -457,3 +457,16 @@ def test_speak_drives_face_with_audio_clock_visemes():
     assert "tazvera-audio-clock" in body
     assert "driveFaceVisemes" in body
     assert "stopFaceSync" in body
+
+
+def test_face_on_auto_speak_and_listening_cue():
+    """When the face is up, a real answer can be spoken; listening cue is mild gaze."""
+    body = client().get("/ui").text
+    assert "function maybeAutoSpeak" in body
+    assert "function faceListeningCue" in body
+    assert "faceListeningCue();" in body
+    assert "maybeAutoSpeak(streamBubble.textContent" in body
+    assert "maybeAutoSpeak(body.reply" in body
+    # Must not speak placeholders or when face is off
+    assert "if (!faceIsOn()) return;" in body
+    assert "if (options.placeholder) return;" in body
