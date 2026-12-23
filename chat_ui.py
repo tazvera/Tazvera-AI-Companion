@@ -54,6 +54,8 @@ CHAT_PAGE = """<!DOCTYPE html>
     background: transparent; overflow: hidden; position: relative; }
   #faceWrap .card__label { position: absolute; top: 10px; left: 14px; font-size: 11px; color: var(--dim); letter-spacing: .04em; }
   body.face-mode #faceWrap { display: flex; }
+  /* One screen: with the face up, the middle of the page does not scroll. */
+  body.face-mode main { overflow: hidden; }
   #faceFrame { width: 100%; height: 100%; border: 0; border-radius: 0; background: transparent; overflow: hidden; }
   #drawer { position: fixed; inset: 0; z-index: 30; background: var(--bg); overflow-y: auto; padding: 14px 18px 24px; }
   .drawer__head { display: flex; align-items: center; justify-content: space-between; max-width: 720px; margin: 0 auto 10px; }
