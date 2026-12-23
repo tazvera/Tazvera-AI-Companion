@@ -84,6 +84,60 @@
       this._breath = 0.5 + 0.5 * Math.sin((now - this._t0) / 1000 * 1.1);
     }
 
+    _drawBody(ctx, w, h, t, d) {
+      const cx = w * 0.5;
+      const top = h * 0.62;
+      const sway = Math.sin(t * 0.9) * w * 0.006;
+      const breathe = Math.sin(t * 1.1) * h * 0.004;
+
+      ctx.save();
+      ctx.translate(sway, breathe);
+
+      // shoulders and chest
+      ctx.beginPath();
+      ctx.moveTo(cx - w * 0.30, h);
+      ctx.quadraticCurveTo(cx - w * 0.26, top, cx - w * 0.13, top - h * 0.03);
+      ctx.lineTo(cx + w * 0.13, top - h * 0.03);
+      ctx.quadraticCurveTo(cx + w * 0.26, top, cx + w * 0.30, h);
+      ctx.closePath();
+      const bodyFill = ctx.createLinearGradient(0, top, 0, h);
+      bodyFill.addColorStop(0, "rgba(14, 59, 46, 0.95)");
+      bodyFill.addColorStop(1, "rgba(6, 18, 14, 0.95)");
+      ctx.fillStyle = bodyFill;
+      ctx.fill();
+      ctx.strokeStyle = "rgba(76, 242, 126, 0.35)";
+      ctx.lineWidth = Math.max(1, w * 0.004);
+      ctx.stroke();
+
+      // collar light
+      ctx.beginPath();
+      ctx.moveTo(cx - w * 0.09, top - h * 0.01);
+      ctx.lineTo(cx + w * 0.09, top - h * 0.01);
+      ctx.strokeStyle = "rgba(76, 242, 126, 0.55)";
+      ctx.stroke();
+
+      // two hands resting at the sides, moving a little with the breath
+      const handY = top + h * 0.18 + Math.sin(t * 1.1 + 1) * h * 0.006;
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(
+          cx + side * w * 0.30,
+          handY,
+          w * 0.045,
+          h * 0.035,
+          side * 0.2,
+          0,
+          Math.PI * 2
+        );
+        ctx.fillStyle = "rgba(14, 59, 46, 0.9)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(76, 242, 126, 0.30)";
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
     _draw(now) {
       const ctx = this.ctx;
       const w = this.cssW;
@@ -120,6 +174,10 @@
       aura.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = aura;
       ctx.fillRect(0, 0, w, h);
+
+      // The body under the visor: shoulders, chest and two hands, so the
+      // companion is a person at the screen and not a floating mask.
+      this._drawBody(ctx, w, h, t, d);
 
       const breathY = this._breath * 2.2;
       const yaw = d.head_yaw * 16;
