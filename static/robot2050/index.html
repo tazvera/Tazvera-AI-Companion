@@ -104,7 +104,18 @@
     }
     .row { margin-top: 8px; }
     input[type="range"] { width: 100%; }
-      body.embedded .header { display: none; }
+      /* Embedded in the companion page: the face only. No title, no hint, no
+         demo buttons, no sliders, nothing to scroll. */
+      body.embedded { overflow: hidden; }
+      body.embedded .header,
+      body.embedded .hint,
+      body.embedded .row,
+      body.embedded label,
+      body.embedded textarea,
+      body.embedded .controls,
+      body.embedded button { display: none !important; }
+      body.embedded .card { border: 0; box-shadow: none; background: transparent; padding: 0; }
+      body.embedded canvas { width: 100%; height: 100%; }
   </style>
 </head>
 <body>
