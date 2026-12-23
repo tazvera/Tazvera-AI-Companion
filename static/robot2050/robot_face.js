@@ -62,6 +62,61 @@
       this.state = { ...this.state, ...partial };
     }
 
+    /**
+     * Play a viseme timeline locked to an audio clock.
+     * frames: [{time_ms, mouth_open, viseme}, ...]
+     * getTimeMs: () => number  — usually () => audio.currentTime * 1000
+     * onDone: optional callback when past last frame or stopVisemes()
+     */
+    playVisemes(frames, getTimeMs, onDone) {
+      this.stopVisemes();
+      if (!Array.isArray(frames) || !frames.length || typeof getTimeMs !== "function") {
+        if (typeof onDone === "function") onDone();
+        return;
+      }
+      this._visemes = frames.slice().sort(function (a, b) {
+        return (a.time_ms || 0) - (b.time_ms || 0);
+      });
+      this._visemeGetTime = getTimeMs;
+      this._visemeOnDone = typeof onDone === "function" ? onDone : null;
+      this._visemeIndex = 0;
+      this._visemePlaying = true;
+    }
+
+    stopVisemes() {
+      this._visemePlaying = false;
+      this._visemes = null;
+      this._visemeGetTime = null;
+      const done = this._visemeOnDone;
+      this._visemeOnDone = null;
+      // Rest the mouth so the face does not freeze half-open.
+      this.setState({ mouth_open: 0 });
+      if (typeof done === "function") done();
+    }
+
+    _tickVisemes() {
+      if (!this._visemePlaying || !this._visemes || !this._visemeGetTime) return;
+      let t = 0;
+      try { t = Number(this._visemeGetTime()) || 0; } catch (e) { t = 0; }
+      const frames = this._visemes;
+      // Advance to the last frame whose time_ms <= t
+      let i = this._visemeIndex || 0;
+      while (i + 1 < frames.length && (frames[i + 1].time_ms || 0) <= t) {
+        i += 1;
+      }
+      this._visemeIndex = i;
+      const frame = frames[i];
+      if (frame) {
+        const open = typeof frame.mouth_open === "number" ? frame.mouth_open : 0;
+        this.setState({ mouth_open: open });
+      }
+      const last = frames[frames.length - 1];
+      if (last && t > (last.time_ms || 0) + 80) {
+        this.stopVisemes();
+      }
+    }
+
+
     start() {
       const loop = (now) => {
         this._raf = requestAnimationFrame(loop);
@@ -152,6 +207,7 @@
     }
 
     _draw(now) {
+      this._tickVisemes();
       const ctx = this.ctx;
       const w = this.cssW;
       const h = this.cssH;

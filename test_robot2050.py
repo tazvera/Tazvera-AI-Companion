@@ -86,3 +86,13 @@ def test_the_face_plate_carries_a_sheen():
 
     assert "Reflection across the face plate" in body
     assert '"lighter"' in body
+
+
+def test_robot_face_has_audio_clock_viseme_player():
+    js = open("static/robot2050/robot_face.js", encoding="utf-8").read()
+    assert "playVisemes" in js
+    assert "stopVisemes" in js
+    assert "_tickVisemes" in js
+    html = open("static/robot2050/index.html", encoding="utf-8").read()
+    assert "tazvera-visemes" in html
+    assert "tazvera-audio-clock" in html
