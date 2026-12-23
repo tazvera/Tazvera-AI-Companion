@@ -1794,7 +1794,7 @@ CHAT_PAGE = """<!DOCTYPE html>
   function askTheOldWay(text) {
     fetch("/chat", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: apiHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({
         message: text,
         language: lang.value,
