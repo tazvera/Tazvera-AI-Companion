@@ -64,7 +64,7 @@ Written from the code and a real run, not from a plan. If a line here says
 
 ## The honest summary
 
-The foundation is real and tested: 1615 automated tests, a server that starts,
+The foundation is real and tested: 1618 automated tests, a server that starts,
 pages that render, and failures that say what went wrong instead of pretending.
 The parts that would make it look like 2050 — a photoreal face, a strong
 Marathi model, a voice — need files and models that are not in this repository.
