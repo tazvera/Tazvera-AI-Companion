@@ -13,3 +13,30 @@ body.face-mode main{overflow-y:auto;flex:0 1 22%}
 #look{padding:12px;font-size:16px;border-radius:14px;border:2px solid #4CF27E;background:transparent;color:#4CF27E;font-weight:700}
 #says{flex:0 0 100%}
 body.face-mode #faceFrame{height:100%;max-height:100%}
+
+/* chat screen: face on top, talk in the middle, one writing card below */
+body.face-mode #faceWrap{flex:0 0 34%;min-height:170px}
+body.face-mode main{flex:1 1 0;min-height:0;overflow-y:auto}
+#f{margin:0 12px 12px;width:calc(100% - 24px);max-width:696px;padding:6px 8px;gap:2px;background:#0A2A20;border:1px solid #2f6b55;border-radius:26px}
+#f textarea#m{height:44px;background:transparent;border:0;box-shadow:none;outline:0;padding:10px}
+#f .row{flex-wrap:wrap;align-items:center;gap:4px}
+#look,#mic,#send{flex:0 0 42px;width:42px;height:42px;min-width:0;padding:0;margin:0;border:0;border-radius:50%;background:transparent;color:#cfe9df;font-size:0;display:flex;align-items:center;justify-content:center}
+#mic{margin-left:auto}
+#send{background:#F06D0D;color:#fff}
+#mic.on{background:#c62828}
+#look::before,#mic::before,#send::before,.msg .speak::before,.msg .act[title="Copy"]::before{content:"";width:22px;height:22px;background:currentColor}
+.msg .acts{display:flex;justify-content:flex-start;gap:4px;margin-top:6px;padding:0;background:none;border:0}
+.msg .speak,.msg .act[title="Copy"]{flex:0 0 32px;width:32px;height:32px;padding:0;border:0;background:transparent;color:#a9d3c2;font-size:0;display:flex;align-items:center;justify-content:center}
+.msg .speak::before,.msg .act[title="Copy"]::before{width:18px;height:18px}
+.msg .act[title$="answer"]{display:none}
+.msg .body{white-space:pre-wrap;overflow-wrap:anywhere}
+.prefs{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.prefs #key{display:none}
+#advanced>summary{padding:12px 0;font-weight:700;cursor:pointer}
+#send::before{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 21L23 12 2 3v7l15 2-15 2z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 21L23 12 2 3v7l15 2-15 2z'/%3E%3C/svg%3E") center/contain no-repeat}
+#mic::before{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 14a3 3 0 003-3V5a3 3 0 00-6 0v6a3 3 0 003 3zm5.3-3c0 3-2.5 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.4 2.7 6.2 6 6.7V21h2v-3.3c3.3-.5 6-3.3 6-6.7z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 14a3 3 0 003-3V5a3 3 0 00-6 0v6a3 3 0 003 3zm5.3-3c0 3-2.5 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.4 2.7 6.2 6 6.7V21h2v-3.3c3.3-.5 6-3.3 6-6.7z'/%3E%3C/svg%3E") center/contain no-repeat}
+#look::before{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 2L7.2 4H4a2 2 0 00-2 2v12a2 2 0 002 2h16a2 2 0 002-2V6a2 2 0 00-2-2h-3.2L15 2zm3 15a5 5 0 110-10 5 5 0 010 10zm0-2a3 3 0 100-6 3 3 0 000 6z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 2L7.2 4H4a2 2 0 00-2 2v12a2 2 0 002 2h16a2 2 0 002-2V6a2 2 0 00-2-2h-3.2L15 2zm3 15a5 5 0 110-10 5 5 0 010 10zm0-2a3 3 0 100-6 3 3 0 000 6z'/%3E%3C/svg%3E") center/contain no-repeat}
+.msg .speak::before{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0014 8v8a4.5 4.5 0 002.5-4zM14 3.2v2.1a7 7 0 010 13.4v2.1a9 9 0 000-17.6z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0014 8v8a4.5 4.5 0 002.5-4zM14 3.2v2.1a7 7 0 010 13.4v2.1a9 9 0 000-17.6z'/%3E%3C/svg%3E") center/contain no-repeat}
+.msg .act[title="Copy"]::before{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16 1H4a2 2 0 00-2 2v14h2V3h12zm3 4H8a2 2 0 00-2 2v14a2 2 0 002 2h11a2 2 0 002-2V7a2 2 0 00-2-2zm0 16H8V7h11z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16 1H4a2 2 0 00-2 2v14h2V3h12zm3 4H8a2 2 0 00-2 2v14a2 2 0 002 2h11a2 2 0 002-2V7a2 2 0 00-2-2zm0 16H8V7h11z'/%3E%3C/svg%3E") center/contain no-repeat}
+#f .row #look,#f .row #mic,#f .row #send{flex:0 0 42px;width:42px;max-width:42px;height:42px}
+#f .row #mic{margin-left:auto}

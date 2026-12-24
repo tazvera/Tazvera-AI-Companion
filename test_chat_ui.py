@@ -184,8 +184,8 @@ def test_the_page_keeps_the_conversation_across_a_refresh():
 def test_both_sides_are_saved():
     body = client().get("/ui").text
 
-    assert 'remember("me", text, "")' in body
-    assert 'remember(cls, body.reply' in body, "the reply is saved with its own class"
+    assert 'rememberTurn("me", text, "")' in body
+    assert 'rememberTurn(cls, body.reply' in body, "the reply is saved with its own class"
 
 
 def test_the_user_can_clear_it():
@@ -408,8 +408,8 @@ def test_every_answer_can_be_heard_liked_and_copied():
 def test_the_drawer_has_named_sections_and_fills_on_open():
     body = client().get("/ui").text
 
-    assert '<h2 class="drawer__title">Status</h2>' in body
-    assert '<h2 class="drawer__title">Conversation</h2>' in body
+    assert '<h2 class="drawer__title">हालत</h2>' in body
+    assert '<h2 class="drawer__title">बातचीत</h2>' in body
     for loader in ("loadActions()", "loadCoverage()", "loadEvents()", "loadKnowledge()", "loadMemories()"):
         assert loader in body, loader
 
@@ -417,7 +417,7 @@ def test_the_drawer_has_named_sections_and_fills_on_open():
 def test_the_drawer_shows_a_read_only_wallet_balance():
     body = client().get("/ui").text
 
-    assert '<h2 class="drawer__title">Wallet</h2>' in body
+    assert '<h2 class="drawer__title">वॉलेट</h2>' in body
     assert 'fetch("/wallet/balance"' in body
     assert "read-only" in body
 
@@ -469,7 +469,7 @@ def test_face_presence_thinking_and_auto_speak():
     assert "faceListeningCue();" in body
     assert "startThinkingCue();" in body
     assert "bindSpeakButton(streamBubble" in body
-    assert "maybeAutoSpeak(streamBubble.textContent" in body
+    assert "maybeAutoSpeak(said" in body
     assert "maybeAutoSpeak(body.reply" in body
     assert "if (!faceIsOn()) return;" in body
     assert "if (options.placeholder) return;" in body
