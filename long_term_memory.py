@@ -201,16 +201,24 @@ class EncryptedEventStore:
             created_at=row["created_at"],
         )
 
-    def list_events(self, limit: int | None = None) -> list[EventEntry]:
+    def count_events(self) -> int:
+        """Count event rows without decrypting personal content."""
         with self._connect() as connection:
-            rows = connection.execute(
-                "SELECT * FROM user_events "
-                "ORDER BY occurred_at DESC, created_at DESC"
-            ).fetchall()
-        entries = [self._decrypt_row(row) for row in rows]
+            row = connection.execute("SELECT COUNT(*) AS n FROM user_events").fetchone()
+        return int(row["n"]) if row else 0
+
+    def list_events(self, limit: int | None = None) -> list[EventEntry]:
+        query = (
+            "SELECT * FROM user_events "
+            "ORDER BY occurred_at DESC, created_at DESC"
+        )
+        params: tuple[int, ...] = ()
         if limit is not None and limit >= 0:
-            return entries[:limit]
-        return entries
+            query += " LIMIT ?"
+            params = (limit,)
+        with self._connect() as connection:
+            rows = connection.execute(query, params).fetchall()
+        return [self._decrypt_row(row) for row in rows]
 
     def search_events(self, query: str, limit: int = 5) -> list[EventEntry]:
         if limit <= 0:
