@@ -152,14 +152,23 @@ def test_edit_purges_the_old_text_from_live_chat_turns(tmp_path):
 def test_chat_reports_full_store_without_failing_the_reply(tmp_path, monkeypatch):
     monkeypatch.setattr(memory_module, "MAX_MEMORIES", 1)
     api = api_at(tmp_path)
-    api.post("/memory", json={"content": "पहिली आठवण सुरक्षित आहे", "user_consent": True})
+
+    first = api.post(
+        "/chat",
+        json={
+            "message": "पहिली कामाची आठवण सुरक्षित ठेवायची आहे",
+            "remember": True,
+            "consent": True,
+        },
+    )
+    assert first.status_code == 200
+    assert first.json()["memory_saved"] is True
 
     response = api.post(
         "/chat",
         json={
             "message": "माझ्या कामाबद्दल ही दुसरी आठवण जतन करावी",
             "remember": True,
-            "consent": True,
         },
     )
 
