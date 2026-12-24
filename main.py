@@ -294,6 +294,14 @@ class MemoryCreateRequest(BaseModel):
     language: Language = DEFAULT_LANGUAGE
     user_consent: bool = False
 
+    @field_validator("category")
+    @classmethod
+    def _category_is_not_reserved(cls, value: str) -> str:
+        clean = value.strip()
+        if not clean or clean.casefold() == "consent":
+            raise ValueError("category must be non-empty; 'consent' is reserved.")
+        return clean
+
 
 class VoiceTranscribeRequest(BaseModel):
     audio_base64: str = Field(..., max_length=8_000_000)
