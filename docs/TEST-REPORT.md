@@ -1,50 +1,22 @@
 # Test Report — Tazvera AI Companion
 
-Every number here comes from an actual run on 2026-12-23. Reproduce with
+Every result below comes from the GitHub Actions run for PR #361 on 2026-12-24. Reproduce with
 `pytest -q`.
 
 ## Latest run
 
 - Run on: **2026-12-24**
-- Result: **1636 passed, 1 warning, 23 subtests passed**
+- Result: **1646 passed, 1 warning, 23 subtests passed**
 - Failed: **0**
 
 ```
-1636 passed, 1 warning, 23 subtests passed in 48.00s
+1646 passed, 1 warning, 23 subtests passed in 58.85s
 ```
 
-## Tests per file
+## Test collection
 
-| Test file | Collected |
-| --- | --- |
-| `test_app_config.py` | 8 |
-| `test_avatar.py` | 14 |
-| `test_avatar_validation.py` | 41 |
-| `test_brain.py` | 16 |
-| `test_chain.py` | 37 |
-| `test_chat_language_integration.py` | 11 |
-| `test_chat_memory.py` | 7 |
-| `test_chat_ui.py` | 14 |
-| `test_config.py` | 40 |
-| `test_dataset.py` | 18 |
-| `test_intent.py` | 19 |
-| `test_language_engine.py` | 9 |
-| `test_language_engine_phase2.py` | 7 |
-| `test_local_provider.py` | 54 |
-| `test_main.py` | 26 |
-| `test_memory.py` | 20 |
-| `test_permissions.py` | 16 |
-| `test_ratelimit.py` | 17 |
-| `test_request_limits.py` | 11 |
-| `test_resilience.py` | 22 |
-| `test_runtime_health.py` | 21 |
-| `test_training_evaluator.py` | 18 |
-| `test_training_pipeline.py` | 21 |
-| `test_training_records.py` | 37 |
-| `test_vision.py` | 20 |
-| `test_vision_cues.py` | 17 |
-| `test_voice.py` | 28 |
-| **total** | **569** |
+- **1646 test cases** collected and passed in the latest CI run.
+- The CI job runs the complete repository suite with `pytest -v`.
 
 ## What this run covers
 
