@@ -5,7 +5,7 @@
   speechSynthesis.cancel();
   var u=new SpeechSynthesisUtterance(text);
   u.lang=/[\u0900-\u097F]/.test(text)?(document.getElementById('lang').value==='mr'?'mr-IN':'hi-IN'):'en-IN';
-  u.onstart=function(){face(true)};u.onend=u.onerror=function(){face(false)};
+  u.onstart=function(){document.body.classList.add("saying");face(true)};u.onend=u.onerror=function(){document.body.classList.remove("saying");face(false)};
   speechSynthesis.speak(u);return true;
  };
  var R=window.SpeechRecognition||window.webkitSpeechRecognition;var mic=document.getElementById("mic");

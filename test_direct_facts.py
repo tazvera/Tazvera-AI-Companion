@@ -50,3 +50,14 @@ def test_the_checked_fact_is_the_answer(tmp_path, question, expected):
 )
 def test_other_questions_go_to_the_model(tmp_path, question):
     assert ask(tmp_path, question)["reply"].startswith("मॉडल")
+
+
+def test_an_english_question_gets_the_english_fact(tmp_path):
+    client = TestClient(
+        create_app(Settings(knowledge_path=str(tmp_path / "k.json")), provider=Model())
+    )
+    body = client.post(
+        "/chat", json={"message": "When do the TZV locks open?", "language": "en"}
+    ).json()
+
+    assert "31 January 2027" in body["reply"]

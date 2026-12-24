@@ -481,7 +481,7 @@ CHAT_PAGE = """<!DOCTYPE html>
   var wantsFace = new URLSearchParams(location.search).get("face") === "1";
   var savedFace = null;
   try { savedFace = localStorage.getItem(FACE_KEY); } catch (error) { /* private mode */ }
-  setFaceMode(wantsFace || savedFace !== "0");
+  setFaceMode(wantsFace);
   faceBtn.addEventListener("click", function () {
     setFaceMode(!document.body.classList.contains("face-mode"));
   });

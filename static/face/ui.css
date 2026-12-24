@@ -65,3 +65,19 @@ main{padding:0 12px;box-sizing:border-box;gap:10px}
 body:has(#send:disabled) main::after{content:"सोच रहा हूँ…";align-self:flex-start;padding:8px 14px;border-radius:16px;background:#0A2A20;color:#a9d3c2;font-size:14px;animation:wait 1.2s ease-in-out infinite}
 @keyframes wait{50%{opacity:.4}}
 .msg .acts > button{min-width:0 !important}
+
+/* two screens: writing has no robot, talking has no messages */
+body:not(.face-mode) #faceWrap{display:none}
+body.face-mode main,body.face-mode #m,body.face-mode #send,body.face-mode #look,body.face-mode #menuBtn{display:none}
+body.face-mode #faceWrap{flex:1 1 0;min-height:0;max-height:none}
+body.face-mode #f{background:transparent;border:0;align-items:center}
+body.face-mode #f .row{justify-content:center}
+body.face-mode #f .row #mic{margin:0;flex:0 0 76px;width:76px;max-width:76px;height:76px;background:#4CF27E;color:#06120E}
+body.face-mode #mic::before{width:36px;height:36px}
+body.face-mode #f .row #mic.on{background:#c62828;color:#fff}
+body.face-mode #f::before{content:"माइक दबाकर बोलिए";text-align:center;color:#a9d3c2}
+body.face-mode:has(#mic.on) #f::before{content:"सुन रहा हूँ…"}
+body.face-mode:has(#send:disabled) #f::before{content:"सोच रहा हूँ…"}
+body.face-mode.saying #f::before{content:"बोल रहा हूँ…"}
+body.face-mode #faceBtn{font-size:0}
+body.face-mode #faceBtn::after{content:"✕";font-size:20px}

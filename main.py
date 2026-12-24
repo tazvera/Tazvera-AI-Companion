@@ -1669,7 +1669,7 @@ def create_app(
         # check above and without asking the model.
         fact = (
             direct_facts.find(message, knowledge_base.all())
-            if language == "hi"
+            if language in ("hi", "en")
             else None
         )
         if fact is not None:
