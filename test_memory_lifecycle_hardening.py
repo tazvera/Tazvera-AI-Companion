@@ -159,6 +159,7 @@ def test_chat_reports_full_store_without_failing_the_reply(tmp_path, monkeypatch
             "message": "पहिली कामाची आठवण सुरक्षित ठेवायची आहे",
             "remember": True,
             "consent": True,
+            "language": "mr",
         },
     )
     assert first.status_code == 200
@@ -169,6 +170,7 @@ def test_chat_reports_full_store_without_failing_the_reply(tmp_path, monkeypatch
         json={
             "message": "माझ्या कामाबद्दल ही दुसरी आठवण जतन करावी",
             "remember": True,
+            "language": "mr",
         },
     )
 
