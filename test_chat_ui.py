@@ -95,7 +95,7 @@ def test_the_page_has_an_approval_panel():
     body = client().get("/ui").text
 
     assert 'id="actPanel"' in body
-    assert "Waiting for your approval" in body
+    assert "आपकी मंज़ूरी के इंतज़ार में" in body
 
 
 def test_the_panel_reads_pending_actions_and_can_resolve_them():
