@@ -116,7 +116,7 @@ from brain import (
 )
 from config import Settings, load_settings
 from knowledge_base import KnowledgeBase, KnowledgeError
-from long_term_memory import EncryptedEventStore, EventConsentError, EventKeyError
+from long_term_memory import EncryptedEventStore, EventConsentError, EventEntry, EventKeyError
 from memory_retrieval import MemoryRetriever
 from reply_retry import issue_still_present, marker_for, next_correction
 from reasoning import ReasoningEngine
@@ -292,6 +292,13 @@ class MemoryCreateRequest(BaseModel):
     content: str = Field(..., max_length=2000)
     category: str = Field(default=DEFAULT_CATEGORY, max_length=50)
     language: Language = DEFAULT_LANGUAGE
+    user_consent: bool = False
+
+class EventCreateRequest(BaseModel):
+    summary: str = Field(..., min_length=1, max_length=500)
+    detail: str = Field(default="", max_length=4000)
+    language: Language = DEFAULT_LANGUAGE
+    occurred_at: str | None = Field(default=None, max_length=40)
     user_consent: bool = False
 
 
@@ -2136,6 +2143,70 @@ def create_app(
     def wipe_memory() -> dict[str, int]:
         store = require_memory()
         return {"wiped_count": store.wipe_all_memories()}
+
+    @application.post(
+        "/events",
+        response_model=EventEntry,
+        status_code=201,
+        dependencies=[Depends(require_client_key), Depends(require_session)],
+    )
+    def create_event(request: EventCreateRequest) -> EventEntry:
+        if event_store is None:
+            raise HTTPException(status_code=503, detail="Long-term event memory is disabled.")
+        try:
+            return event_store.save_event(
+                summary=request.summary,
+                detail=request.detail,
+                language=request.language,
+                occurred_at=request.occurred_at,
+                user_consent=request.user_consent,
+            )
+        except EventConsentError:
+            raise HTTPException(
+                status_code=403,
+                detail="User consent is required before storing a long-term event.",
+            ) from None
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+
+    @application.get(
+        "/events",
+        response_model=list[EventEntry],
+        dependencies=[Depends(require_client_key), Depends(require_session)],
+    )
+    def list_events(
+        q: str = "",
+        limit: int = Query(default=20, ge=1, le=100),
+    ) -> list[EventEntry]:
+        if event_store is None:
+            raise HTTPException(status_code=503, detail="Long-term event memory is disabled.")
+        try:
+            return event_store.search_events(q, limit=limit) if q.strip() else event_store.list_events(limit=limit)
+        except EventKeyError:
+            raise HTTPException(
+                status_code=500,
+                detail="Stored events cannot be decrypted with the configured key.",
+            ) from None
+
+    @application.delete(
+        "/events/{event_id}",
+        dependencies=[Depends(require_client_key), Depends(require_session)],
+    )
+    def delete_event(event_id: str) -> dict[str, bool]:
+        if event_store is None:
+            raise HTTPException(status_code=503, detail="Long-term event memory is disabled.")
+        if not event_store.delete_event(event_id):
+            raise HTTPException(status_code=404, detail="Event not found.")
+        return {"deleted": True}
+
+    @application.delete(
+        "/events",
+        dependencies=[Depends(require_client_key), Depends(require_session)],
+    )
+    def wipe_events() -> dict[str, int]:
+        if event_store is None:
+            raise HTTPException(status_code=503, detail="Long-term event memory is disabled.")
+        return {"wiped_count": event_store.wipe_all_events()}
 
     @application.post(
         "/actions",
