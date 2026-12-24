@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import {namaste} from '/static/face/namaste.js';
 import {GLTFLoader} from '/static/face/lib/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from '/static/face/lib/libs/meshopt_decoder.module.js';
-const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.appendChild(R.domElement);
+const R=new THREE.WebGLRenderer({antialias:false,alpha:true,powerPreference:"low-power"});R.setPixelRatio(1);document.body.appendChild(R.domElement);
 const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(26,1,.05,20);
 S.add(new THREE.HemisphereLight(0xffffff,0x445544,2));
 const sun=new THREE.DirectionalLight(0xfff1e0,1.8);sun.position.set(1,2,3);S.add(sun);
@@ -31,7 +31,9 @@ Promise.all([L.loadAsync('/static/face/person.glb'),L.loadAsync('/static/face/mo
  document.getElementById('mouth').remove();
 }).catch(e=>{document.getElementById('mouth').textContent='चेहरा लोड नहीं हुआ';console.error(e)});
 const timer=new THREE.Clock();let t=0;
-R.setAnimationLoop(()=>{
+let last=0;
+R.setAnimationLoop(now_=>{
+ if(document.hidden||now_-last<41)return;last=now_;
  const dt=timer.getDelta();t+=dt;
  if(mixer){mixer.update(dt);
   if(greet){greetT+=Math.min(dt,.05);greet(Math.max(0,Math.min(1,greetT/.8,(4-greetT)/.8)));if(greetT>4||talking||frames)greet=null}

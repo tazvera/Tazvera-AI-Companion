@@ -60,3 +60,7 @@ main{padding:0 12px;box-sizing:border-box;gap:10px}
 #advanced > *{margin-bottom:10px}
 .msg .acts > button.speak,.msg .acts > button.act{flex:0 0 32px;width:32px;max-width:32px}
 #drawerClose{border-radius:12px;background:#0A2A20;color:#fff;border:1px solid #2f6b55;min-height:42px}
+.msg .acts{justify-content:flex-start !important;width:auto}
+.msg .acts > button{flex:0 0 32px !important;width:32px !important;margin:0 !important}
+body:has(#send:disabled) main::after{content:"सोच रहा हूँ…";align-self:flex-start;padding:8px 14px;border-radius:16px;background:#0A2A20;color:#a9d3c2;font-size:14px;animation:wait 1.2s ease-in-out infinite}
+@keyframes wait{50%{opacity:.4}}
