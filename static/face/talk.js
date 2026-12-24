@@ -13,8 +13,8 @@
  mic.addEventListener("click",function(){
   var r=new R(),l=document.getElementById('lang').value;
   r.lang=l==='mr'?'mr-IN':l==='en'?'en-IN':'hi-IN';
-  r.onstart=function(){mic.textContent='सुन रहा हूँ…'};
-  r.onend=function(){mic.textContent='🎤 बोलिए'};
+  r.onstart=function(){mic.classList.add("on")};
+  r.onend=function(){mic.classList.remove("on")};
   r.onresult=function(e){document.getElementById('m').value=e.results[0][0].transcript;document.getElementById('send').click()};
   r.start();
  });

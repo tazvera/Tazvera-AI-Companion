@@ -197,6 +197,32 @@ CHAT_PAGE = """<!DOCTYPE html>
   <form id="f" onsubmit="return false">
       <textarea id="m" placeholder="अपना संदेश लिखिए…" rows="2" required></textarea>
       <div class="row">
+        <div id="says" role="status"></div>
+        <button id="look" type="button" aria-label="कैमरा">देखिए</button>
+        <button id="mic" type="button" aria-label="बोलिए">बोलिए</button>
+        <button id="send" type="submit" aria-label="भेजें">भेजें</button>
+      </div>
+      <div id="err" class="err" role="status" aria-live="polite"></div>
+  </form>
+
+  <div id="drawer" hidden>
+    <div class="drawer__head">
+      <strong>Settings</strong>
+      <button type="button" id="drawerClose" class="ghost">बंद करें</button>
+    </div>
+    <div class="drawer__body">
+    <div id="nowStrip" class="now">Looking…</div>
+    <h2 class="drawer__title">हालत</h2>
+    <div id="brain" class="sub">Checking the local model…</div>
+    <div id="caps" class="sub">Checking what this machine can do…</div>
+    <div id="nextStep" class="sub"></div>
+    <div id="machineWarn" class="sub"></div>
+    <div class="sub">Runs on this machine. Nothing leaves it. · <a href="/face">Face</a> · <a href="/wallet">Wallet</a> · <a href="/chain">Chain</a></div>
+  <h2 class="drawer__title">वॉलेट</h2>
+    <div id="walletLine" class="sub">Not read yet.</div>
+
+    <h2 class="drawer__title">पसंद</h2>
+    <div class="prefs">
         <label class="check" title="Store this message in encrypted memory on this machine">
           <input type="checkbox" id="remember"> याद रखें
         </label>
@@ -211,34 +237,11 @@ CHAT_PAGE = """<!DOCTYPE html>
         <select id="lang" aria-label="Language">
           <option value="auto">Auto</option>
           <option value="mr">मराठी</option>
-          <option value="hi">हिंदी</option>
+          <option value="hi" selected>हिंदी</option>
           <option value="en">English</option>
         </select>
-        <div id="says" role="status"></div>
-        <button id="look" type="button">📷 देखिए</button>
-        <button id="mic" type="button">🎤 बोलिए</button>
-        <button id="send" type="submit">भेजें</button>
-      </div>
-      <div id="err" class="err" role="status" aria-live="polite"></div>
-  </form>
-
-  <div id="drawer" hidden>
-    <div class="drawer__head">
-      <strong>Settings</strong>
-      <button type="button" id="drawerClose" class="ghost">Close</button>
     </div>
-    <div class="drawer__body">
-    <div id="nowStrip" class="now">Looking…</div>
-    <h2 class="drawer__title">Status</h2>
-    <div id="brain" class="sub">Checking the local model…</div>
-    <div id="caps" class="sub">Checking what this machine can do…</div>
-    <div id="nextStep" class="sub"></div>
-    <div id="machineWarn" class="sub"></div>
-    <div class="sub">Runs on this machine. Nothing leaves it. · <a href="/face">Face</a> · <a href="/wallet">Wallet</a> · <a href="/chain">Chain</a></div>
-  <h2 class="drawer__title">Wallet</h2>
-    <div id="walletLine" class="sub">Not read yet.</div>
-
-  <h2 class="drawer__title">Conversation</h2>
+  <h2 class="drawer__title">बातचीत</h2>
   <div class="row" style="gap:8px;">
     <button type="button" id="clear-chat" class="ghost">Clear conversation</button>
     <button type="button" id="exportBtn" class="ghost">Export my data</button>
@@ -1551,7 +1554,7 @@ CHAT_PAGE = """<!DOCTYPE html>
     }
   }
 
-  function remember(role, text, meta) {
+  function rememberTurn(role, text, meta) {
     var turns = savedTurns();
     turns.push({ role: role, text: text, meta: meta || "" });
     if (turns.length > MAX_SAVED) turns = turns.slice(turns.length - MAX_SAVED);
@@ -1772,7 +1775,10 @@ CHAT_PAGE = """<!DOCTYPE html>
   function bubble(text, cls, meta, sources, isPlaceholder, fullMeta) {
     var div = document.createElement("div");
     div.className = "msg " + cls;
-    div.textContent = text;
+    var body = document.createElement("div");
+    body.className = "body";
+    body.textContent = text;
+    div.appendChild(body);
 
     if (cls !== "me") {
       var speaker = document.createElement("button");
@@ -1782,7 +1788,7 @@ CHAT_PAGE = """<!DOCTYPE html>
       speaker.textContent = "🔊";
       speaker.addEventListener("click", function () {
         speaker.disabled = true;
-        speak(text).then(function (outcome) {
+        speak(body.textContent).then(function (outcome) {
           speaker.disabled = false;
           if (!outcome.spoken) {
             speaker.textContent = "🔇";
@@ -1801,7 +1807,7 @@ CHAT_PAGE = """<!DOCTYPE html>
       copy.type = "button"; copy.className = "act"; copy.title = "Copy"; copy.textContent = "⧉";
       copy.addEventListener("click", function () {
         var write = navigator.clipboard && navigator.clipboard.writeText
-          ? navigator.clipboard.writeText(text)
+          ? navigator.clipboard.writeText(body.textContent)
           : Promise.reject(new Error("no clipboard"));
         write.then(function () { copy.textContent = "✓"; })
              .catch(function () { copy.title = "Could not copy"; });
@@ -1845,6 +1851,7 @@ CHAT_PAGE = """<!DOCTYPE html>
     if (links) { div.appendChild(links); }
     log.appendChild(div);
     log.scrollTop = log.scrollHeight;
+    return div;
   }
 
   savedTurns().forEach(function (turn) {
@@ -1902,7 +1909,7 @@ CHAT_PAGE = """<!DOCTYPE html>
     input.focus();
     err.textContent = "";
     bubble(text, "me", null);
-    try { remember("me", text, ""); } catch (e) { /* a blocked store must not stop the send */ }
+    try { rememberTurn("me", text, ""); } catch (e) { /* a blocked store must not stop the send */ }
     // The cues are decoration: a cue that throws must never stop the message.
     try { faceListeningCue(); } catch (e) {}
     try { startThinkingCue(); } catch (e) {}
@@ -1955,7 +1962,7 @@ CHAT_PAGE = """<!DOCTYPE html>
                 var event = JSON.parse(payload);
                 if (event.error) { streamFailed = true; return; }
                 if (event.chunk) {
-                  streamBubble.textContent += event.chunk;
+                  streamBubble.querySelector(".body").textContent += event.chunk;
                   log.scrollTop = log.scrollHeight;
                 }
               } catch (error) { /* a partial line waits for the next read */ }
@@ -1967,13 +1974,15 @@ CHAT_PAGE = """<!DOCTYPE html>
       })
       .then(function () {
         if (streamGuard) { clearTimeout(streamGuard); }
-        if (streamFailed || !streamBubble.textContent) {
+        var said = streamBubble.querySelector(".body").textContent;
+        if (streamFailed || !said) {
           streamBubble.remove();
           throw new Error("fall back");
         }
         stopThinkingCue();
-        bindSpeakButton(streamBubble, streamBubble.textContent);
-        maybeAutoSpeak(streamBubble.textContent, { status: "ok" });
+        bindSpeakButton(streamBubble, said);
+        maybeAutoSpeak(said, { status: "ok" });
+        try { rememberTurn("bot", said, ""); } catch (e) {}
         send.disabled = false;
         input.focus();
       })
@@ -2046,7 +2055,7 @@ CHAT_PAGE = """<!DOCTYPE html>
         bubble(
           body.reply, cls, shownMeta, body.sources, body.placeholder, meta.join(" · ")
         );
-        remember(cls, body.reply, meta.join(" · "));
+        rememberTurn(cls, body.reply, meta.join(" · "));
         stopThinkingCue();
         maybeAutoSpeak(body.reply, {
           status: body.status,
@@ -2076,6 +2085,7 @@ CHAT_PAGE = """<!DOCTYPE html>
 </script>
 <script>/*TALK_JS*/</script>
 <script>/*LOOK_JS*/</script>
+<script>/*MENU_JS*/</script>
 </body>
 </html>
 """
@@ -2085,3 +2095,4 @@ _FACE_DIR = __import__("pathlib").Path(__file__).resolve().parent / "static" / "
 CHAT_PAGE = CHAT_PAGE.replace("/*FACE_CSS*/", (_FACE_DIR / "ui.css").read_text(encoding="utf-8"))
 CHAT_PAGE = CHAT_PAGE.replace("/*TALK_JS*/", (_FACE_DIR / "talk.js").read_text(encoding="utf-8"))
 CHAT_PAGE = CHAT_PAGE.replace("/*LOOK_JS*/", (_FACE_DIR / "look.js").read_text(encoding="utf-8"))
+CHAT_PAGE = CHAT_PAGE.replace("/*MENU_JS*/", (_FACE_DIR / "menu.js").read_text(encoding="utf-8"))
