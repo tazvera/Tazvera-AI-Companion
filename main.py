@@ -707,6 +707,11 @@ def create_app(
             )
         return memory_store
 
+    def purge_memory_entries(entries: list[MemoryEntry]) -> None:
+        """Remove deleted/corrected memory text from every live chat thread."""
+        for entry in entries:
+            conversations.purge_text(entry.content)
+
     limiter = FixedWindowRateLimiter(
         limit=config.rate_limit_requests,
         window_seconds=config.rate_limit_window_seconds,
@@ -1982,6 +1987,9 @@ def create_app(
                     source=redact_pii(message),
                 )
                 memory_saved = True
+            except MemoryLimitError as error:
+                memory_saved = False
+                memory_reason = str(error)
             except (PrivacyConsentError, ValueError, MemoryKeyError):
                 # A failed save must not swallow the reply the user is waiting for.
                 memory_saved = False
@@ -2085,9 +2093,14 @@ def create_app(
         """Forget a whole category of memories, and say how many went."""
         store = require_memory()
         try:
+            entries = store.list_memories(category=category)
+        except MemoryKeyError:
+            entries = []
+        try:
             removed = store.delete_category(category)
         except ValueError as error:
             raise HTTPException(status_code=422, detail=str(error)) from None
+        purge_memory_entries(entries)
         return {"category": category, "deleted": removed}
 
     @application.delete(
@@ -2121,12 +2134,21 @@ def create_app(
     def edit_memory(memory_id: str, request: MemoryEditRequest) -> dict[str, bool]:
         """Correct a memory instead of deleting it and losing its date."""
         store = require_memory()
+        old_content = ""
+        try:
+            old_content = next(
+                (entry.content for entry in store.list_memories() if entry.id == memory_id), ""
+            )
+        except MemoryKeyError:
+            old_content = ""
         try:
             updated = store.update_memory(memory_id, request.content)
         except ValueError as error:
             raise HTTPException(status_code=422, detail=str(error)) from None
         if not updated:
             raise HTTPException(status_code=404, detail="Memory not found.")
+        if old_content:
+            conversations.purge_text(old_content)
         return {"updated": True}
 
     @application.delete(
@@ -2135,7 +2157,13 @@ def create_app(
     )
     def wipe_memory() -> dict[str, int]:
         store = require_memory()
-        return {"wiped_count": store.wipe_all_memories()}
+        try:
+            entries = store.list_memories()
+        except MemoryKeyError:
+            entries = []
+        wiped = store.wipe_all_memories()
+        purge_memory_entries(entries)
+        return {"wiped_count": wiped}
 
     @application.post(
         "/actions",
