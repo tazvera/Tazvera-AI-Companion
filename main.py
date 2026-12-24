@@ -2048,7 +2048,11 @@ def create_app(
             memory_note=(
                 "May I keep this on this machine? Answer once and I will not ask again."
                 if consent_needed
-                else (memory_note(memory_saved, memory_reason) if memory_reason else None)
+                else (
+                    memory_note(memory_saved, memory_reason or "memory is unavailable")
+                    if request.remember or memory_saved or memory_reason
+                    else None
+                )
             ),
             persona=request.persona,
             language_mismatch=language_mismatch,
