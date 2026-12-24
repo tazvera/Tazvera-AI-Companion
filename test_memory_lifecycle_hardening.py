@@ -16,7 +16,18 @@ def store_at(path, key):
     return EncryptedMemoryStore(str(path), key)
 
 
-def api_at(tmp_path):
+class Recorder:
+    name = "recorder"
+
+    def __init__(self):
+        self.contexts = []
+
+    def generate(self, message, language, context=""):
+        self.contexts.append(context)
+        return "ठीक आहे."
+
+
+def api_at(tmp_path, provider=None):
     return TestClient(
         create_app(
             Settings(
@@ -25,7 +36,8 @@ def api_at(tmp_path):
                 memory_enabled=True,
                 memory_encryption_key=Fernet.generate_key().decode(),
                 memory_db_path=str(tmp_path / "memory.db"),
-            )
+            ),
+            provider=provider,
         )
     )
 
@@ -93,35 +105,36 @@ def test_capacity_check_is_atomic_and_consent_is_checked_first(tmp_path, monkeyp
 
 
 def test_category_delete_purges_matching_live_chat_turns(tmp_path):
-    api = api_at(tmp_path)
+    provider = Recorder()
+    api = api_at(tmp_path, provider)
     text = "कुटुंबाबद्दल खास आठवण क्रमांक 731 आहे"
     api.post("/memory", json={"content": text, "category": "family", "user_consent": True})
     api.post("/chat", json={"message": text, "session_id": "family-session"})
 
     result = api.delete("/memory/category/family")
-
     assert result.status_code == 200
     assert result.json()["deleted"] == 1
-    thread = api.get("/chat/session/family-session")
-    assert text not in thread.text
+    api.post("/chat", json={"message": "आता पुढे काय?", "session_id": "family-session"})
+    assert text not in provider.contexts[-1]
 
 
 def test_wipe_purges_all_live_chat_memory_text(tmp_path):
-    api = api_at(tmp_path)
+    provider = Recorder()
+    api = api_at(tmp_path, provider)
     text = "माझा जुना गुप्त पत्ता 884422"
     api.post("/memory", json={"content": text, "user_consent": True})
     api.post("/chat", json={"message": text, "session_id": "wipe-session"})
 
     result = api.delete("/memory")
-
     assert result.status_code == 200
     assert result.json()["wiped_count"] == 1
-    thread = api.get("/chat/session/wipe-session")
-    assert text not in thread.text
+    api.post("/chat", json={"message": "आता पुढे काय?", "session_id": "wipe-session"})
+    assert text not in provider.contexts[-1]
 
 
 def test_edit_purges_the_old_text_from_live_chat_turns(tmp_path):
-    api = api_at(tmp_path)
+    provider = Recorder()
+    api = api_at(tmp_path, provider)
     old = "माझं जुनं गाव नाशिक आहे"
     api.post("/memory", json={"content": old, "user_consent": True})
     memory_id = api.get("/memory").json()[0]["id"]
@@ -131,10 +144,9 @@ def test_edit_purges_the_old_text_from_live_chat_turns(tmp_path):
         f"/memory/{memory_id}",
         json={"content": "माझं नवीन गाव पुणे आहे"},
     )
-
     assert result.status_code == 200
-    thread = api.get("/chat/session/edit-session")
-    assert old not in thread.text
+    api.post("/chat", json={"message": "आता पुढे काय?", "session_id": "edit-session"})
+    assert old not in provider.contexts[-1]
 
 
 def test_chat_reports_full_store_without_failing_the_reply(tmp_path, monkeypatch):
