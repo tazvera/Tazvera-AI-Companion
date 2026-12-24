@@ -40,3 +40,23 @@ body.face-mode main{flex:1 1 0;min-height:0;overflow-y:auto}
 .msg .act[title="Copy"]::before{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16 1H4a2 2 0 00-2 2v14h2V3h12zm3 4H8a2 2 0 00-2 2v14a2 2 0 002 2h11a2 2 0 002-2V7a2 2 0 00-2-2zm0 16H8V7h11z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16 1H4a2 2 0 00-2 2v14h2V3h12zm3 4H8a2 2 0 00-2 2v14a2 2 0 002 2h11a2 2 0 002-2V7a2 2 0 00-2-2zm0 16H8V7h11z'/%3E%3C/svg%3E") center/contain no-repeat}
 #f .row #look,#f .row #mic,#f .row #send{flex:0 0 42px;width:42px;max-width:42px;height:42px}
 #f .row #mic{margin-left:auto}
+/* one column, one set of sizes: 42px controls, 12px gaps, 16px corners */
+header{display:flex;align-items:center;gap:8px;padding:8px 12px;box-sizing:border-box}
+header > :first-child{margin-right:auto}
+header button{flex:0 0 42px;width:42px;height:42px;min-width:0;padding:0;border:0;border-radius:50%;background:#0A2A20;display:flex;align-items:center;justify-content:center}
+main{padding:0 12px;box-sizing:border-box;gap:10px}
+.msg{font-size:16px;line-height:1.55;border-radius:16px;max-width:85%;padding:10px 14px}
+.msg .acts{margin:4px 0 0 -6px}
+.msg.bot:not(.warn) .meta{display:none}
+#f textarea#m{line-height:24px;resize:none}
+#drawer .drawer__head,#drawer .drawer__body{max-width:720px;margin:0 auto;padding-left:16px;padding-right:16px;box-sizing:border-box;width:100%}
+#drawer .drawer__head{display:flex;align-items:center;justify-content:space-between}
+#drawer .drawer__body{display:flex;flex-direction:column;gap:12px}
+#drawer h2.drawer__title{margin:8px 0 0}
+#drawer .prefs,#clear-chat,#exportBtn{min-height:42px}
+#drawer .prefs select{height:42px;flex:1 1 120px;border-radius:12px}
+#drawer .prefs .check{flex:1 0 100%}
+#clear-chat,#exportBtn{flex:1;border-radius:12px;background:#0A2A20;color:#fff;border:1px solid #2f6b55}
+#advanced > *{margin-bottom:10px}
+.msg .acts > button.speak,.msg .acts > button.act{flex:0 0 32px;width:32px;max-width:32px}
+#drawerClose{border-radius:12px;background:#0A2A20;color:#fff;border:1px solid #2f6b55;min-height:42px}

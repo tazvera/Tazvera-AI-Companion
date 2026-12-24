@@ -207,19 +207,19 @@ CHAT_PAGE = """<!DOCTYPE html>
 
   <div id="drawer" hidden>
     <div class="drawer__head">
-      <strong>Settings</strong>
+      <strong>सेटिंग्स</strong>
       <button type="button" id="drawerClose" class="ghost">बंद करें</button>
     </div>
     <div class="drawer__body">
-    <div id="nowStrip" class="now">Looking…</div>
+    <div id="nowStrip" class="now">देख रहा हूँ…</div>
     <h2 class="drawer__title">हालत</h2>
     <div id="brain" class="sub">Checking the local model…</div>
     <div id="caps" class="sub">Checking what this machine can do…</div>
     <div id="nextStep" class="sub"></div>
     <div id="machineWarn" class="sub"></div>
-    <div class="sub">Runs on this machine. Nothing leaves it. · <a href="/face">Face</a> · <a href="/wallet">Wallet</a> · <a href="/chain">Chain</a></div>
+    <div class="sub">सब कुछ इसी कंप्यूटर पर चलता है। · <a href="/face">चेहरा</a> · <a href="/wallet">वॉलेट</a> · <a href="/chain">चेन</a></div>
   <h2 class="drawer__title">वॉलेट</h2>
-    <div id="walletLine" class="sub">Not read yet.</div>
+    <div id="walletLine" class="sub">अभी पढ़ा नहीं गया।</div>
 
     <h2 class="drawer__title">पसंद</h2>
     <div class="prefs">
@@ -243,17 +243,17 @@ CHAT_PAGE = """<!DOCTYPE html>
     </div>
   <h2 class="drawer__title">बातचीत</h2>
   <div class="row" style="gap:8px;">
-    <button type="button" id="clear-chat" class="ghost">Clear conversation</button>
-    <button type="button" id="exportBtn" class="ghost">Export my data</button>
+    <button type="button" id="clear-chat" class="ghost">बातचीत मिटाएँ</button>
+    <button type="button" id="exportBtn" class="ghost">मेरा डेटा निकालें</button>
   </div>
     <details class="panel" id="actPanel">
-      <summary>Waiting for your approval</summary>
+      <summary>आपकी मंज़ूरी के इंतज़ार में</summary>
       <div class="panel__body">
         <div id="actList" class="empty">Open to load.</div>
       </div>
     </details>
     <details class="panel" id="ecoPanel">
-      <summary>Chain and wallet facts</summary>
+      <summary>चेन और वॉलेट की जानकारी</summary>
       <div class="panel__body">
         <div id="ecoCoverage" class="empty">Open to load.</div>
         <div class="row" style="margin-top:8px;gap:6px;">
@@ -731,7 +731,7 @@ CHAT_PAGE = """<!DOCTYPE html>
       })
       .then(function (result) {
         if (!result.ok) {
-          line.textContent = "Not connected: " + String(result.body.detail || "no wallet endpoint.");
+          line.textContent = "वॉलेट अभी जुड़ा नहीं है।";
           return;
         }
         var when = result.body.fetched_at ? " · read " + result.body.fetched_at.slice(11, 19) + " UTC" : "";
@@ -816,13 +816,23 @@ CHAT_PAGE = """<!DOCTYPE html>
       .then(function (r) { return r.json(); })
       .then(function (caps) {
         var model = (caps.model || {}).name || "none";
-        parts.push(model === "none" ? "model: not connected" : "model: " + model);
+        var modelAt = parts.push(model === "none" ? "model: not connected" : "model: " + model) - 1;
+        // /brain/status knows the local model even when /capabilities does not.
+        fetch("/brain/status", { headers: apiHeaders() })
+          .then(function (r) { return r.json(); })
+          .then(function (b) {
+            if (b.configured_model && b.model_installed) {
+              parts[modelAt] = "मॉडल: " + b.configured_model;
+              strip.textContent = parts.join(" · ");
+            }
+          })
+          .catch(function () {});
         var knowledge = caps.knowledge || {};
         if (typeof knowledge.entries === "number") {
-          parts.push(knowledge.entries + " facts");
+          parts.push(knowledge.entries + " जानकारियाँ");
         }
         if (typeof knowledge.used === "number" && typeof knowledge.limit === "number") {
-          parts.push(knowledge.used + "/" + knowledge.limit + " stored");
+          parts.push(knowledge.used + "/" + knowledge.limit + " जमा");
         }
         strip.textContent = parts.join(" · ");
         strip.className = "now";
