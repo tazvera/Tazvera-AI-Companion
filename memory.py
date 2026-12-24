@@ -114,6 +114,19 @@ class EncryptedMemoryStore:
                 connection.execute(
                     "ALTER TABLE user_memories ADD COLUMN source TEXT NOT NULL DEFAULT ''"
                 )
+            # Older releases stored the retrieval source as plaintext. Migrate
+            # those rows in place before the database is used by any route.
+            rows = connection.execute(
+                "SELECT id, source FROM user_memories WHERE source != ''"
+            ).fetchall()
+            for row in rows:
+                value = str(row["source"])
+                if not value.startswith("fernet:"):
+                    encrypted_source = self._cipher.encrypt(value.encode("utf-8")).decode("ascii")
+                    connection.execute(
+                        "UPDATE user_memories SET source = ? WHERE id = ?",
+                        ("fernet:" + encrypted_source, row["id"]),
+                    )
             connection.commit()
 
     def save_memory(
@@ -125,32 +138,43 @@ class EncryptedMemoryStore:
         source: str = "",
     ) -> MemoryEntry:
         """Store one memory. Refuses unless consent is explicitly given."""
-        if self._count_rows() >= MAX_MEMORIES:
-            raise MemoryLimitError(
-                f"The memory store is full: {MAX_MEMORIES} memories is the limit. "
-                "Delete an old memory before adding another."
-            )
         if user_consent is not True:
             raise PrivacyConsentError(
                 "User consent is required before storing any personal memory."
             )
 
-        clean_content = content.strip()
+        clean_content = (content or "").strip()
+        clean_source = (source or "").strip()
         if not clean_content:
             raise ValueError("Memory content cannot be empty.")
 
         memory_id = str(uuid.uuid4())
         created_at = datetime.now(timezone.utc).isoformat()
         encrypted = self._cipher.encrypt(clean_content.encode("utf-8"))
+        encrypted_source = (
+            "fernet:" + self._cipher.encrypt(clean_source.encode("utf-8")).decode("ascii")
+            if clean_source else ""
+        )
 
+        # Serialize capacity check + insert. Concurrent requests cannot both
+        # observe the final free slot and exceed MAX_MEMORIES.
         with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            row = connection.execute(
+                "SELECT COUNT(*) AS n FROM user_memories WHERE category != 'consent'"
+            ).fetchone()
+            if row and int(row["n"]) >= MAX_MEMORIES and category != "consent":
+                raise MemoryLimitError(
+                    f"The memory store is full: {MAX_MEMORIES} memories is the limit. "
+                    "Delete an old memory before adding another."
+                )
             connection.execute(
                 """
                 INSERT INTO user_memories
                     (id, category, encrypted_content, language, created_at, source)
                 VALUES (?, ?, ?, ?, ?, ?)
                 """,
-                (memory_id, category, encrypted, language, created_at, (source or "").strip()),
+                (memory_id, category, encrypted, language, created_at, encrypted_source),
             )
             connection.commit()
 
@@ -160,6 +184,7 @@ class EncryptedMemoryStore:
             content=clean_content,
             language=language,
             created_at=created_at,
+            source=clean_source,
         )
 
     def _count_rows(self) -> int:
@@ -228,10 +253,24 @@ class EncryptedMemoryStore:
                     content=content,
                     language=row["language"],
                     created_at=row["created_at"],
-                    source=(row["source"] if "source" in row.keys() else ""),
+                    source=self._decrypt_source(row["source"] if "source" in row.keys() else "", row["id"]),
                 )
             )
         return entries
+
+    def _decrypt_source(self, value: str, memory_id: str) -> str:
+        if not value:
+            return ""
+        if not value.startswith("fernet:"):
+            # Defensive compatibility for rows inserted by an older process.
+            return value
+        try:
+            return self._cipher.decrypt(value[len("fernet:"):].encode("ascii")).decode("utf-8")
+        except (InvalidToken, UnicodeError):
+            raise MemoryKeyError(
+                f"Stored memory source {memory_id} cannot be decrypted with the "
+                "configured MEMORY_ENCRYPTION_KEY."
+            ) from None
 
     def update_memory(self, memory_id: str, content: str) -> bool:
         """Correct one memory in place. Editing is not deleting and re-adding:
@@ -243,8 +282,12 @@ class EncryptedMemoryStore:
         encrypted = self._cipher.encrypt(clean_content.encode("utf-8"))
         with self._connect() as connection:
             cursor = connection.execute(
-                "UPDATE user_memories SET encrypted_content = ? WHERE id = ?",
-                (encrypted, memory_id),
+                "UPDATE user_memories SET encrypted_content = ?, source = ? WHERE id = ?",
+                (
+                    encrypted,
+                    "fernet:" + self._cipher.encrypt(clean_content.encode("utf-8")).decode("ascii"),
+                    memory_id,
+                ),
             )
             connection.commit()
             return cursor.rowcount > 0
