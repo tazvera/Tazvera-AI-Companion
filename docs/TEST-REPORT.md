@@ -6,11 +6,11 @@ Every result below comes from the GitHub Actions run for PR #361 on 2026-12-24. 
 ## Latest run
 
 - Run on: **2026-12-24**
-- Result: **1647 passed, 1 warning, 23 subtests passed**
+- Result: **1657 passed, 1 warning, 23 subtests passed**
 - Failed: **0**
 
 ```
-1647 passed, 1 warning, 23 subtests passed in 52.34s
+1657 passed, 1 warning, 23 subtests passed in 56.93s
 ```
 
 ## Test collection

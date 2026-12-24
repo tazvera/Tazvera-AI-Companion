@@ -118,6 +118,7 @@ from config import Settings, load_settings
 from knowledge_base import KnowledgeBase, KnowledgeError
 from long_term_memory import EncryptedEventStore, EventConsentError, EventEntry, EventKeyError
 from memory_retrieval import MemoryRetriever
+import direct_facts
 from reply_retry import issue_still_present, marker_for, next_correction
 from reasoning import ReasoningEngine
 from semantic_memory import (
@@ -1662,6 +1663,29 @@ def create_app(
             raise HTTPException(
                 status_code=403,
                 detail={"category": refusal.category, "message": refusal.message},
+            )
+
+        # A clear Tazvera question gets the checked fact, after every safety
+        # check above and without asking the model.
+        fact = (
+            direct_facts.find(message, knowledge_base.all())
+            if language == "hi"
+            else None
+        )
+        if fact is not None:
+            return ChatResponse(
+                reply=fact.body,
+                language=language,
+                status="ok",
+                sources=[
+                    {
+                        "id": fact.id,
+                        "title": fact.title,
+                        "source": fact.source,
+                        "checked_at": fact.checked_at,
+                        "href": f"/knowledge/item/{fact.id}",
+                    }
+                ],
             )
 
         memory_used_count = 0
