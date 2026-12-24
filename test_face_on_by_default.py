@@ -1,4 +1,4 @@
-"""The face is on when the page opens, not behind a button."""
+"""Writing and talking are two screens; the face button opens the second."""
 
 import re
 import subprocess
@@ -15,10 +15,10 @@ def page(tmp_path) -> str:
     ).get("/ui").text
 
 
-def test_it_opens_with_the_face(tmp_path):
+def test_it_opens_on_the_writing_screen(tmp_path):
     text = page(tmp_path)
 
-    assert 'savedFace !== "0"' in text
+    assert "setFaceMode(wantsFace);" in text
 
 
 def test_turning_it_off_is_still_remembered(tmp_path):

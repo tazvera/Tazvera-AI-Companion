@@ -8,6 +8,12 @@ import re
 
 # (fact title, groups of words). A question matches when every group is present.
 RULES = (
+    ("official: What is TZV", (("tzv",), ("what is", "address", "supply"))),
+    ("official: Where to buy TZV", (("tzv",), ("buy", "presale", "sale"))),
+    ("official: When TZV locks open", (("tzv", "tazvera"), ("lock",), ("when", "date"))),
+    ("wallet: How to create a wallet", (("wallet",), ("how do i create", "how to create", "how do i make"))),
+    ("wallet: How to send money", (("money", "coin"), ("how do i send", "how to send"))),
+    ("unfinished: When will the chain launch", (("chain",), ("when",), ("launch", "live", "start"))),
     ("official: TZV क्या है", (("tzv",), ("क्या है", "क्या होता", "पता", "address", "सप्लाई", "कुल"))),
     ("official: TZV कहाँ खरीदें, सेल या presale", (("tzv",), ("खरीद", "presale", "प्रीसेल", "सेल"))),
     ("official: TZV लॉक कब खुलेंगे", (("लॉक", "lock"), ("कब", "तारीख"), ("tzv", "tazvera"))),
