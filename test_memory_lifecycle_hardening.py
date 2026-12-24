@@ -154,3 +154,74 @@ def test_chat_reports_full_store_without_failing_the_reply(tmp_path, monkeypatch
     assert response.status_code == 200
     assert response.json()["memory_saved"] is False
     assert "limit" in response.json()["memory_note"].lower()
+
+
+
+def test_event_list_limit_is_applied_before_decryption(tmp_path):
+    from long_term_memory import EncryptedEventStore
+
+    path = tmp_path / "events.db"
+    store = EncryptedEventStore(str(path), Fernet.generate_key().decode())
+    old = store.save_event(summary="old event", occurred_at="2020-01-01", user_consent=True)
+    newest = store.save_event(summary="newest event", occurred_at="2026-12-24", user_consent=True)
+    with sqlite3.connect(path) as db:
+        db.execute(
+            "UPDATE user_events SET encrypted_summary = ? WHERE id = ?",
+            (b"corrupted older row", old.id),
+        )
+        db.commit()
+
+    assert store.count_events() == 2
+    assert [entry.summary for entry in store.list_events(limit=1)] == [newest.summary]
+
+
+def test_wrong_event_key_does_not_break_chat_and_listing_fails_closed(tmp_path):
+    class Recorder:
+        name = "recorder"
+
+        def __init__(self):
+            self.contexts = []
+
+        def generate(self, message, language, context=""):
+            self.contexts.append(context)
+            return "ठीक आहे."
+
+    db_path = str(tmp_path / "memory.db")
+    first_key = Fernet.generate_key().decode()
+    first = TestClient(
+        create_app(
+            Settings(
+                knowledge_path=str(tmp_path / "knowledge.json"),
+                ecosystem_seed=False,
+                memory_enabled=True,
+                memory_encryption_key=first_key,
+                memory_db_path=db_path,
+            )
+        )
+    )
+    saved = first.post(
+        "/events",
+        json={"summary": "गुप्त जुनी घटना 9911", "user_consent": True},
+    )
+    assert saved.status_code == 200
+
+    provider = Recorder()
+    second = TestClient(
+        create_app(
+            Settings(
+                knowledge_path=str(tmp_path / "knowledge.json"),
+                ecosystem_seed=False,
+                memory_enabled=True,
+                memory_encryption_key=Fernet.generate_key().decode(),
+                memory_db_path=db_path,
+            ),
+            provider=provider,
+        )
+    )
+
+    response = second.post("/chat", json={"message": "आज हवामान कसं आहे?"})
+    assert response.status_code == 200
+    assert "गुप्त जुनी घटना" not in provider.contexts[0]
+    listing = second.get("/events")
+    assert listing.status_code == 500
+    assert "cannot be decrypted" in listing.json()["detail"]
