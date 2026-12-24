@@ -1958,6 +1958,7 @@ def create_app(
             reply += APPROVAL_NOTICES.get(language, APPROVAL_NOTICES["en"])
             status = "approval_required"
 
+        remember_requested = request.remember
         memory_saved = False
         memory_reason = ""
         consent_needed = False
@@ -2050,7 +2051,7 @@ def create_app(
                 if consent_needed
                 else (
                     memory_note(memory_saved, memory_reason or "memory is unavailable")
-                    if request.remember or memory_saved or memory_reason
+                    if remember_requested or memory_saved or memory_reason
                     else None
                 )
             ),
