@@ -1032,7 +1032,7 @@ def create_app(
             vision=vision,
             voice=voice,
             facts=len(knowledge_base.all()),
-            events=len(event_store.list_events(limit=100)) if event_store else 0,
+            events=event_store.count_events() if event_store else 0,
         )
 
     @application.get("/models")
@@ -1072,7 +1072,7 @@ def create_app(
         if memory_store is not None:
             report["memory"] = {**report.get("memory", {}), **memory_store.usage()}
         report["events"] = {
-            "count": len(event_store.list_events(limit=100)) if event_store else 0
+            "count": event_store.count_events() if event_store else 0
         }
         return report
 
@@ -1124,11 +1124,17 @@ def create_app(
         if event_store is None:
             raise HTTPException(status_code=503, detail="Memory is disabled.")
 
-        events = (
-            event_store.search_events(query, limit=limit)
-            if query.strip()
-            else event_store.list_events(limit=limit)
-        )
+        try:
+            events = (
+                event_store.search_events(query, limit=limit)
+                if query.strip()
+                else event_store.list_events(limit=limit)
+            )
+        except EventKeyError:
+            raise HTTPException(
+                status_code=500,
+                detail="Stored events cannot be decrypted with the configured key.",
+            ) from None
         return {"events": [e.model_dump() for e in events], "count": len(events)}
 
     @application.delete(
@@ -1290,11 +1296,17 @@ def create_app(
                 # A wrong key must not turn the export into a 500.
                 memories = []
 
-        events = (
-            [entry.model_dump() for entry in event_store.list_events(limit=100)]
-            if event_store is not None
-            else []
-        )
+        try:
+            events = (
+                [entry.model_dump() for entry in event_store.list_events(limit=100)]
+                if event_store is not None
+                else []
+            )
+        except EventKeyError:
+            raise HTTPException(
+                status_code=500,
+                detail="Stored events cannot be decrypted with the configured key.",
+            ) from None
         facts = [asdict(entry) for entry in knowledge_base.all()]
 
         document = {
@@ -1666,7 +1678,11 @@ def create_app(
         # memory flag says: a fact you typed is useful even with memory off.
         past_context = ""
         if event_store is not None:
-            past = event_store.as_context(message, limit=3)
+            try:
+                past = event_store.as_context(message, limit=3)
+            except EventKeyError:
+                # A wrong event key must not make ordinary chat unavailable.
+                past = ""
             if past:
                 past_context = past
 
