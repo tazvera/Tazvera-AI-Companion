@@ -21,5 +21,6 @@ store.as_context(query="college", limit=3)
 - Does not change `conversation.py` (still 6 turns) or `memory.py`
 - No cloud
 
-## Not wired into /chat yet
-Wire as a separate small task if desired. This package is the store + tests only.
+## Chat integration
+
+The FastAPI app creates the encrypted event store when `MEMORY_ENABLED=true`. `/chat` searches it by lexical overlap and adds only relevant events to the provider context. `POST /events` requires explicit consent; `GET /events` lists or searches with a bounded `limit` (1–100); `DELETE /events/{id}` removes one event. Events are also included in the user export. The event store is separate from the six-turn RAM conversation window and from companion facts in `memory.py`.

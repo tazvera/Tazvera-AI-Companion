@@ -294,6 +294,14 @@ class MemoryCreateRequest(BaseModel):
     language: Language = DEFAULT_LANGUAGE
     user_consent: bool = False
 
+    @field_validator("category")
+    @classmethod
+    def _category_is_not_reserved(cls, value: str) -> str:
+        clean = value.strip()
+        if not clean or clean.casefold() == "consent":
+            raise ValueError("category must be non-empty; 'consent' is reserved.")
+        return clean
+
 
 class VoiceTranscribeRequest(BaseModel):
     audio_base64: str = Field(..., max_length=8_000_000)
@@ -707,6 +715,11 @@ def create_app(
             )
         return memory_store
 
+    def purge_memory_entries(entries: list[MemoryEntry]) -> None:
+        """Remove deleted/corrected memory text from every live chat thread."""
+        for entry in entries:
+            conversations.purge_text(entry.content)
+
     limiter = FixedWindowRateLimiter(
         limit=config.rate_limit_requests,
         window_seconds=config.rate_limit_window_seconds,
@@ -1027,7 +1040,7 @@ def create_app(
             vision=vision,
             voice=voice,
             facts=len(knowledge_base.all()),
-            events=len(event_store.list_events(limit=100)) if event_store else 0,
+            events=event_store.count_events() if event_store else 0,
         )
 
     @application.get("/models")
@@ -1067,7 +1080,7 @@ def create_app(
         if memory_store is not None:
             report["memory"] = {**report.get("memory", {}), **memory_store.usage()}
         report["events"] = {
-            "count": len(event_store.list_events(limit=100)) if event_store else 0
+            "count": event_store.count_events() if event_store else 0
         }
         return report
 
@@ -1119,11 +1132,17 @@ def create_app(
         if event_store is None:
             raise HTTPException(status_code=503, detail="Memory is disabled.")
 
-        events = (
-            event_store.search_events(query, limit=limit)
-            if query.strip()
-            else event_store.list_events(limit=limit)
-        )
+        try:
+            events = (
+                event_store.search_events(query, limit=limit)
+                if query.strip()
+                else event_store.list_events(limit=limit)
+            )
+        except EventKeyError:
+            raise HTTPException(
+                status_code=500,
+                detail="Stored events cannot be decrypted with the configured key.",
+            ) from None
         return {"events": [e.model_dump() for e in events], "count": len(events)}
 
     @application.delete(
@@ -1285,11 +1304,17 @@ def create_app(
                 # A wrong key must not turn the export into a 500.
                 memories = []
 
-        events = (
-            [entry.model_dump() for entry in event_store.list_events(limit=100)]
-            if event_store is not None
-            else []
-        )
+        try:
+            events = (
+                [entry.model_dump() for entry in event_store.list_events(limit=100)]
+                if event_store is not None
+                else []
+            )
+        except EventKeyError:
+            raise HTTPException(
+                status_code=500,
+                detail="Stored events cannot be decrypted with the configured key.",
+            ) from None
         facts = [asdict(entry) for entry in knowledge_base.all()]
 
         document = {
@@ -1661,7 +1686,11 @@ def create_app(
         # memory flag says: a fact you typed is useful even with memory off.
         past_context = ""
         if event_store is not None:
-            past = event_store.as_context(message, limit=3)
+            try:
+                past = event_store.as_context(message, limit=3)
+            except EventKeyError:
+                # A wrong event key must not make ordinary chat unavailable.
+                past = ""
             if past:
                 past_context = past
 
@@ -1929,6 +1958,7 @@ def create_app(
             reply += APPROVAL_NOTICES.get(language, APPROVAL_NOTICES["en"])
             status = "approval_required"
 
+        remember_requested = request.remember
         memory_saved = False
         memory_reason = ""
         consent_needed = False
@@ -1982,6 +2012,9 @@ def create_app(
                     source=redact_pii(message),
                 )
                 memory_saved = True
+            except MemoryLimitError as error:
+                memory_saved = False
+                memory_reason = str(error)
             except (PrivacyConsentError, ValueError, MemoryKeyError):
                 # A failed save must not swallow the reply the user is waiting for.
                 memory_saved = False
@@ -2016,7 +2049,11 @@ def create_app(
             memory_note=(
                 "May I keep this on this machine? Answer once and I will not ask again."
                 if consent_needed
-                else (memory_note(memory_saved, memory_reason) if memory_reason else None)
+                else (
+                    memory_note(memory_saved, memory_reason or "memory is unavailable")
+                    if remember_requested or memory_saved or memory_reason
+                    else None
+                )
             ),
             persona=request.persona,
             language_mismatch=language_mismatch,
@@ -2085,9 +2122,14 @@ def create_app(
         """Forget a whole category of memories, and say how many went."""
         store = require_memory()
         try:
+            entries = store.list_memories(category=category)
+        except MemoryKeyError:
+            entries = []
+        try:
             removed = store.delete_category(category)
         except ValueError as error:
             raise HTTPException(status_code=422, detail=str(error)) from None
+        purge_memory_entries(entries)
         return {"category": category, "deleted": removed}
 
     @application.delete(
@@ -2121,12 +2163,21 @@ def create_app(
     def edit_memory(memory_id: str, request: MemoryEditRequest) -> dict[str, bool]:
         """Correct a memory instead of deleting it and losing its date."""
         store = require_memory()
+        old_content = ""
+        try:
+            old_content = next(
+                (entry.content for entry in store.list_memories() if entry.id == memory_id), ""
+            )
+        except MemoryKeyError:
+            old_content = ""
         try:
             updated = store.update_memory(memory_id, request.content)
         except ValueError as error:
             raise HTTPException(status_code=422, detail=str(error)) from None
         if not updated:
             raise HTTPException(status_code=404, detail="Memory not found.")
+        if old_content:
+            conversations.purge_text(old_content)
         return {"updated": True}
 
     @application.delete(
@@ -2135,7 +2186,13 @@ def create_app(
     )
     def wipe_memory() -> dict[str, int]:
         store = require_memory()
-        return {"wiped_count": store.wipe_all_memories()}
+        try:
+            entries = store.list_memories()
+        except MemoryKeyError:
+            entries = []
+        wiped = store.wipe_all_memories()
+        purge_memory_entries(entries)
+        return {"wiped_count": wiped}
 
     @application.post(
         "/actions",
