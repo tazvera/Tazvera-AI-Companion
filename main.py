@@ -116,7 +116,7 @@ from brain import (
 )
 from config import Settings, load_settings
 from knowledge_base import KnowledgeBase, KnowledgeError
-from long_term_memory import EncryptedEventStore, EventConsentError, EventKeyError
+from long_term_memory import EncryptedEventStore, EventConsentError, EventEntry, EventKeyError
 from memory_retrieval import MemoryRetriever
 from reply_retry import issue_still_present, marker_for, next_correction
 from reasoning import ReasoningEngine
@@ -301,6 +301,14 @@ class MemoryCreateRequest(BaseModel):
         if not clean or clean.casefold() == "consent":
             raise ValueError("category must be non-empty; 'consent' is reserved.")
         return clean
+
+
+class EventCreateRequest(BaseModel):
+    summary: str = Field(..., min_length=1, max_length=500)
+    detail: str = Field(default="", max_length=4000)
+    language: Language = DEFAULT_LANGUAGE
+    occurred_at: str | None = Field(default=None, max_length=40)
+    user_consent: bool = False
 
 
 class VoiceTranscribeRequest(BaseModel):
