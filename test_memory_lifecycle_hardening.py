@@ -225,3 +225,16 @@ def test_wrong_event_key_does_not_break_chat_and_listing_fails_closed(tmp_path):
     listing = second.get("/events")
     assert listing.status_code == 500
     assert "cannot be decrypted" in listing.json()["detail"]
+
+
+
+def test_public_api_cannot_spoof_internal_consent_category(tmp_path):
+    api = api_at(tmp_path)
+
+    response = api.post(
+        "/memory",
+        json={"content": "not a consent grant", "category": "consent", "user_consent": True},
+    )
+
+    assert response.status_code == 422
+    assert api.get("/memory").json() == []
