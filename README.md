@@ -43,6 +43,7 @@ Version: 0.1.0
   built-in 20-language evaluation set (95.2% on its own 42 cases, measured here)
 - Sensitive requests (money, wallets, transfers) create a pending action instead of
   a plain reply: `requires_approval: true` plus the action in `/actions/pending`
+- Encrypted, consent-gated memory save/list/search/edit/delete/wipe; relevant memories are recalled into `/chat` only when lexical evidence matches the question. Long-term events use a separate encrypted store and are also recalled into `/chat`.
 - Provider errors are scrubbed of API keys and tokens (`***REDACTED***`) and retried
   up to `AI_MAX_ATTEMPTS` times before a 503
 - `scripts/verify_local_runtime.py` checks a local Ollama runtime and whether the
@@ -62,9 +63,6 @@ Version: 0.1.0
   calibrated confidence). Marathi and Hindi share a script, so the engine uses
   function-word markers; it can still be wrong on very short input, and a reply
   in the wrong language is labelled `language_mismatch` rather than passed off.
-- **Memory.** Encrypted, consent-gated storage with list/delete/wipe. `/chat`
-  feeds the most recent approved memories into the prompt, and `remember: true`
-  on a chat request stores that turn. Nothing is stored without it.
 - **Voice.** Speech to text and text to speech exist and are consent-gated, but
   need a local backend (`faster-whisper` or `piper`); without one the API answers
   503. No audio was processed in this environment.
