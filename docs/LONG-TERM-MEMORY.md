@@ -6,6 +6,16 @@
 - This module stores **events** (what happened, when) encrypted on disk so older life events can be recalled.
 
 ## API
+
+The encrypted event store is also available through authenticated HTTP routes:
+
+- `POST /events` — save an event; requires `user_consent: true`.
+- `GET /events? q=...&limit=...` — list recent events or search by keywords (limit 1–100).
+- `DELETE /events/{event_id}` — delete one event.
+- `DELETE /events` — delete all events.
+
+All routes require the configured client key and session, and return 503 when memory is disabled. Event content remains encrypted at rest.
+
 ```python
 from long_term_memory import EncryptedEventStore
 
