@@ -19,7 +19,7 @@ second call answers 404.
 
 | Action | What it does | Limits |
 | --- | --- | --- |
-| `open_page` | asks the page to open a route | only `/ui`, `/face`, `/docs` |
+| `open_page` | asks the page to open a route | only `/ui`, `/face`, `/docs`, `/desktop` |
 | `set_avatar_state` | changes the face | only `idle`, `listening`, `thinking`, `speaking` |
 | `say` | hands a line to the page to speak | 500 characters, nothing empty |
 

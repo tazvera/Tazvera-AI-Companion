@@ -13,13 +13,20 @@ ALLOWED_PAGES = {
     "/ui": "the chat page",
     "/face": "the face",
     "/docs": "the API documentation",
+    "/desktop": "the desktop companion shell",
 }
 
 ALLOWED_AVATAR_STATES = {"idle", "listening", "thinking", "speaking"}
 
 # The only names a command may carry. Nothing a model writes becomes a name: the
 # text is read for intent, and the intent maps onto this list or to nothing.
-ALLOWED_ACTIONS = frozenset({"open_page", "set_avatar_state"})
+# No file, shell, money or network actions — only what the companion window can do.
+ALLOWED_ACTIONS = frozenset({
+    "open_page",
+    "set_avatar_state",
+    "say",
+    "focus_composer",
+})
 
 
 class ActionRefused(ValueError):
@@ -91,7 +98,15 @@ def run_action(command) -> ActionResult:
             result={"say": text[:500]},
         )
 
+    if name == "focus_composer":
+        return ActionResult(
+            command_id=command_id,
+            action=name,
+            executed=True,
+            result={"focus": "composer"},
+        )
+
     raise ActionRefused(
         f"'{name or 'unnamed'}' is not an action this machine performs. "
-        "It can open a page, set the avatar state, or say something."
+        "It can open a page, set the avatar state, say something, or focus the composer."
     )
