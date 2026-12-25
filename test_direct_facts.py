@@ -61,3 +61,33 @@ def test_an_english_question_gets_the_english_fact(tmp_path):
     ).json()
 
     assert "31 January 2027" in body["reply"]
+
+
+@pytest.mark.parametrize(
+    "question, expected",
+    [
+        ("TZV म्हणजे काय?", "Tazvera चे टोकन"),
+        ("मी TZV कसे खरेदी करू?", "presale नाही"),
+        ("ताज़वेरा वॉलेट क्या है?", "सेल्फ़-कस्टडी"),
+        ("ताज़वेरा चेन किस पर चलती है?", "prototype"),
+    ],
+)
+def test_the_questions_from_the_owners_photos(tmp_path, question, expected):
+    body = ask(tmp_path, question)
+
+    assert expected in body["reply"]
+    assert body["status"] == "ok"
+
+
+def test_a_greeting_has_a_fixed_reply():
+    import direct_facts
+
+    assert "नमस्ते" in direct_facts.greeting("hi", "hi")[0]
+    assert direct_facts.greeting("hi there, send money", "hi") is None
+
+
+def test_an_unknown_tazvera_question_is_not_guessed():
+    import direct_facts
+
+    assert "अंदाज़ा नहीं" in direct_facts.unknown("Tazvera का दाम कितना होगा?", "hi")
+    assert direct_facts.unknown("आज मौसम कैसा है?", "hi") is None
