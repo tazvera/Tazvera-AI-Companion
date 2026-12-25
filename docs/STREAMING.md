@@ -20,8 +20,14 @@ data: {"error": "Local model 'qwen2.5:3b' is not installed in Ollama."}
 
 ## What it does not do
 
-- It does not save memory, run the self-check or retry a thin answer. Those live
-  in `/chat`, which remains the complete path.
+- It does not save memory or run the full answer self-check. Those live in
+  `/chat`, which remains the complete path.
+- Prompt-injection and private-key requests are refused before the model runs.
+- Sensitive actions are handed back to `/chat` (HTTP 409) so the Permission
+  Gate approval flow is used; streaming never executes them itself.
+- The stream route has the same fixed-window rate limiter as ordinary chat.
+- Secret-shaped output is redacted across chunk boundaries; provider exception
+  details are not returned to the client.
 - It never invents text: if the runtime returns nothing, the client gets an error.
 
 ## When to use which

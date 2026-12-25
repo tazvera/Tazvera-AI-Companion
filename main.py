@@ -18,6 +18,7 @@ Haar-cascade vision reports face presence only; attention and posture are
 """
 
 import base64
+import re
 from pathlib import Path
 import shutil
 import os
@@ -50,7 +51,7 @@ import safety
 from auth import COOKIE_NAME, AuthError, SessionSigner, verify_password
 from context_budget import TurnCache, fit_context
 from conversation import ConversationStore
-from redact import redact_pii
+from redact import redact_pii, redact_secrets, SECRET_PATTERNS
 from persona import DEFAULT_PERSONA, PERSONAS, PersonaError, build_persona_directive, resolve_persona
 from device_actions import ALLOWED_ACTIONS, ActionRefused, run_action
 from device_bridge import DEVICE_ACTION_TYPE, DeviceBridgeError, DeviceQueue
@@ -154,9 +155,21 @@ MAX_MESSAGE_LENGTH = 2000
 
 # Expensive routes are rate limited; / and /health stay reachable so
 # monitoring never gets a 429.
+# A tail that could still become a secret: a hex key, a PEM block, or a token
+# prefix that is only half written when the chunk arrives.
+_PARTIAL_SECRET = re.compile(
+    r"(?:0[xX][0-9a-fA-F]{0,64}"
+    r"|-----BEGIN[^\n]*"
+    r"|AIza[0-9A-Za-z_-]*"
+    r"|sk-[0-9A-Za-z]*"
+    r"|ghp_[0-9A-Za-z]*"
+    r"|Bearer\s+[0-9A-Za-z._-]*)$"
+)
+
 RATE_LIMITED_PATHS = frozenset(
     {
         "/chat",
+        "/chat/stream",
         "/voice/transcribe",
         "/voice/speak",
         "/vision/analyze",
@@ -1390,21 +1403,56 @@ def create_app(
             dependencies=[Depends(require_client_key), Depends(require_session)],
         )
         def chat_stream(request: ChatRequest) -> StreamingResponse:
-            """The same answer, arriving as it is written.
-
-            Server-sent events, one JSON object per event. A provider that cannot
-            stream still answers: its whole reply arrives as one chunk.
-            """
+            """Stream only safe, non-sensitive chat; delegate gated actions to /chat."""
             import json as json_module
+
+            message = request.message.strip()
+            if not message:
+                raise HTTPException(status_code=422, detail="Message cannot be empty.")
+
+            refusal = safety.check(message)
+            if refusal is not None:
+                raise HTTPException(
+                    status_code=403,
+                    detail={"category": refusal.category, "message": refusal.message},
+                )
+
+            # Sensitive actions must use /chat, which creates the pending approval.
+            if detect_sensitive_intent(message) and not only_asking(message):
+                raise HTTPException(
+                    status_code=409,
+                    detail="This request needs the full approval flow. Retry through /chat.",
+                )
+
+            def safe_chunks(chunks):
+                """Redact secrets even when a token is split between provider chunks.
+
+                Only a tail that could still grow into a secret is held back, so an
+                ordinary answer keeps arriving piece by piece.
+                """
+                pending = ""
+                for chunk in chunks:
+                    pending += str(chunk or "")
+                    match = _PARTIAL_SECRET.search(pending)
+                    hold = len(pending) - match.start() if match else 0
+                    if not hold and pending and pending[-1] in "0ABsgh":
+                        # one character may still turn into the start of a secret
+                        hold = 1
+                    safe_end = len(pending) - hold
+                    if safe_end > 0:
+                        yield redact_secrets(pending[:safe_end])
+                        pending = pending[safe_end:]
+                if pending:
+                    yield redact_secrets(pending)
 
             def events():
                 if provider is None:
                     # No model is connected. Say that, not a Python internal.
-                    message = (
+                    no_model_message = (
                         "No local model is connected. Install one with: "
                         f"ollama pull {config.ai_model or 'qwen2.5:3b'}"
                     )
-                    yield f"data: {json_module.dumps({'error': message}, ensure_ascii=False)}\n\n"
+                    yield f"data: {json_module.dumps({'error': no_model_message}, ensure_ascii=False)}\n\n"
                     return
 
                 # The same facts the ordinary answer would have used: streaming
@@ -1425,13 +1473,15 @@ def create_app(
                 try:
                     stream = getattr(provider, "generate_stream", None)
                     if stream is not None:
-                        for chunk in stream(request.message, request.language, context):
-                            yield f"data: {json_module.dumps({'chunk': chunk}, ensure_ascii=False)}\n\n"
+                        for chunk in safe_chunks(stream(message, request.language, context)):
+                            if chunk:
+                                yield f"data: {json_module.dumps({'chunk': chunk}, ensure_ascii=False)}\n\n"
                     else:
-                        reply = provider.generate(request.message, request.language, context)
-                        yield f"data: {json_module.dumps({'chunk': reply}, ensure_ascii=False)}\n\n"
-                except Exception as error:  # noqa: BLE001 - the message is the answer
-                    yield f"data: {json_module.dumps({'error': str(error)}, ensure_ascii=False)}\n\n"
+                        reply = provider.generate(message, request.language, context)
+                        safe_reply = redact_secrets(reply)
+                        yield f"data: {json_module.dumps({'chunk': safe_reply}, ensure_ascii=False)}\n\n"
+                except Exception:  # noqa: BLE001 - do not expose provider internals
+                    yield f"data: {json_module.dumps({'error': 'The local model request failed. Check the local runtime and server logs.'}, ensure_ascii=False)}\n\n"
                     return
 
                 # The last event carries what the answer leaned on, so the links
