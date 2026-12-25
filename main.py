@@ -119,6 +119,7 @@ from knowledge_base import KnowledgeBase, KnowledgeError
 from long_term_memory import EncryptedEventStore, EventConsentError, EventEntry, EventKeyError
 from memory_retrieval import MemoryRetriever
 import direct_facts
+from asking import only_asking
 from reply_retry import issue_still_present, marker_for, next_correction
 from reasoning import ReasoningEngine
 from semantic_memory import (
@@ -1658,7 +1659,7 @@ def create_app(
             )
 
         pending_action = None
-        if detect_sensitive_intent(message):
+        if detect_sensitive_intent(message) and not only_asking(message):
             pending_action = permission_gate.request_action(
                 action_type=SENSITIVE_ACTION_TYPE,
                 description=SENSITIVE_ACTION_DESCRIPTIONS.get(
