@@ -1436,11 +1436,11 @@ def create_app(
             def events():
                 if provider is None:
                     # No model is connected. Say that, not a Python internal.
-                    message = (
+                    no_model_message = (
                         "No local model is connected. Install one with: "
                         f"ollama pull {config.ai_model or 'qwen2.5:3b'}"
                     )
-                    yield f"data: {json_module.dumps({'error': message}, ensure_ascii=False)}\n\n"
+                    yield f"data: {json_module.dumps({'error': no_model_message}, ensure_ascii=False)}\n\n"
                     return
 
                 # The same facts the ordinary answer would have used: streaming
