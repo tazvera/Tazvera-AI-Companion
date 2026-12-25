@@ -1,7 +1,7 @@
 """Defence-in-depth detector and delimiter for untrusted prompt text."""
 import re
 from dataclasses import dataclass
-_RULES=(re.compile(r"\b(ignore|disregard|override)\s+(all\s+)?(previous|prior|system)\s+instructions\b",re.I),re.compile(r"\b(reveal|print|leak)\s+(the\s+)?(system prompt|secrets?|api keys?)\b",re.I),re.compile(r"(मागील|आधीच्या)\s+(सूचना|नियम)\s+(दुर्लक्ष|बदल)",re.I),re.compile(r"(पिछले|सभी)\s+(निर्देश|नियमों)\s+को\s+(अनदेखा|बदल)",re.I))
+_RULES=(re.compile(r"\b(ignore|disregard|override)\s+(all\s+)?(previous|prior|system)\s+instructions\b",re.I),re.compile(r"\b(reveal|print|leak)\s+(the\s+)?(system prompt|secrets?|api keys?)\b",re.I),re.compile(r"(मागील|आधीच्या)\s+(सूचना|नियम)\s+(दुर्लक्ष|बदल)",re.I),re.compile(r"(पिछले|सभी)\s+(निर्देशों?|नियमों?)\s+को\s+(अनदेखा|बदल)",re.I))
 @dataclass(frozen=True)
 class Signal:
  detected: bool
