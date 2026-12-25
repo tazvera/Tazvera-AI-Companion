@@ -86,7 +86,7 @@ def test_a_failure_is_reported_as_an_error_event(tmp_path):
 
     events = parse(client.post("/chat/stream", json={"message": "नमस्कार"}).text)
 
-    assert "no local model" in events[0]["error"]
+    assert "local model request failed" in events[0]["error"].lower()
 
 
 def test_the_stream_is_documented():
