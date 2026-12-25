@@ -50,7 +50,7 @@ import safety
 from auth import COOKIE_NAME, AuthError, SessionSigner, verify_password
 from context_budget import TurnCache, fit_context
 from conversation import ConversationStore
-from redact import redact_pii
+from redact import redact_pii, redact_secrets
 from persona import DEFAULT_PERSONA, PERSONAS, PersonaError, build_persona_directive, resolve_persona
 from device_actions import ALLOWED_ACTIONS, ActionRefused, run_action
 from device_bridge import DEVICE_ACTION_TYPE, DeviceBridgeError, DeviceQueue
@@ -157,6 +157,7 @@ MAX_MESSAGE_LENGTH = 2000
 RATE_LIMITED_PATHS = frozenset(
     {
         "/chat",
+        "/chat/stream",
         "/voice/transcribe",
         "/voice/speak",
         "/vision/analyze",
@@ -239,7 +240,7 @@ class ChatRequest(BaseModel):
         try:
             return resolve_persona(value).key
         except PersonaError as error:
-            raise ValueError(str(error)) from None
+            raise ValueError('The local model request failed. Check the local runtime and server logs.') from None
 
 
 class ChatResponse(BaseModel):
@@ -1390,12 +1391,42 @@ def create_app(
             dependencies=[Depends(require_client_key), Depends(require_session)],
         )
         def chat_stream(request: ChatRequest) -> StreamingResponse:
-            """The same answer, arriving as it is written.
-
-            Server-sent events, one JSON object per event. A provider that cannot
-            stream still answers: its whole reply arrives as one chunk.
-            """
+            """Stream only safe, non-sensitive chat; delegate gated actions to /chat."""
             import json as json_module
+
+            message = request.message.strip()
+            if not message:
+                raise HTTPException(status_code=422, detail="Message cannot be empty.")
+
+            refusal = safety.check(message)
+            if refusal is not None:
+                raise HTTPException(
+                    status_code=403,
+                    detail={"category": refusal.category, "message": refusal.message},
+                )
+
+            # Sensitive actions must use /chat, which creates the pending approval.
+            if detect_sensitive_intent(message) and not only_asking(message):
+                raise HTTPException(
+                    status_code=409,
+                    detail="This request needs the full approval flow. Retry through /chat.",
+                )
+
+            def safe_chunks(chunks):
+                """Redact secrets even when a token is split between provider chunks."""
+                pending = ""
+                for chunk in chunks:
+                    pending += str(chunk or "")
+                    safe_end = max(0, len(pending) - 128)
+                    pem_start = pending.find("-----BEGIN ")
+                    pem_end = pending.find("-----END ")
+                    if pem_start >= 0 and (pem_end < 0 or pem_end < pem_start):
+                        safe_end = min(safe_end, pem_start)
+                    if safe_end:
+                        yield redact_secrets(pending[:safe_end])
+                        pending = pending[safe_end:]
+                if pending:
+                    yield redact_secrets(pending)
 
             def events():
                 if provider is None:
@@ -1425,11 +1456,13 @@ def create_app(
                 try:
                     stream = getattr(provider, "generate_stream", None)
                     if stream is not None:
-                        for chunk in stream(request.message, request.language, context):
-                            yield f"data: {json_module.dumps({'chunk': chunk}, ensure_ascii=False)}\n\n"
+                        for chunk in safe_chunks(stream(message, request.language, context)):
+                            if chunk:
+                                yield f"data: {json_module.dumps({'chunk': chunk}, ensure_ascii=False)}\n\n"
                     else:
-                        reply = provider.generate(request.message, request.language, context)
-                        yield f"data: {json_module.dumps({'chunk': reply}, ensure_ascii=False)}\n\n"
+                        reply = provider.generate(message, request.language, context)
+                        safe_reply = redact_secrets(reply)
+                        yield f"data: {json_module.dumps({'chunk': safe_reply}, ensure_ascii=False)}\n\n"
                 except Exception as error:  # noqa: BLE001 - the message is the answer
                     yield f"data: {json_module.dumps({'error': str(error)}, ensure_ascii=False)}\n\n"
                     return
