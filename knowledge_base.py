@@ -396,3 +396,83 @@ class KnowledgeBase:
         if not lines:
             return ""
         return "\n".join(lines)
+
+    def conflicts_among(self, hits: list[KnowledgeEntry]) -> list[dict]:
+        """Number-disagreements among the hits for this turn only."""
+        from contradictions import find as find_contradictions
+
+        return find_contradictions(hits)
+
+    def ground_answer(self, answer: str, hits: list[KnowledgeEntry] | None = None) -> dict:
+        """Say whether the reply draws on the retrieved facts.
+
+        This is not a fact-checker. It only measures token overlap with the
+        hits that were offered for this turn, so a made-up answer is labelled
+        GUESS/UNSOURCED instead of looking sourced.
+        """
+        hits = list(hits or [])
+        if not hits:
+            return {
+                "status": "no_hits",
+                "label": "GUESS",
+                "matched_ids": [],
+                "matched_titles": [],
+            }
+
+        answer_tokens = _content_tokens(answer)
+        if not answer_tokens:
+            return {
+                "status": "ungrounded",
+                "label": "UNSOURCED",
+                "matched_ids": [],
+                "matched_titles": [],
+            }
+
+        matched: list[KnowledgeEntry] = []
+        for entry in hits:
+            fact_tokens = _content_tokens(f"{entry.title} {entry.body}")
+            if not fact_tokens:
+                continue
+            overlap = answer_tokens & fact_tokens
+            need = max(1, min(3, max(1, len(fact_tokens) // 4)))
+            if len(overlap) >= need:
+                matched.append(entry)
+
+        if not matched:
+            return {
+                "status": "ungrounded",
+                "label": "UNSOURCED",
+                "matched_ids": [],
+                "matched_titles": [],
+            }
+
+        if len(matched) >= len(hits):
+            status = "grounded"
+        elif len(matched) >= 1:
+            status = "partial"
+        else:
+            status = "ungrounded"
+        return {
+            "status": status,
+            "label": "SOURCE",
+            "matched_ids": [entry.id for entry in matched],
+            "matched_titles": [entry.title for entry in matched],
+        }
+
+
+def _content_tokens(text: str) -> set[str]:
+    """Words that can signal content, not grammar glue."""
+    import re
+
+    raw = re.findall(r"[\w\u0900-\u097F]+", (text or "").casefold())
+    stop = {
+        "a", "an", "the", "is", "are", "was", "were", "be", "been", "being",
+        "to", "of", "in", "on", "for", "and", "or", "but", "with", "as", "by",
+        "at", "from", "it", "this", "that", "these", "those", "i", "you", "he",
+        "she", "we", "they", "me", "my", "your", "his", "her", "our", "their",
+        "not", "no", "yes", "do", "does", "did", "have", "has", "had",
+        "आहे", "आहेत", "हे", "ही", "होते", "होती", "आणि", "किंवा", "च्या", "ची",
+        "चे", "ला", "ना", "मध्ये", "एक", "तो", "ती", "ते",
+        "है", "हैं", "के", "की", "का", "में", "से", "पर", "और", "या",
+    }
+    return {token for token in raw if len(token) > 1 and token not in stop}

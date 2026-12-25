@@ -279,6 +279,8 @@ class ChatResponse(BaseModel):
     # The facts this answer leaned on, each one openable. Empty when the answer
     # used none, which is itself worth knowing.
     sources: list[dict] = Field(default_factory=list)
+    # Whether this reply drew on retrieved knowledge (SOURCE / UNSOURCED / GUESS).
+    grounding: dict | None = None
     # True when no model answered and this is the standing text. The bubble says
     # so, so a placeholder is never read as an answer.
     placeholder: bool = False
@@ -1761,6 +1763,12 @@ def create_app(
                         "href": f"/knowledge/item/{fact.id}",
                     }
                 ],
+                grounding={
+                    "status": "grounded",
+                    "label": "SOURCE",
+                    "matched_ids": [fact.id],
+                    "matched_titles": [fact.title],
+                },
             )
 
         memory_used_count = 0
@@ -1859,6 +1867,7 @@ def create_app(
 
         # The facts that actually went into this prompt, so the answer can point
         # at them instead of asking the person to take its word.
+        knowledge_hits = knowledge_base.search(message, limit=3)
         used_facts = [
             {
                 "id": entry.id,
@@ -1867,7 +1876,7 @@ def create_app(
                 "checked_at": entry.checked_at,
                 "href": f"/knowledge/item/{entry.id}",
             }
-            for entry in knowledge_base.search(message, limit=3)
+            for entry in knowledge_hits
         ]
 
         # A short plan goes in front of the model, so a small one has an order to
@@ -2140,6 +2149,18 @@ def create_app(
                     request.session_id, "assistant", redact_pii(reply)
                 )
 
+        grounding_report = knowledge_base.ground_answer(
+            reply if isinstance(reply, str) else "",
+            hits=knowledge_hits,
+        )
+        if knowledge_hits:
+            conflicts = knowledge_base.conflicts_among(knowledge_hits)
+            if conflicts:
+                grounding_report = {
+                    **grounding_report,
+                    "conflicts": conflicts,
+                }
+
         return ChatResponse(
             reply=reply,
             language=language,
@@ -2152,6 +2173,7 @@ def create_app(
             memory_saved=memory_saved,
             reasoning_steps=reasoning_steps,
             sources=used_facts,
+            grounding=grounding_report,
             context_sent=memory_context if request.explain else None,
             memory_note=(
                 "May I keep this on this machine? Answer once and I will not ask again."
