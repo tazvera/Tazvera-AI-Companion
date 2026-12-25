@@ -18,6 +18,7 @@ Haar-cascade vision reports face presence only; attention and posture are
 """
 
 import base64
+import re
 from pathlib import Path
 import shutil
 import os
@@ -154,6 +155,17 @@ MAX_MESSAGE_LENGTH = 2000
 
 # Expensive routes are rate limited; / and /health stay reachable so
 # monitoring never gets a 429.
+# A tail that could still become a secret: a hex key, a PEM block, or a token
+# prefix that is only half written when the chunk arrives.
+_PARTIAL_SECRET = re.compile(
+    r"(?:0[xX][0-9a-fA-F]{0,64}"
+    r"|-----BEGIN[^\n]*"
+    r"|AIza[0-9A-Za-z_-]*"
+    r"|sk-[0-9A-Za-z]*"
+    r"|ghp_[0-9A-Za-z]*"
+    r"|Bearer\s+[0-9A-Za-z._-]*)$"
+)
+
 RATE_LIMITED_PATHS = frozenset(
     {
         "/chat",
@@ -1413,21 +1425,21 @@ def create_app(
                 )
 
             def safe_chunks(chunks):
-                """Redact secrets even when a token is split between provider chunks."""
+                """Redact secrets even when a token is split between provider chunks.
+
+                Only a tail that could still grow into a secret is held back, so an
+                ordinary answer keeps arriving piece by piece.
+                """
                 pending = ""
                 for chunk in chunks:
                     pending += str(chunk or "")
-                    safe_end = max(0, len(pending) - 128)
-                    pem_start = pending.find("-----BEGIN ")
-                    pem_end = pending.find("-----END ")
-                    if pem_start >= 0 and (pem_end < 0 or pem_end < pem_start):
-                        safe_end = min(safe_end, pem_start)
-                    # Never split a recognised secret at the flush boundary.
-                    for pattern in SECRET_PATTERNS:
-                        for match in pattern.finditer(pending):
-                            if match.start() < safe_end < match.end():
-                                safe_end = match.start()
-                    if safe_end:
+                    match = _PARTIAL_SECRET.search(pending)
+                    hold = len(pending) - match.start() if match else 0
+                    if not hold and pending and pending[-1] in "0ABsgh":
+                        # one character may still turn into the start of a secret
+                        hold = 1
+                    safe_end = len(pending) - hold
+                    if safe_end > 0:
                         yield redact_secrets(pending[:safe_end])
                         pending = pending[safe_end:]
                 if pending:
