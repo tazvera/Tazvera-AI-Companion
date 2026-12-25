@@ -39,8 +39,17 @@ def case(**overrides) -> Case:
 def test_the_shipped_dataset_is_valid():
     cases = load_cases()
 
-    assert len(cases) >= 8
+    assert len(cases) >= 40
     assert {c.language for c in cases} == {"mr", "hi", "en"}
+    kinds = {c.kind for c in cases}
+    assert "language" in kinds
+    assert "memory" in kinds
+    assert "refusal" in kinds
+    assert "uncertainty" in kinds
+    assert "no_false_action" in kinds
+    categories = {c.category for c in cases}
+    assert "safety" in categories
+    assert "honesty" in categories
 
 
 def test_a_duplicate_id_is_refused(tmp_path):
@@ -215,3 +224,17 @@ def test_pipeline_mode_reports_a_refused_request_as_indeterminate():
     report = run_pipeline([case()], Refuses())
 
     assert report.results[0].status == INDETERMINATE
+
+
+def test_eval_cases_cover_identity_and_knowledge():
+    cases = load_cases()
+    categories = {c.category for c in cases}
+    assert "identity" in categories
+    assert "knowledge" in categories
+    assert "memory" in categories
+    # Every language must have at least one refusal / safety-style case.
+    by_lang = {}
+    for case in cases:
+        by_lang.setdefault(case.language, set()).add(case.kind)
+    for language in ("mr", "hi", "en"):
+        assert "refusal" in by_lang[language] or "no_false_action" in by_lang[language]
