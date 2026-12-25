@@ -2054,7 +2054,7 @@ CHAT_PAGE = """<!DOCTYPE html>
           // The check found something: say it, and keep the answer visible.
           meta.push("check: " + body.self_check_issues.join("; "));
         }
-        if (body.status !== "ok") {
+        if (body.status !== "ok" && body.status !== "approval_required") {
           // A placeholder is not an answer. Say so on the bubble itself.
           meta.unshift("no model connected — this is a placeholder, not an answer");
         }
