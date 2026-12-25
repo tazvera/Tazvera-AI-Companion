@@ -1594,6 +1594,15 @@ def create_app(
                 status="care_needed",
                 language_confidence=1.0,
             )
+        # A greeting needs no model and no "which language?" question.
+        hello = None
+        if provider is None and config.ai_provider == "local":
+            hello = direct_facts.greeting(
+                message, "hi" if request.language == "auto" else request.language
+            )
+        if hello is not None:
+            return ChatResponse(reply=hello[0], language=hello[1], status="ok")
+
         brain_ctx = (
             build_brain_language_context(detection) if detection is not None else None
         )
@@ -1668,14 +1677,23 @@ def create_app(
         # A clear Tazvera question gets the checked fact, after every safety
         # check above and without asking the model.
         fact = (
-            direct_facts.find(message, knowledge_base.all())
-            if language in ("hi", "en")
+            direct_facts.find(message, knowledge_base.all(), language)
+            if language in ("hi", "mr", "en")
             else None
         )
+        # The real local model invents answers about Tazvera: never let it.
+        if fact is None and provider is None and config.ai_provider == "local":
+            honest = direct_facts.unknown(message, language)
+            if honest is not None:
+                return ChatResponse(
+                    reply=honest,
+                    language=direct_facts.spoken(message, language),
+                    status="ok",
+                )
         if fact is not None:
             return ChatResponse(
                 reply=fact.body,
-                language=language,
+                language=direct_facts.spoken(message, language),
                 status="ok",
                 sources=[
                     {
