@@ -1,0 +1,117 @@
+name: Tazvera AI Agent Reports
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-agent-reports-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qa-agent:
+    name: QA Agent
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+      - name: Run full test suite and create JUnit report
+        id: pytest
+        run: |
+          set -o pipefail
+          mkdir -p reports/qa
+          pytest -v --junitxml=reports/qa/junit.xml 2>&1 | tee reports/qa/pytest.log
+      - name: Publish QA summary
+        if: always()
+        run: |
+          {
+            echo "## QA Agent Report"
+            echo "- Commit: \`${GITHUB_SHA}\`"
+            echo "- Trigger: \`${GITHUB_EVENT_NAME}\`"
+            if [ "${{ steps.pytest.outcome }}" = "success" ]; then
+              echo "- Result: PASS"
+            else
+              echo "- Result: FAIL (see test log and JUnit artifact)"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload QA report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tazvera-ai-qa-report
+          path: reports/qa/
+          if-no-files-found: warn
+          retention-days: 14
+
+  security-agent:
+    name: Security Agent
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - name: Install security scanners
+        run: |
+          python -m pip install --upgrade pip
+          pip install bandit pip-audit
+      - name: Run Bandit source scan
+        id: bandit
+        continue-on-error: true
+        run: |
+          mkdir -p reports/security
+          bandit -r . -x ".git,tests,.venv,venv,__pycache__" -f json -o reports/security/bandit.json
+      - name: Audit Python dependencies
+        id: pip_audit
+        continue-on-error: true
+        run: |
+          mkdir -p reports/security
+          pip-audit -r requirements-dev.txt --format json --output reports/security/pip-audit.json
+      - name: Publish security summary
+        if: always()
+        env:
+          BANDIT_OUTCOME: ${{ steps.bandit.outcome }}
+          PIP_AUDIT_OUTCOME: ${{ steps.pip_audit.outcome }}
+        run: |
+          {
+            echo "## Security Agent Report"
+            echo "- Commit: \`${GITHUB_SHA}\`"
+            echo "- Bandit source scan: **${BANDIT_OUTCOME}**"
+            echo "- Dependency audit: **${PIP_AUDIT_OUTCOME}**"
+            echo "- Detailed JSON reports are attached as the `tazvera-ai-security-report` artifact."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Enforce security scan result
+        if: always()
+        env:
+          BANDIT_OUTCOME: ${{ steps.bandit.outcome }}
+          PIP_AUDIT_OUTCOME: ${{ steps.pip_audit.outcome }}
+        run: |
+          test "$BANDIT_OUTCOME" = "success" && test "$PIP_AUDIT_OUTCOME" = "success"
+      - name: Upload security report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tazvera-ai-security-report
+          path: reports/security/
+          if-no-files-found: warn
+          retention-days: 14
