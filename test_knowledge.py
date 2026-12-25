@@ -150,3 +150,53 @@ def test_the_fact_file_is_never_committed():
     ignore = Path(".gitignore").read_text(encoding="utf-8")
 
     assert "knowledge.json" in ignore
+
+
+# --- answer grounding (brain knowledge layer) ---------------------------------
+
+
+def test_ground_answer_marks_ungrounded_when_no_hits(tmp_path):
+    store = KnowledgeBase(path=tmp_path / "k.json")
+    report = store.ground_answer("पुणे महाराष्ट्रात आहे.", hits=[])
+    assert report["status"] == "no_hits"
+    assert report["label"] == "GUESS"
+    assert report["matched_ids"] == []
+
+
+def test_ground_answer_marks_grounded_when_reply_uses_the_fact(tmp_path):
+    store = KnowledgeBase(path=tmp_path / "k.json")
+    entry = store.add(title="पुणे", body="पुणे महाराष्ट्रात आहे.", source="मराठी विश्वकोश")
+    hits = store.search("पुणे कुठे आहे?")
+    report = store.ground_answer("पुणे हे महाराष्ट्रात आहे.", hits=hits)
+    assert report["status"] == "grounded"
+    assert report["label"] == "SOURCE"
+    assert entry.id in report["matched_ids"]
+
+
+def test_ground_answer_marks_ungrounded_when_reply_ignores_hits(tmp_path):
+    store = KnowledgeBase(path=tmp_path / "k.json")
+    store.add(title="पुणे", body="पुणे महाराष्ट्रात आहे.", source="विश्वकोश")
+    hits = store.search("पुणे कुठे आहे?")
+    report = store.ground_answer("आज पाऊस पडतोय.", hits=hits)
+    assert report["status"] == "ungrounded"
+    assert report["label"] == "UNSOURCED"
+    assert report["matched_ids"] == []
+
+
+def test_ground_answer_ignores_stopwords_and_short_tokens(tmp_path):
+    store = KnowledgeBase(path=tmp_path / "k.json")
+    entry = store.add(title="Python", body="Python is a programming language used for AI.")
+    hits = [entry]
+    # "is" alone must not count as grounding
+    report = store.ground_answer("This is fine weather today in the city.", hits=hits)
+    assert report["status"] == "ungrounded"
+
+
+def test_conflicts_among_hits_are_reported(tmp_path):
+    store = KnowledgeBase(path=tmp_path / "k.json")
+    store.add(title="fee: network", body="The network fee is 2 percent.")
+    store.add(title="fee: network", body="The network fee is 5 percent.")
+    hits = store.current()
+    conflicts = store.conflicts_among(hits)
+    assert len(conflicts) >= 1
+    assert conflicts[0]["subject"]
