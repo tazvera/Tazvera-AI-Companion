@@ -78,6 +78,7 @@ REVIEWED: frozenset[tuple[str, str]] = frozenset({
     ("/selfcheck/checks", "DELETE"),
     ("/session", "GET"),
     ("/ui", "GET"),
+    ("/desktop", "GET"),
     ("/vision/analyze", "POST"),
     ("/vision/ask", "POST"),
     ("/vision/describe", "POST"),

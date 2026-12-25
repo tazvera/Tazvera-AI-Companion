@@ -46,6 +46,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from avatar import map_movement_to_avatar_state
 from capabilities import describe as describe_capabilities
+from desktop_ui import DESKTOP_PAGE
 from chat_ui import CHAT_PAGE
 import safety
 from auth import COOKIE_NAME, AuthError, SessionSigner, verify_password
@@ -1551,6 +1552,11 @@ def create_app(
         def wallet_page() -> HTMLResponse:
             """The wallet door: one balance, read-only, nothing else."""
             return HTMLResponse(WALLET_PAGE)
+
+        @application.get("/desktop", include_in_schema=False)
+        def desktop_page() -> HTMLResponse:
+            """One-window companion shell: face + chat + device command poller."""
+            return HTMLResponse(DESKTOP_PAGE)
 
         @application.get("/face", include_in_schema=False)
         def face_page() -> FileResponse:
