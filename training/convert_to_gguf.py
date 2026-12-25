@@ -46,11 +46,24 @@ def main() -> None:
     ])
 
     if args.quant != "none":
+        # Quantise with llama.cpp's own tool: the Python converter cannot quantise.
+        build = llama / "build"
         run([
-            sys.executable, "-m", "llama_cpp.convert", str(out),
-            "--outfile", str(model.with_suffix(f".{args.quant}.gguf")),
-            "--outtype", args.quant,
+            "cmake", "-S", str(llama), "-B", str(build),
+            "-DGGML_CUDA=OFF",
+            "-DLLAMA_BUILD_TESTS=OFF",
+            "-DLLAMA_BUILD_EXAMPLES=ON",
         ])
+        run([
+            "cmake", "--build", str(build), "--config", "Release",
+            "--target", "llama-quantize", "llama-cli", "-j", "2",
+        ])
+
+        quantizer = build / "bin" / "llama-quantize"
+        quant_type = args.quant.upper()
+        quantized = model.with_suffix(f".{args.quant}.gguf")
+        run([str(quantizer), str(out), str(quantized), quant_type])
+        print(f"quantized model: {quantized}")
 
     print("done. import it with: ollama create tazvera -f training/Modelfile")
 
