@@ -50,7 +50,7 @@ import safety
 from auth import COOKIE_NAME, AuthError, SessionSigner, verify_password
 from context_budget import TurnCache, fit_context
 from conversation import ConversationStore
-from redact import redact_pii, redact_secrets
+from redact import redact_pii, redact_secrets, SECRET_PATTERNS
 from persona import DEFAULT_PERSONA, PERSONAS, PersonaError, build_persona_directive, resolve_persona
 from device_actions import ALLOWED_ACTIONS, ActionRefused, run_action
 from device_bridge import DEVICE_ACTION_TYPE, DeviceBridgeError, DeviceQueue
@@ -240,7 +240,7 @@ class ChatRequest(BaseModel):
         try:
             return resolve_persona(value).key
         except PersonaError as error:
-            raise ValueError('The local model request failed. Check the local runtime and server logs.') from None
+            raise ValueError(str(error)) from None
 
 
 class ChatResponse(BaseModel):
@@ -1422,6 +1422,11 @@ def create_app(
                     pem_end = pending.find("-----END ")
                     if pem_start >= 0 and (pem_end < 0 or pem_end < pem_start):
                         safe_end = min(safe_end, pem_start)
+                    # Never split a recognised secret at the flush boundary.
+                    for pattern in SECRET_PATTERNS:
+                        for match in pattern.finditer(pending):
+                            if match.start() < safe_end < match.end():
+                                safe_end = match.start()
                     if safe_end:
                         yield redact_secrets(pending[:safe_end])
                         pending = pending[safe_end:]
@@ -1464,7 +1469,7 @@ def create_app(
                         safe_reply = redact_secrets(reply)
                         yield f"data: {json_module.dumps({'chunk': safe_reply}, ensure_ascii=False)}\n\n"
                 except Exception as error:  # noqa: BLE001 - the message is the answer
-                    yield f"data: {json_module.dumps({'error': str(error)}, ensure_ascii=False)}\n\n"
+                    yield f"data: {json_module.dumps({'error': 'The local model request failed. Check the local runtime and server logs.'}, ensure_ascii=False)}\n\n"
                     return
 
                 # The last event carries what the answer leaned on, so the links
