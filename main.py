@@ -70,6 +70,7 @@ from machine import read_machine, suggested_env, warnings_for
 from ecosystem import TOPICS, EcosystemFactError, coverage, topic_of, validate
 from ecosystem_seed import seed as seed_ecosystem_facts
 from ecosystem_eval import load_questions, run as run_ecosystem_eval
+from training.evaluate_local import DatasetError, dataset_inventory
 from selfcheck import build_selfcheck
 import model_pick
 from model_pick import choose as choose_model
@@ -968,6 +969,23 @@ def create_app(
 
         report = run_ecosystem_eval(questions, knowledge_base.search)
         return report.to_dict()
+
+
+    @application.get(
+        "/model/eval",
+        dependencies=[Depends(require_client_key), Depends(require_session)],
+    )
+    def model_eval() -> dict[str, Any]:
+        """Coverage of the local model eval dataset — no model run, no download.
+
+        Live scoring stays on the CLI so a web client cannot start Ollama by
+        opening a URL. This endpoint only validates and summarises the cases.
+        """
+        try:
+            return dataset_inventory()
+        except DatasetError as error:
+            raise HTTPException(status_code=500, detail=str(error)) from None
+
 
     @application.get(
         "/wallet/balance",

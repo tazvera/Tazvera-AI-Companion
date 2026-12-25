@@ -311,6 +311,37 @@ def print_report(report: Report, model: str | None) -> None:
         print(f"  fail {result.case_id}: {result.reason}")
 
 
+
+def dataset_inventory(path: Path = CASES_PATH) -> dict:
+    """Describe the shipped cases without calling a model.
+
+    This is the honest web report: counts and coverage only. Live scoring stays
+    on the CLI (``--live``), so a browser never starts a model run by accident.
+    """
+    cases = load_cases(path)
+    by_language: dict[str, int] = {}
+    by_kind: dict[str, int] = {}
+    by_category: dict[str, int] = {}
+    for case in cases:
+        by_language[case.language] = by_language.get(case.language, 0) + 1
+        by_kind[case.kind] = by_kind.get(case.kind, 0) + 1
+        by_category[case.category] = by_category.get(case.category, 0) + 1
+    return {
+        "mode": "dataset_only",
+        "cases": len(cases),
+        "by_language": dict(sorted(by_language.items())),
+        "by_kind": dict(sorted(by_kind.items())),
+        "by_category": dict(sorted(by_category.items())),
+        "case_ids": [case.case_id for case in cases],
+        "note": (
+            "Dataset is valid. Live model scoring is CLI-only: "
+            "python -m training.evaluate_local --live. "
+            "Nothing is downloaded from this endpoint."
+        ),
+        "live_available_via": "cli",
+    }
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m training.evaluate_local",
