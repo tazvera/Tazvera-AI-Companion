@@ -10,7 +10,7 @@ Every result below comes from the GitHub Actions run for PR #361 on 2026-12-24. 
 - Failed: **0**
 
 ```
-1675 passed, 1 warning, 23 subtests passed in 57.11s
+1675 passed, 1 warning, 23 subtests passed in 54.93s
 ```
 
 ## Test collection
