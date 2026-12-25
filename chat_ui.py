@@ -472,7 +472,7 @@ CHAT_PAGE = """<!DOCTYPE html>
     faceBtn.setAttribute("aria-pressed", on ? "true" : "false");
     var wrap = document.getElementById("faceWrap");
     if (wrap) wrap.setAttribute("aria-hidden", on ? "false" : "true");
-    if (!on) { stopFaceSync(); stopThinkingCue(); }
+    if (!on) { stopFaceSync(); stopThinkingCue(); resetStreamSpeak(); }
     try { localStorage.setItem(FACE_KEY, on ? "1" : "0"); } catch (error) { /* private mode */ }
   }
 
@@ -1736,6 +1736,106 @@ CHAT_PAGE = """<!DOCTYPE html>
     });
   }
 
+  // --- Streaming partial presence + sentence TTS (option A) -----------------
+  // Heavy full-stream TTS on every token is wrong. World-class approach:
+  // 1) each chunk moves the mouth lightly (no audio yet)
+  // 2) completed sentences are spoken with real visemes, queued in order
+  // 3) stream end speaks only the leftover tail — never the whole reply twice
+  var _speakQueue = [];
+  var _speakBusy = false;
+  var _streamSpeakBuf = "";
+  var _streamSpokeAny = false;
+  var _streamTalkTimer = null;
+
+  function resetStreamSpeak() {
+    _speakQueue = [];
+    _speakBusy = false;
+    _streamSpeakBuf = "";
+    _streamSpokeAny = false;
+    if (_streamTalkTimer) { clearTimeout(_streamTalkTimer); _streamTalkTimer = null; }
+  }
+
+  function faceStreamTalkCue(chunk) {
+    if (!faceIsOn()) return;
+    stopThinkingCue();
+    var n = (chunk && chunk.length) ? chunk.length : 1;
+    var open = Math.max(0.12, Math.min(0.55, n / 18));
+    faceCue({
+      mouth_open: open,
+      brow_raise: 0.1,
+      eye_gaze_y: -0.05,
+      head_pitch: 0
+    });
+    if (_streamTalkTimer) clearTimeout(_streamTalkTimer);
+    _streamTalkTimer = setTimeout(function () {
+      if (_speakBusy) return;
+      faceCue({ mouth_open: 0.05, brow_raise: 0.05 });
+    }, 140);
+  }
+
+  function pumpSpeakQueue() {
+    if (_speakBusy) return;
+    if (!_speakQueue.length) return;
+    if (!faceIsOn()) { _speakQueue = []; return; }
+    _speakBusy = true;
+    var next = _speakQueue.shift();
+    speak(next).then(function (outcome) {
+      _speakBusy = false;
+      if (outcome && outcome.spoken) _streamSpokeAny = true;
+      if (_speakQueue.length) {
+        pumpSpeakQueue();
+      } else if (!_streamSpeakBuf) {
+        setTimeout(faceIdleCue, 300);
+      }
+    });
+  }
+
+  function enqueueSpeak(sentence) {
+    var s = String(sentence || "").trim();
+    if (!s) return;
+    if (!faceIsOn()) return;
+    _speakQueue.push(s);
+    pumpSpeakQueue();
+  }
+
+  // Pull complete sentences; leave a partial tail in the buffer.
+  function flushStreamSentences(finalFlush) {
+    if (!faceIsOn()) return;
+    var buf = _streamSpeakBuf;
+    if (!buf) return;
+    // Latin + Devanagari danda + newlines
+    var parts = buf.split(/([.!?।]+[ \\t]*|\\n+)/);
+    var out = [];
+    var held = "";
+    var i = 0;
+    while (i < parts.length) {
+      var piece = parts[i] || "";
+      var sep = parts[i + 1] || "";
+      if (i + 1 < parts.length) {
+        out.push((piece + sep).trim());
+        i += 2;
+      } else {
+        held = piece;
+        i += 1;
+      }
+    }
+    if (finalFlush) {
+      if (held && held.trim()) out.push(held.trim());
+      held = "";
+    }
+    _streamSpeakBuf = held;
+    out.forEach(function (sentence) {
+      if (sentence && sentence.trim()) enqueueSpeak(sentence.trim());
+    });
+  }
+
+  function onStreamChunk(chunk) {
+    if (!chunk) return;
+    faceStreamTalkCue(chunk);
+    _streamSpeakBuf += chunk;
+    flushStreamSentences(false);
+  }
+
   // Stream bubbles start empty; re-bind the speaker to the final text.
   function bindSpeakButton(div, text) {
     if (!div || !text) return;
@@ -1931,6 +2031,7 @@ CHAT_PAGE = """<!DOCTYPE html>
     var streamBubble = bubble("", "bot", "");
     var streamed = "";
     var streamFailed = false;
+    resetStreamSpeak();
 
     // A stream that never starts must not leave Send dead forever: after a
     // minute with nothing, the ordinary answer is asked for instead.
@@ -1974,6 +2075,7 @@ CHAT_PAGE = """<!DOCTYPE html>
                 if (event.chunk) {
                   streamBubble.querySelector(".body").textContent += event.chunk;
                   log.scrollTop = log.scrollHeight;
+                  try { onStreamChunk(event.chunk); } catch (e) {}
                 }
               } catch (error) { /* a partial line waits for the next read */ }
             });
@@ -1991,7 +2093,11 @@ CHAT_PAGE = """<!DOCTYPE html>
         }
         stopThinkingCue();
         bindSpeakButton(streamBubble, said);
-        maybeAutoSpeak(said, { status: "ok" });
+        try { flushStreamSentences(true); } catch (e) {}
+        // If sentence TTS already covered the reply, do not speak it all again.
+        if (!_streamSpokeAny && !_speakQueue.length && !_speakBusy) {
+          maybeAutoSpeak(said, { status: "ok" });
+        }
         try { rememberTurn("bot", said, ""); } catch (e) {}
         send.disabled = false;
         input.focus();

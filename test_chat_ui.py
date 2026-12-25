@@ -473,3 +473,16 @@ def test_face_presence_thinking_and_auto_speak():
     assert "maybeAutoSpeak(body.reply" in body
     assert "if (!faceIsOn()) return;" in body
     assert "if (options.placeholder) return;" in body
+
+
+def test_streaming_partial_sentence_tts_and_mouth_cue():
+    """Chunks move the mouth; completed sentences queue TTS; full reply is not double-spoken."""
+    body = client().get("/ui").text
+    assert "function onStreamChunk" in body
+    assert "function flushStreamSentences" in body
+    assert "function faceStreamTalkCue" in body
+    assert "function enqueueSpeak" in body
+    assert "resetStreamSpeak" in body
+    assert "onStreamChunk(event.chunk)" in body
+    assert "flushStreamSentences(true)" in body
+    assert "_streamSpokeAny" in body
