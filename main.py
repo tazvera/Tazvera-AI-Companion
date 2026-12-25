@@ -1468,7 +1468,7 @@ def create_app(
                         reply = provider.generate(message, request.language, context)
                         safe_reply = redact_secrets(reply)
                         yield f"data: {json_module.dumps({'chunk': safe_reply}, ensure_ascii=False)}\n\n"
-                except Exception as error:  # noqa: BLE001 - the message is the answer
+                except Exception:  # noqa: BLE001 - do not expose provider internals
                     yield f"data: {json_module.dumps({'error': 'The local model request failed. Check the local runtime and server logs.'}, ensure_ascii=False)}\n\n"
                     return
 
