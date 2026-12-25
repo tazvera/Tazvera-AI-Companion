@@ -137,7 +137,7 @@ def test_stream_redacts_a_secret_split_between_chunks(tmp_path):
         name = 'secret-streamer'
         def generate_stream(self, message, language, context=''):
             yield 'x' * 60 + secret[:34]
-            yield secret[34:] + ' y' * 70
+            yield secret[34:] + ' y' * 37
     client = TestClient(create_app(Settings(knowledge_path=str(tmp_path / 'k.json'), ecosystem_seed=False), provider=SecretStreamingProvider()))
     events = parse(client.post('/chat/stream', json={'message': 'explain this'}).text)
     answer = ''.join(event['chunk'] for event in events if isinstance(event, dict) and 'chunk' in event)
