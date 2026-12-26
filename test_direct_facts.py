@@ -91,3 +91,10 @@ def test_an_unknown_tazvera_question_is_not_guessed():
 
     assert "अंदाज़ा नहीं" in direct_facts.unknown("Tazvera का दाम कितना होगा?", "hi")
     assert direct_facts.unknown("आज मौसम कैसा है?", "hi") is None
+
+
+@pytest.mark.parametrize("question", ["Who made you?", "तुम कौन हो?", "तू कोण आहेस?"])
+def test_it_says_who_it_is(question):
+    import direct_facts
+
+    assert "Tazvera" in direct_facts.who(question, "hi")[0]

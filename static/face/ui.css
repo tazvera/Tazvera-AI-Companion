@@ -82,3 +82,4 @@ body.face-mode.saying #f::before{content:"बोल रहा हूँ…"}
 body.face-mode #faceBtn{font-size:0}
 body.face-mode #faceBtn::after{content:"✕";font-size:20px}
 .msg .sources{display:none}
+.msg .meta{display:none}
