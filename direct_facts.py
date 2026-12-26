@@ -43,9 +43,40 @@ RULES = {
     "chain_fee": ((CHAIN, ("फीस", "शुल्क", "fee"), ("कितनी", "किती", "how much")),
                   {"hi": "fees: चेन की फ़ीस कितनी है", "mr": "fees: चेनची फी"}),
 }
+# People in trouble: checked before the "too complicated" filter below.
+HELP = {
+    "lost_pin": ((("pin", "पिन"), ("भूल", "विसर", "forgot"), WALLET + ("tazvera",)),
+                 {"hi": "security: वॉलेट का PIN भूल गए", "mr": "security: वॉलेटचा PIN विसरलात", "en": "security: Forgot wallet PIN"}),
+    "lost_words": ((("12 शब्द", "12 words", "seed phrase"), ("खो ", "खो गए", "गुम", "भूल", "हरव", "विसर", "lost", "forgot")),
+                   {"hi": "security: वॉलेट के 12 शब्द खो गए", "mr": "security: वॉलेटचे 12 शब्द हरवले", "en": "security: Lost the 12 words"}),
+}
+# Answers for people in trouble. Kept here, not in the knowledge base, so they
+# never colour a model's answer to an unrelated question.
+# Source: tazvera-wallet api/ai.js, "KEYS & SAFETY" (read 2026-12-26).
+HELP_TEXT = {
+    "security: वॉलेट का PIN भूल गए": "PIN भूल जाएँ तो वह वापस नहीं मिलता। 12 शब्दों से (या बैकअप फ़ाइल और उसके पासवर्ड से) वॉलेट दोबारा लाकर नया PIN लगाइए। 12 शब्द किसी को मत बताइए।",
+    "security: वॉलेटचा PIN विसरलात": "विसरलेला PIN परत मिळत नाही. 12 शब्दांनी (किंवा बॅकअप फाईल आणि तिच्या पासवर्डने) वॉलेट पुन्हा आणून नवीन PIN लावा. 12 शब्द कोणालाही सांगू नका.",
+    "security: Forgot wallet PIN": "A forgotten PIN cannot be recovered. Restore the wallet with your 12 words (or the backup file and its password) and set a new PIN. Never share the words.",
+    "security: वॉलेट के 12 शब्द खो गए": "12 शब्द हम या कोई भी वापस नहीं ला सकता। अगर वॉलेट अभी आपके फ़ोन पर खुलता है, तो तुरंत Settings में Backup and restore से बैकअप फ़ाइल बनाइए। फ़ोन और शब्द दोनों खो जाएँ और बैकअप न हो, तो पैसा वापस नहीं मिलेगा।",
+    "security: वॉलेटचे 12 शब्द हरवले": "12 शब्द कोणीही परत आणू शकत नाही. वॉलेट अजून फोनवर उघडत असेल तर लगेच Settings मधील Backup and restore मधून बॅकअप फाईल बनवा. फोन आणि शब्द दोन्ही गेले आणि बॅकअप नसेल तर पैसे परत मिळणार नाहीत.",
+    "security: Lost the 12 words": "Nobody can bring back your 12 words. If the wallet still opens on your phone, make a backup file now under Settings, Backup and restore. If both phone and words are lost with no backup, the money cannot be recovered.",
+}
+
+
+class Checked:
+    """A checked answer shaped like a knowledge entry."""
+
+    def __init__(self, title: str) -> None:
+        self.id = "help"
+        self.title = title
+        self.body = HELP_TEXT[title]
+        self.source = "tazvera/tazvera-wallet api/ai.js"
+        self.checked_at = "2026-12-26"
+
+
 MAX_LENGTH = 90
 NOT_SIMPLE = re.compile("क्यों|का बर|गलती|चूक|चोरी|खो गया|हरवल|नहीं हो|नहीं हु|पर नहीं|झाले नाही|why")
-MARATHI = re.compile("काय|म्हणजे|कसे|कसा|कसं|कधी|आहे|कुठे|किती|मला|बद्दल")
+MARATHI = re.compile("विसर|हरव|वॉलेटच|काय|म्हणजे|कसे|कसा|कसं|कधी|आहे|कुठे|किती|मला|बद्दल")
 QUESTION = re.compile("क्या|कहाँ|कहां|कैसे|कब|किस|कितन|कौन|काय|कसे|कसा|कधी|कुठे|किती|कोण|म्हणजे|बद्दल|बारे|what|how|when|where|who|\\?")
 
 GREETINGS = {
@@ -98,19 +129,28 @@ def who(message: str, chosen: str) -> tuple[str, str] | None:
     return WHO[language], language
 
 
+def _matching(rules: dict, text: str) -> list:
+    return [
+        titles
+        for groups, titles in rules.values()
+        if all(any(plain(word) in text for word in group) for group in groups)
+    ]
+
+
 def find(message: str, entries, language: str = "hi"):
     """The one fact this question clearly asks for, or None."""
     text = plain(message)
-    if not text or len(text) > MAX_LENGTH or NOT_SIMPLE.search(text):
+    if not text or len(text) > MAX_LENGTH:
         return None
-    hits = [
-        titles
-        for groups, titles in RULES.values()
-        if all(any(plain(word) in text for word in group) for group in groups)
-    ]
+    rules = HELP if _matching(HELP, text) else RULES
+    if rules is RULES and NOT_SIMPLE.search(text):
+        return None
+    hits = _matching(rules, text)
     if len(hits) != 1:
         return None
     title = hits[0].get(spoken(message, language))
+    if title in HELP_TEXT:
+        return Checked(title)
     return next((e for e in entries if e.title == title), None)
 
 

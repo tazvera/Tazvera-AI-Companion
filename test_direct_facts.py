@@ -98,3 +98,15 @@ def test_it_says_who_it_is(question):
     import direct_facts
 
     assert "Tazvera" in direct_facts.who(question, "hi")[0]
+
+
+@pytest.mark.parametrize(
+    "question, expected",
+    [
+        ("वॉलेट का PIN भूल गया", "नया PIN"),
+        ("मेरे 12 शब्द खो गए", "वापस नहीं"),
+        ("वॉलेटचा PIN विसरलो", "नवीन PIN"),
+    ],
+)
+def test_someone_in_trouble_gets_the_checked_answer(tmp_path, question, expected):
+    assert expected in ask(tmp_path, question)["reply"]
