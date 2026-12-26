@@ -2,6 +2,11 @@
 (function(){
  var look=document.getElementById("look"),says=document.getElementById("says");
  function tell(t){says.textContent=t;if(window.tazveraDeviceSpeak)window.tazveraDeviceSpeak(t)}
+ // A button that cannot work on this computer is not shown.
+ look.hidden=true;
+ fetch("/capabilities").then(function(r){return r.json()}).then(function(c){
+  look.hidden=!(c.vision&&c.vision.can_describe);
+ }).catch(function(){});
  look.addEventListener("click",function(){
   if(!navigator.mediaDevices){says.textContent="इस ब्राउज़र में कैमरा नहीं चलता।";return}
   if(!window.confirm("कैमरे से एक तस्वीर लेकर देखूँ?"))return;
