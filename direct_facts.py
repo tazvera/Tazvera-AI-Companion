@@ -73,6 +73,31 @@ def greeting(message: str, chosen: str) -> tuple[str, str] | None:
     return GREETINGS[language], language
 
 
+WHO = {
+    "hi": "मैं Tazvera AI साथी हूँ। मुझे Tazvera वॉलेट और चेन के बारे में मदद के लिए बनाया गया है। यह प्रोजेक्ट दत्तू सोनवणे का है।",
+    "mr": "मी Tazvera AI साथी आहे. Tazvera वॉलेट आणि चेनबद्दल मदतीसाठी मला बनवले आहे. हा प्रोजेक्ट दत्तू सोनवणे यांचा आहे.",
+    "en": "I am the Tazvera AI Companion, built to help with the Tazvera wallet and chain. This is Dattu Sonawane's project.",
+}
+WHO_ASKED = re.compile(
+    "who (made|created|built) you|who are you|तुम कौन|आप कौन|तुम्हें किसने|आपको किसने|"
+    "तू कोण|तुम्ही कोण|तुला कोणी|तुम्हाला कोणी"
+)
+
+
+def who(message: str, chosen: str) -> tuple[str, str] | None:
+    """A fixed answer about the companion itself."""
+    text = plain(message)
+    if len(text) > 60 or not WHO_ASKED.search(text):
+        return None
+    if MARATHI.search(text) or "कोण" in text:
+        language = "mr"
+    elif re.search("[a-z]", text) and not re.search("[\u0900-\u097f]", text):
+        language = "en"
+    else:
+        language = "hi"
+    return WHO[language], language
+
+
 def find(message: str, entries, language: str = "hi"):
     """The one fact this question clearly asks for, or None."""
     text = plain(message)

@@ -1674,8 +1674,9 @@ def create_app(
         # A greeting needs no model and no "which language?" question.
         hello = None
         if provider is None and config.ai_provider == "local":
-            hello = direct_facts.greeting(
-                message, "hi" if request.language == "auto" else request.language
+            chosen = "hi" if request.language == "auto" else request.language
+            hello = direct_facts.greeting(message, chosen) or direct_facts.who(
+                message, chosen
             )
         if hello is not None:
             return ChatResponse(reply=hello[0], language=hello[1], status="ok")

@@ -25,6 +25,9 @@
   "network":"आवाज़ पहचानने के लिए इंटरनेट चाहिए।",
   "no-speech":"कुछ सुनाई नहीं दिया। माइक दबाकर फिर बोलिए।"};
  var live=null;
+ // An old warning should not follow the person to the other screen.
+ var eye=document.getElementById("faceBtn");
+ eye.addEventListener("click",function(){tell("")});
  mic.addEventListener("click",function(){
   if(!R){tell("इस ब्राउज़र में माइक से बोलना नहीं चलता। Chrome में खोलिए।");return}
   if(live){live.stop();return}
