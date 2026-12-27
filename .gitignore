@@ -41,3 +41,6 @@ knowledge.json
 knowledge.json.history.json
 tazvera_memory.db
 tazvera_memory_events.db
+
+# The udhar khata holds real names and money: never upload it.
+khata.json
