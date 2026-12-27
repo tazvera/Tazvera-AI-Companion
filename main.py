@@ -122,6 +122,7 @@ from knowledge_base import KnowledgeBase, KnowledgeError
 from long_term_memory import EncryptedEventStore, EventConsentError, EventEntry, EventKeyError
 from memory_retrieval import MemoryRetriever
 import direct_facts
+from khata import Khata
 from asking import only_asking
 from reply_retry import issue_still_present, marker_for, next_correction
 from reasoning import ReasoningEngine
@@ -593,6 +594,7 @@ def create_app(
     application.state.settings = settings if settings is not None else load_settings()
     config = application.state.settings
 
+    khata = Khata()
     brain = provider if provider is not None else build_provider(config)
     application.state.brain = brain
 
@@ -1671,6 +1673,12 @@ def create_app(
                 status="care_needed",
                 language_confidence=1.0,
             )
+        # The udhar khata is arithmetic on the owner's own records: no model.
+        if provider is None and config.ai_provider == "local":
+            noted = khata.answer(message)
+            if noted is not None:
+                return ChatResponse(reply=noted[0], language=noted[1], status="ok")
+
         # A greeting needs no model and no "which language?" question.
         hello = None
         if provider is None and config.ai_provider == "local":
