@@ -121,6 +121,7 @@ from config import Settings, load_settings
 from knowledge_base import KnowledgeBase, KnowledgeError
 from long_term_memory import EncryptedEventStore, EventConsentError, EventEntry, EventKeyError
 from memory_retrieval import MemoryRetriever
+import crypto_basics
 import direct_facts
 from khata import Khata
 from asking import only_asking
@@ -1776,6 +1777,12 @@ def create_app(
                     language=direct_facts.spoken(message, language),
                     status="ok",
                 )
+        # General blockchain questions: checked text, not the small model's guess.
+        if fact is None and provider is None and config.ai_provider == "local":
+            basic = crypto_basics.answer(message)
+            if basic is not None:
+                return ChatResponse(reply=basic[0], language=basic[1], status="ok")
+
         if fact is not None:
             return ChatResponse(
                 reply=fact.body,
