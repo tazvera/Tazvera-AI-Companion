@@ -38,3 +38,9 @@ class MorphControllerStrictDeltaTests(unittest.TestCase):
         self.assertIn("const safeDt=typeof dt===\"number\"", SOURCE)
     def test_valid_numeric_delta_remains_bounded(self):
         self.assertIn("clamp(dt,0,.05)", SOURCE)
+
+
+class MorphControllerInvalidDeltaTests(unittest.TestCase):
+    def test_invalid_delta_returns_before_resolving_or_writing_morphs(self):
+        self.assertIn('if(typeof deltaSeconds!=="number"||!Number.isFinite(deltaSeconds))return false', SOURCE)
+        self.assertLess(SOURCE.index("return false"), SOURCE.index("const alpha="))
