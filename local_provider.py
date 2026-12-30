@@ -204,8 +204,13 @@ class LocalModelProvider:
                 "(for example gemma2:2b, qwen2.5:3b or llama3.2:3b)."
             )
 
-        if self.timeout_seconds <= 0:
-            raise ValueError("AI_TIMEOUT_SECONDS must be greater than zero.")
+        if (
+            isinstance(self.timeout_seconds, bool)
+            or not isinstance(self.timeout_seconds, (int, float))
+            or not math.isfinite(self.timeout_seconds)
+            or self.timeout_seconds <= 0
+        ):
+            raise ValueError("AI_TIMEOUT_SECONDS must be a positive finite number.")
 
     def check_runtime_health(self) -> dict:
         """Ask the local runtime what it has installed. Never pulls a model.
