@@ -4,24 +4,23 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Tazvera AI — Roadmap</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Fira+Code:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- System font stack: no third-party font request is required. -->
 <style>
   :root {
-    --bg: #0b1a2a;
-    --bg-2: #0e2233;
-    --surface: #102a3f;
-    --surface-2: #14344d;
-    --line: rgba(126, 178, 214, 0.16);
-    --line-strong: rgba(126, 178, 214, 0.34);
-    --text: #e8f1f8;
-    --text-dim: #93aec5;
-    --accent: #2bb3a3;
-    --accent-dim: rgba(43, 179, 163, 0.14);
-    --warn: #d99b3f;
-    --font-body: "DM Sans", "Noto Sans Devanagari", system-ui, sans-serif;
-    --font-mono: "Fira Code", ui-monospace, monospace;
+    color-scheme: dark;
+    --bg: #07130f;
+    --bg-2: #0d2118;
+    --surface: #10291e;
+    --surface-2: #173629;
+    --line: rgba(140, 205, 164, 0.16);
+    --line-strong: rgba(140, 205, 164, 0.34);
+    --text: #f0f7f2;
+    --text-dim: #a3b9aa;
+    --accent: #65e6a0;
+    --accent-dim: rgba(101, 230, 160, 0.14);
+    --warn: #f0a15e;
+    --font-body: "Segoe UI", "Noto Sans Devanagari", system-ui, sans-serif;
+    --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", monospace;
     --max: 1040px;
   }
   * { box-sizing: border-box; }
@@ -188,6 +187,46 @@
     .hero { padding-top: 40px; }
     .switch__btn { padding: 7px 12px; font-size: 13px; }
     .topbar__inner { padding: 10px 16px; }
+  }
+  :where(a, button, [tabindex]):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+    border-radius: 5px;
+  }
+  .table-wrap { max-width:100%; overflow-x:auto; overscroll-behavior-inline:contain; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { padding:12px 14px; text-align:left; border-bottom:1px solid var(--line); }
+  th { color:var(--accent); font-size:12px; letter-spacing:.08em; text-transform:uppercase; }
+  @media (max-width: 640px) {
+    .wrap { padding-left:16px; padding-right:16px; }
+    .hero { padding-top:42px; }
+    .hero__sub { font-size:17px; }
+    .sec { padding-top:32px; }
+    .cards { grid-template-columns:1fr; }
+    .topbar__inner { align-items:flex-start; }
+  }
+  @media (max-width: 380px) {
+    .switch { width:100%; justify-content:space-between; }
+    .switch__btn { flex:1; padding-left:8px; padding-right:8px; }
+    .sec__head { align-items:flex-start; gap:10px; }
+    .sec h2 { font-size:20px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior:auto; }
+    *, *::before, *::after {
+      animation-duration:.01ms !important;
+      animation-iteration-count:1 !important;
+      transition-duration:.01ms !important;
+    }
+  }
+  @media print {
+    :root { --bg:#fff; --bg-2:#fff; --surface:#fff; --surface-2:#f3f6f4; --text:#111; --text-dim:#444; --line:#bbb; --line-strong:#888; --accent:#126b42; }
+    body { background:#fff !important; color:#111; font-size:11pt; }
+    .topbar { position:static; background:#fff; backdrop-filter:none; }
+    .switch { display:none; }
+    .lang { display:block !important; break-inside:avoid; }
+    .sec, .hero { break-inside:avoid; }
+    .wrap { max-width:none; padding:0; }
   }
 </style>
 </head>
