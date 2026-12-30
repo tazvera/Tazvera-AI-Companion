@@ -17,6 +17,7 @@ DEFAULT_TIMEOUT_SECONDS = 8.0
 # A balance does not change every second, and a chat should not hammer
 # somebody else's RPC. Fifteen seconds is short enough to feel live.
 CACHE_SECONDS = 15.0
+MAX_CACHE_ENTRIES = 256
 _CACHE: dict[tuple[str, str, str], tuple[float, "WalletSnapshot"]] = {}
 
 
@@ -59,6 +60,13 @@ def read_balance(
     if not address:
         raise WalletReadUnavailable("No wallet address is configured. Set WALLET_ADDRESS.")
 
+    # Expire old entries before lookup so one-off addresses cannot make this
+    # process-local cache grow forever.
+    now = time.monotonic()
+    for cache_key, (stored_at, _snapshot) in list(_CACHE.items()):
+        if now - stored_at >= CACHE_SECONDS:
+            _CACHE.pop(cache_key, None)
+
     # The wallet endpoint takes a network and an address: /api/wallet-balance?net=…&address=…
     cached = _CACHE.get((base_url, address, net))
     if cached and (time.monotonic() - cached[0]) < CACHE_SECONDS:
@@ -84,5 +92,8 @@ def read_balance(
         net=net,
         fetched_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
     )
+    if len(_CACHE) >= MAX_CACHE_ENTRIES:
+        oldest = min(_CACHE, key=lambda item: _CACHE[item][0])
+        _CACHE.pop(oldest, None)
     _CACHE[(base_url, address, net)] = (time.monotonic(), snapshot)
     return snapshot
