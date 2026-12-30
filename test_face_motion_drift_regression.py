@@ -8,4 +8,5 @@ def test_all_secondary_bone_controllers_assign_bounded_offsets():
     assert "baseCaptured=false" in gaze and "baseCaptured=true" in gaze
     assert "left.rotation.z=leftBase+wave" in gestures
     assert "spine.rotation.x=spineBase+amount*.08" in posture
-    assert "head.rotation.x=headBase+nod" in listening
+    assert "active=!!value" in listening
+    assert "head.rotation.x=baseX" in gaze
