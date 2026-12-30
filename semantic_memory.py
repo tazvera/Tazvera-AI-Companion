@@ -52,36 +52,44 @@ def _created_at_key(value: str) -> float:
 def _validate_vectors(
     vectors: list[list[float]], expected_count: int
 ) -> list[list[float]]:
-    if len(vectors) != expected_count:
+    try:
+        actual_count = len(vectors)
+    except (TypeError, OverflowError):
+        raise EmbeddingError("Embedding provider returned an invalid vector collection.") from None
+    if actual_count != expected_count:
         raise EmbeddingError(
-            f"Expected {expected_count} embedding vectors, got {len(vectors)}."
+            f"Expected {expected_count} embedding vectors, got {actual_count}."
         )
     if expected_count == 0:
         return []
 
-    dimension = len(vectors[0])
-    if dimension <= 0:
-        raise EmbeddingError("Embedding vectors must have positive dimension.")
-
     cleaned: list[list[float]] = []
+    dimension: int | None = None
     for index, vector in enumerate(vectors):
-        if len(vector) != dimension:
+        if isinstance(vector, (str, bytes, bytearray)):
+            raise EmbeddingError(f"Embedding at index {index} is not a numeric vector.")
+        try:
+            components = [float(component) for component in vector]
+        except (TypeError, ValueError, OverflowError):
+            raise EmbeddingError(f"Embedding at index {index} contains invalid values.") from None
+        if dimension is None:
+            dimension = len(components)
+            if dimension <= 0:
+                raise EmbeddingError("Embedding vectors must have positive dimension.")
+        elif len(components) != dimension:
             raise EmbeddingError(
                 f"Embedding dimension mismatch at index {index}: "
-                f"expected {dimension}, got {len(vector)}."
+                f"expected {dimension}, got {len(components)}."
             )
-        if any(
-            not math.isfinite(float(component)) for component in vector
-        ):
+        if any(not math.isfinite(component) for component in components):
             raise EmbeddingError(
                 f"Embedding at index {index} contains NaN or infinity."
             )
-        norm = math.sqrt(sum(float(c) * float(c) for c in vector))
+        norm = math.sqrt(sum(component * component for component in components))
         if norm == 0.0:
             raise EmbeddingError(f"Embedding at index {index} has zero norm.")
-        cleaned.append([float(c) / norm for c in vector])
+        cleaned.append([component / norm for component in components])
     return cleaned
-
 
 def cosine_similarity(left: Sequence[float], right: Sequence[float]) -> float:
     """Cosine similarity for two already L2-normalised vectors."""
