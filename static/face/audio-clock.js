@@ -36,7 +36,7 @@ export function createAudioClock(options={}){
  function read(wallMs=wall){
   if(!initialized||disposed)return 0;
   const w=finite(wallMs);
-  if(w===null||w<wall||paused)return Math.max(0,media+offset);
+  if(w===null||w<wall||paused)return clamp(media+offset,0,MAX_CLOCK_MS);
   return clamp(media+(w-wall)*rate+offset,0,MAX_CLOCK_MS);
  }
  function setPaused(value){paused=!!value}
