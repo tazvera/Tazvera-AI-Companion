@@ -18,19 +18,21 @@ export function createAvatarRuntimeLifecycle(environment=globalThis){
   return add(()=>{if(!active)return;active=false;target.removeEventListener(type,handler,options)});
  }
  function timeout(callback,delayMs){
-  if(disposed||typeof callback!=="function")return null;
+  if(disposed||typeof callback!=="function"||
+    typeof environment.setTimeout!=="function"||
+    typeof environment.clearTimeout!=="function")return null;
   const delay=Math.max(0,Math.min(120000,Number.isFinite(Number(delayMs))?Number(delayMs):0));
   const id=environment.setTimeout(()=>{timers.delete(id);if(!disposed)callback()},delay);
   timers.add(id);return id;
  }
  function clearTimeoutId(id){
-  if(id===null||id===undefined||!timers.has(id))return false;
+  if(id===null||id===undefined||!timers.has(id)||typeof environment.clearTimeout!=="function")return false;
   timers.delete(id);environment.clearTimeout(id);return true;
  }
  function dispose(){
   if(disposed)return false;
   disposed=true;
-  for(const id of timers)environment.clearTimeout(id);
+  if(typeof environment.clearTimeout==="function")for(const id of timers)environment.clearTimeout(id);
   timers.clear();
   for(let i=cleanups.length-1;i>=0;i--){try{cleanups[i]()}catch(_){cleanupErrors++}}
   cleanups.length=0;return true;
