@@ -17,6 +17,6 @@ class VisemeContractTests(unittest.TestCase):
   self.assertIn("export function getVisemeDuration",SAMPLER)
   self.assertIn("export function isVisemeTimelineComplete",SAMPLER)
  def test_runtime_normalizes_before_sampling(self):
-  self.assertIn("frames=normalizeVisemeFrames(d.frames)",INDEX)
+  self.assertIn("frames=normalizeVisemeFrames(state.visemes||[])",INDEX)
   self.assertIn("sampleViseme(frames,clock)",INDEX)
 if __name__=="__main__":unittest.main()

@@ -4,7 +4,7 @@ SOURCE=(Path(__file__).resolve().parents[1]/"static/face/conversation-state.js")
 class AvatarConversationStateTests(unittest.TestCase):
  def test_speech_start_and_stop_clear_timeline(self):
   self.assertIn('case "tazvera-talk":',SOURCE)
-  self.assertIn("if(!state.speaking){state.visemes=null;state.audioTimeMs=0}",SOURCE)
+  self.assertIn("state.visemes=null;state.audioTimeMs=0;",SOURCE)
  def test_listening_and_speech_are_explicit_fields(self):
   self.assertIn("speaking:false,listening:false",SOURCE)
   self.assertIn('case "tazvera-listening":',SOURCE)
