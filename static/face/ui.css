@@ -84,3 +84,47 @@ body.face-mode #faceBtn::after{content:"✕";font-size:20px}
 .msg .sources{display:none}
 .msg .meta{display:none}
 #f .row #look[hidden]{display:none}
+
+
+/* Accessible responsive layer: controls remain usable in narrow viewports and
+   keyboard focus is visible against the dark emerald surfaces. */
+:root {
+  --face-focus: #65e6a0;
+  --face-warning: #f09a52;
+}
+#faceBtn:focus-visible, #menuBtn:focus-visible, #drawer button:focus-visible,
+#f button:focus-visible, #f textarea:focus-visible, #f select:focus-visible,
+#drawer input:focus-visible, #drawer select:focus-visible, #drawer summary:focus-visible,
+.msg .acts button:focus-visible {
+  outline: 2px solid var(--face-focus);
+  outline-offset: 3px;
+}
+#drawer {
+  overscroll-behavior: contain;
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
+}
+#drawer .drawer__body { padding-bottom: 12px; }
+#f textarea#m { min-width: 0; max-width: 100%; }
+.msg { overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+  header { padding-left: 12px; padding-right: 12px; }
+  main { padding-left: 10px; padding-right: 10px; }
+  #f { width: calc(100% - 16px); margin-left: 8px; margin-right: 8px; }
+  #f textarea#m { font-size: 16px; }
+  #drawer { padding-left: 10px; padding-right: 10px; }
+  #drawer .prefs { gap: 8px; }
+  #drawer .prefs select { min-width: 0; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  body.face-mode #faceWrap { flex-basis: 0; }
+  body.face-mode #f { padding-top: 4px; padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+  body.face-mode #f .row #mic { width: 52px; height: 52px; flex-basis: 52px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
