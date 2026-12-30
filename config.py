@@ -7,6 +7,7 @@ Security rules (see docs/SECURITY-ARCHITECTURE.md):
 """
 
 import os
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -129,7 +130,7 @@ def _read_unit_float(value: str, name: str) -> float:
         number = float(value.strip())
     except (TypeError, ValueError):
         raise ValueError(f"Invalid float value for {name}") from None
-    if number <= 0 or number > 1:
+    if not math.isfinite(number) or number <= 0 or number > 1:
         raise ValueError(f"{name} must be in the range (0, 1]")
     return number
 
