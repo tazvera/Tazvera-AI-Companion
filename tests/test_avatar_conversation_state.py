@@ -22,3 +22,15 @@ class AvatarConversationStateTests(unittest.TestCase):
   self.assertIn("Object.freeze(next)",SOURCE)
   self.assertIn("if(disposed)return state",SOURCE)
 if __name__=="__main__":unittest.main()
+
+
+class ConversationStateStrictNumericTests(unittest.TestCase):
+ def test_null_undefined_boolean_and_blank_values_use_fallback(self):
+  self.assertIn('value===null||value===undefined',SOURCE)
+  self.assertIn('typeof value==="boolean"',SOURCE)
+  self.assertIn('typeof value==="string"&&!value.trim()',SOURCE)
+ def test_valid_numeric_values_still_clamp_to_range(self):
+  self.assertIn("Number.isFinite(number)?clamp(number,min,max):fallback",SOURCE)
+ def test_external_null_mouth_and_brow_values_do_not_force_zero(self):
+  self.assertIn("finiteRange(message.state.mouth_open,0,1,0)",SOURCE)
+  self.assertIn("finiteRange(message.state.brow_raise,0,1,0)",SOURCE)
