@@ -8,6 +8,7 @@
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const finite = value => Number.isFinite(value) ? value : 0;
 const AXES = ["x", "y", "z"];
+import {createMotionChannels} from './motion-channels.js';
 
 export function createPoseLayer(root, options = {}) {
   if (!root || typeof root.traverse !== "function") {
@@ -17,6 +18,7 @@ export function createPoseLayer(root, options = {}) {
     ? clamp(Math.abs(options.maxOffset), 0.001, Math.PI)
     : 0.35;
   const bones = new Map();
+  const channels = createMotionChannels({maxChannels:24});
   let frame = 0;
   let disposed = false;
 
@@ -40,6 +42,7 @@ export function createPoseLayer(root, options = {}) {
   function beginFrame() {
     if (disposed) return false;
     frame += 1;
+    channels.beginFrame();
     for (const entry of bones.values()) {
       entry.base.x = finite(entry.node.rotation.x);
       entry.base.y = finite(entry.node.rotation.y);
@@ -64,11 +67,25 @@ export function createPoseLayer(root, options = {}) {
     return true;
   }
 
+  function addChannel(channel,bone,axis,amount,weight=1,priority=0) {
+    const entry=getEntry(bone);
+    if(!entry||!AXES.includes(axis))return false;
+    return channels.set(channel,entry.node,axis,clamp(finite(amount),-maxOffset,maxOffset),weight,priority);
+  }
+  function removeChannel(channel){return !disposed&&channels.remove(channel)}
+  function clearChannels(){if(disposed)return false;channels.clear();return true}
   function apply() {
     if (disposed) return false;
-    for (const entry of bones.values()) {
+    const contributions=new Map();
+    for(const item of channels.compose()){
+      const key=item.bone.uuid||item.bone.name;
+      contributions.set(key,item.axes);
+    }
+    for (const [key,entry] of bones) {
+      const axes=contributions.get(key)||{};
       for (const axis of AXES) {
-        entry.node.rotation[axis] = entry.base[axis] + entry.offsets[axis];
+        const contribution=axes[axis];
+        entry.node.rotation[axis] = entry.base[axis] + entry.offsets[axis] + (contribution?contribution.value:0);
       }
     }
     return true;
@@ -76,6 +93,7 @@ export function createPoseLayer(root, options = {}) {
 
   function reset() {
     if (disposed) return false;
+    channels.clear();
     for (const entry of bones.values()) {
       entry.offsets.x = entry.offsets.y = entry.offsets.z = 0;
       for (const axis of AXES) entry.node.rotation[axis] = entry.base[axis];
@@ -86,12 +104,13 @@ export function createPoseLayer(root, options = {}) {
   function dispose() {
     if (disposed) return;
     reset();
+    channels.dispose();
     disposed = true;
     bones.clear();
   }
 
   return Object.freeze({
-    beginFrame, add, set, apply, reset, dispose,
+    beginFrame, add, set, addChannel, removeChannel, clearChannels, apply, reset, dispose,
     get frame() { return frame; },
     get size() { return bones.size; },
     get disposed() { return disposed; }
