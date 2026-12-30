@@ -28,3 +28,13 @@ class MorphControllerTests(unittest.TestCase):
         self.assertIn("base:10,emotion:20,external:30,speech:40,blink:50",SOURCE)
 
 if __name__=="__main__": unittest.main()
+
+
+class MorphControllerStrictDeltaTests(unittest.TestCase):
+    def test_frame_delta_requires_a_finite_number_type(self):
+        self.assertIn('typeof dt==="number"&&Number.isFinite(dt)', SOURCE)
+    def test_boolean_and_string_deltas_cannot_be_coerced_into_frame_time(self):
+        self.assertNotIn("const dt=Number(deltaSeconds)", SOURCE)
+        self.assertIn("const safeDt=typeof dt===\"number\"", SOURCE)
+    def test_valid_numeric_delta_remains_bounded(self):
+        self.assertIn("clamp(dt,0,.05)", SOURCE)
