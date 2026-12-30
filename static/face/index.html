@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import {namaste} from '/static/face/namaste.js';
 import {createHumanPresence} from '/static/face/presence.js';
+import {createGaze} from '/static/face/gaze.js';
 import {GLTFLoader} from '/static/face/lib/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from '/static/face/lib/libs/meshopt_decoder.module.js';
 const R=new THREE.WebGLRenderer({antialias:false,alpha:true,powerPreference:"low-power"});R.setPixelRatio(1);document.body.appendChild(R.domElement);
@@ -15,7 +16,7 @@ const sun=new THREE.DirectionalLight(0xfff1e0,1.8);sun.position.set(1,2,3);S.add
 function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}
 addEventListener('resize',size);size();
 const L=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-let greet,greetT=0,mixer,acts={},now,faces=[],frames=null,clock=0,talking=false,mouthGoal=0,nextBlink=2,blinkEnd=0,presence;
+let greet,greetT=0,mixer,acts={},now,faces=[],frames=null,clock=0,talking=false,mouthGoal=0,nextBlink=2,blinkEnd=0,presence,gaze,expressions,listening;
 function play(n,once){const a=acts[n];if(!a||a===now)return;a.reset();a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat);a.clampWhenFinished=once;if(now)now.fadeOut(.4);a.fadeIn(.4).play();now=a}
 const morph={};
 function set(n,v){morph[n]=(morph[n]||0)+(v-(morph[n]||0))*.4;for(const m of faces){const i=m.morphTargetDictionary[n];if(i!==undefined)m.morphTargetInfluences[i]=morph[n]}}
@@ -25,6 +26,7 @@ Promise.all([L.loadAsync('/static/face/person.glb'),L.loadAsync('/static/face/mo
  mixer=new THREE.AnimationMixer(man);
  for(const c of m.animations)acts[c.name]=mixer.clipAction(c);
  presence=createHumanPresence(man,THREE);
+ gaze=createGaze(man);
  mixer.addEventListener('finished',()=>play('idle_breathe'));
  play('idle_breathe');mixer.update(.5);greet=namaste(man);man.updateMatrixWorld(true);
  let head;man.traverse(o=>{if(!head&&o.isBone&&/head/i.test(o.name))head=o});
@@ -37,7 +39,7 @@ let last=0;
 R.setAnimationLoop(now_=>{
  if(document.hidden||now_-last<41)return;last=now_;
  const dt=timer.getDelta();t+=dt;
- if(mixer){mixer.update(dt);if(presence){presence.setState({speaking:talking||!!frames,energy:talking?.65:.25});presence.update(dt);}
+ if(mixer){mixer.update(dt);if(presence){presence.setState({speaking:talking||!!frames,energy:talking?.65:.25});presence.update(dt);gaze.update(dt);}
   if(greet){greetT+=Math.min(dt,.05);greet(Math.max(0,Math.min(1,greetT/.8,(4-greetT)/.8)));if(greetT>4||talking||frames)greet=null}
   let open=mouthGoal;
   if(frames){let f;for(const x of frames){if(x.time_ms>clock)break;f=x}open=f?f.mouth_open:0}
