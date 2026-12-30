@@ -18,6 +18,8 @@ import {createMotionPolicy} from '/static/face/motion-policy.js';
 import {createMorphController} from '/static/face/morph-controller.js';
 import {GLTFLoader} from '/static/face/lib/loaders/GLTFLoader.js';
 import {createAnimationController} from '/static/face/animation-controller.js';
+import {frameAvatarCamera} from '/static/face/camera-framing.js';
+import {createRendererSizer} from '/static/face/renderer-sizing.js';
 import {MeshoptDecoder} from '/static/face/lib/libs/meshopt_decoder.module.js';
 const R=new THREE.WebGLRenderer({antialias:false,alpha:true,powerPreference:"low-power"});let contextLost=false;
 function onContextLost(event){event.preventDefault();contextLost=true;}
@@ -26,15 +28,15 @@ R.domElement.addEventListener('webglcontextlost',onContextLost,false);R.domEleme
 const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(26,1,.05,20);
 S.add(new THREE.HemisphereLight(0xffffff,0x445544,2));
 const sun=new THREE.DirectionalLight(0xfff1e0,1.8);sun.position.set(1,2,3);S.add(sun);
-function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}
-addEventListener('resize',size);size();
+let rendererSizer;function size(){if(rendererSizer)rendererSizer.resize();if(avatarModel)frameAvatarCamera(avatarModel,C,THREE)}
+rendererSizer=createRendererSizer(R,C,document.body,window,{maxPixelRatio:1.5});addEventListener('resize',size,{passive:true});
 const L=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-let poseLayer,morphs,animation,greet,greetT=0,mixer,acts={},now,faces=[],frames=null,clock=0,talking=false,mouthGoal=0,nextBlink=2,blinkStart=-1,blinkEnd=0,presence,gaze,expressions,listening,gestures,posture;
+let avatarModel=null,poseLayer,morphs,animation,greet,greetT=0,mixer,acts={},now,faces=[],frames=null,clock=0,talking=false,mouthGoal=0,nextBlink=2,blinkStart=-1,blinkEnd=0,presence,gaze,expressions,listening,gestures,posture;
 function play(n,once){return animation?animation.play(n,{once:!!once}):false}
 
 let loadTimeoutId;const loadTimeout=new Promise((_,reject)=>{loadTimeoutId=setTimeout(()=>reject(new Error('Avatar assets timed out')),20000)});
 Promise.race([Promise.all([L.loadAsync('/static/face/person.glb'),L.loadAsync('/static/face/moves.glb')]),loadTimeout]).then(([p,m])=>{
- const man=p.scene;S.add(man);
+ const man=p.scene;avatarModel=man;S.add(man);
  man.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.morphTargetDictionary)faces.push(o)}});
  mixer=new THREE.AnimationMixer(man);animation=createAnimationController(mixer,m.animations,THREE);
  poseLayer=createPoseLayer(man);morphs=createMorphController(man);presence=createHumanPresence(man,THREE,poseLayer);posture=createPosture(man,poseLayer);gestures=createGestures(man,poseLayer);
@@ -43,8 +45,7 @@ Promise.race([Promise.all([L.loadAsync('/static/face/person.glb'),L.loadAsync('/
  mixer.addEventListener('finished',()=>play('idle_breathe'));
  play('idle_breathe');mixer.update(.5);greet=namaste(man);man.updateMatrixWorld(true);
  let head;man.traverse(o=>{if(!head&&o.isBone&&/head/i.test(o.name))head=o});
- const h=head.getWorldPosition(new THREE.Vector3());
- C.position.set(h.x,h.y-.13,h.z+2.15);C.lookAt(h.x,h.y-.18,h.z);
+ frameAvatarCamera(man,C,THREE);
  document.getElementById('mouth').remove();
 }).catch(e=>{document.getElementById('mouth').textContent='चेहरा लोड नहीं हुआ';document.getElementById('mouth').setAttribute('role','alert');console.error(e)}).finally(()=>clearTimeout(loadTimeoutId));
 const timer=new THREE.Clock();const motion=createMotionPolicy();let t=0;
@@ -68,7 +69,7 @@ R.setAnimationLoop(now_=>{
  }
  R.render(S,C);
 });
-addEventListener('pagehide',()=>{R.domElement.removeEventListener('webglcontextlost',onContextLost);R.domElement.removeEventListener('webglcontextrestored',onContextRestored);document.removeEventListener('visibilitychange',onVisibilityChange);motion.dispose();if(gaze)gaze.dispose();if(poseLayer)poseLayer.dispose();if(morphs)morphs.dispose();if(animation)animation.dispose();R.setAnimationLoop(null);R.dispose()},{once:true});
+addEventListener('pagehide',()=>{R.domElement.removeEventListener('webglcontextlost',onContextLost);R.domElement.removeEventListener('webglcontextrestored',onContextRestored);document.removeEventListener('visibilitychange',onVisibilityChange);removeEventListener('resize',size);if(rendererSizer)rendererSizer.dispose();motion.dispose();if(gaze)gaze.dispose();if(poseLayer)poseLayer.dispose();if(morphs)morphs.dispose();if(animation)animation.dispose();R.setAnimationLoop(null);R.dispose()},{once:true});
 addEventListener('message',ev=>{if(!isTrustedAvatarMessage(ev,parent,location.origin))return;const d=ev.data;
  if(d.type==='tazvera-visemes'){frames=normalizeVisemeFrames(d.frames);clock=0;play('talk')}
  else if(d.type==='tazvera-audio-clock'){const ms=normalizeAudioClock(d.time_ms);if(ms!==null)clock=ms}
