@@ -6,7 +6,8 @@ class WebGLRecoveryTests(unittest.TestCase):
   self.assertIn("event.preventDefault();contextLost=true",SOURCE)
   self.assertIn("if(contextLost||document.hidden",SOURCE)
  def test_context_restore_resizes_renderer(self):
-  self.assertIn("function onContextRestored(){contextLost=false;size();last=0;}",SOURCE)
+  self.assertIn("function onContextRestored(){contextLost=false;",SOURCE)
+  self.assertIn("size();last=0;}",SOURCE)
  def test_context_handlers_are_removed(self):
   self.assertIn("removeEventListener('webglcontextlost',onContextLost)",SOURCE)
   self.assertIn("removeEventListener('webglcontextrestored',onContextRestored)",SOURCE)

@@ -23,7 +23,7 @@ class AvatarIdleRuntimeTests(unittest.TestCase):
   self.assertNotIn("nextBlink",INDEX)
  def test_scheduler_runs_inside_active_render_path(self):
   self.assertIn("idleScheduler.schedule(now_)",INDEX)
-  self.assertIn("if(contextLost||document.hidden||now_-last<41)return",INDEX)
+  self.assertIn("if(contextLost||document.hidden)return;if(now_-last<41)",INDEX)
  def test_scheduler_is_disposed_on_pagehide(self): self.assertIn("idleScheduler.dispose()",INDEX)
  def test_scheduler_prevents_overlapping_actions(self): self.assertIn("time<active.endsAt",SCHED)
  def test_scheduler_enforces_per_action_cooldowns(self): self.assertIn("history.get(a.id)",SCHED)
