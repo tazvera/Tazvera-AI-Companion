@@ -3,7 +3,7 @@
  * Applies small, bounded secondary motion after the GLTF mixer update.
  * It never reads camera or microphone data; inputs are explicit UI state.
  */
-export function createHumanPresence(man, THREE) {
+export function createHumanPresence(man, THREE, poseLayer = null) {
   const find = (pattern) => {
     let match = null;
     man.traverse((node) => {
@@ -42,10 +42,10 @@ export function createHumanPresence(man, THREE) {
     // These are intentionally restrained secondary motions, not a replacement
     // for the authored animation clips. The mixer is updated before this method.
     // Head rotation is owned by gaze.js so gaze and listening nods compose.
-    if (neck) neck.rotation.z += Math.sin(elapsed * 0.31) * 0.0015;
-    if (spine) spine.rotation.z += sway * 0.08;
-    if (leftArm) leftArm.rotation.z += gesturePhase * Math.sin(elapsed * 2.4) * 0.045;
-    if (rightArm) rightArm.rotation.z -= gesturePhase * Math.sin(elapsed * 2.4 + 0.35) * 0.045;
+    if (neck) { const offset = Math.sin(elapsed * 0.31) * 0.0015; if (poseLayer) poseLayer.add(neck, 'z', offset); else neck.rotation.z += offset; }
+    if (spine) { const offset = sway * 0.08; if (poseLayer) poseLayer.add(spine, 'z', offset); else spine.rotation.z += offset; }
+    if (leftArm) { const offset = gesturePhase * Math.sin(elapsed * 2.4) * 0.045; if (poseLayer) poseLayer.add(leftArm, 'z', offset); else leftArm.rotation.z += offset; }
+    if (rightArm) { const offset = -gesturePhase * Math.sin(elapsed * 2.4 + 0.35) * 0.045; if (poseLayer) poseLayer.add(rightArm, 'z', offset); else rightArm.rotation.z += offset; }
   }
 
   return { update, setState };
