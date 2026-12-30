@@ -11,7 +11,8 @@ export function createAvatarRuntimeLifecycle(environment=globalThis){
   return ()=>{const index=cleanups.indexOf(disposer);if(index<0)return false;cleanups.splice(index,1);try{disposer()}catch(_){cleanupErrors++}return true};
  }
  function listen(target,type,handler,options){
-  if(disposed||!target||typeof target.addEventListener!=="function"||typeof handler!=="function")return ()=>false;
+  if(disposed||!target||typeof target.addEventListener!=="function"||
+    typeof target.removeEventListener!=="function"||typeof handler!=="function")return ()=>false;
   target.addEventListener(type,handler,options);
   let active=true;
   return add(()=>{if(!active)return;active=false;target.removeEventListener(type,handler,options)});
