@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 # Safety valve: refuse new keys when every slot is occupied by a live window.
 # Expired windows are pruned before the capacity check.
 MAX_TRACKED_KEYS = 10_000
+MAX_KEY_LENGTH = 256
 
 
 @dataclass
@@ -54,8 +55,10 @@ class FixedWindowRateLimiter:
         """
         if not isinstance(key, str):
             raise TypeError("rate limit key must be a string")
-        if not key:
-            raise ValueError("rate limit key must not be empty")
+        if not key.strip():
+            raise ValueError("rate limit key must not be empty or whitespace")
+        if len(key) > MAX_KEY_LENGTH:
+            raise ValueError(f"rate limit key must not exceed {MAX_KEY_LENGTH} characters")
 
         raw_now = self.clock()
         if isinstance(raw_now, bool) or not isinstance(raw_now, (int, float)):
