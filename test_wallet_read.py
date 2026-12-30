@@ -122,3 +122,16 @@ def test_the_wiring_is_written_down():
         assert setting in doc
     assert "RPC_BNB" in doc
     assert "read-only" in doc
+
+
+def test_wallet_read_rejects_invalid_timeout_before_network_access(monkeypatch):
+    import wallet_read
+    from wallet_read import WalletReadUnavailable, read_balance
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("network must not be called for an invalid timeout")
+
+    monkeypatch.setattr(wallet_read.urllib.request, "urlopen", forbidden)
+    for timeout in (0, -1, float("nan"), float("inf"), True, "5"):
+        with pytest.raises(WalletReadUnavailable, match="timeout"):
+            read_balance("https://wallet.example/api", "0xabc", timeout=timeout)

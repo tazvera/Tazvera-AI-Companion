@@ -6,6 +6,7 @@ is not set — a half-configured wallet must say so rather than guess.
 """
 
 import json
+import math
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -58,6 +59,11 @@ def read_balance(
         )
     if not address:
         raise WalletReadUnavailable("No wallet address is configured. Set WALLET_ADDRESS.")
+
+    if isinstance(timeout, bool) or not isinstance(timeout, (int, float)):
+        raise WalletReadUnavailable("Wallet read timeout must be a positive finite number.")
+    if not math.isfinite(timeout) or timeout <= 0:
+        raise WalletReadUnavailable("Wallet read timeout must be a positive finite number.")
 
     # The wallet endpoint takes a network and an address: /api/wallet-balance?net=…&address=…
     cached = _CACHE.get((base_url, address, net))
