@@ -7,18 +7,20 @@ per process — a multi-worker or multi-instance deployment needs a shared
 store (Redis or similar) instead.
 """
 
+import math
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-# Safety valve: stop the counter dict from growing without bound if a lot of
-# distinct keys arrive. Expired windows are dropped when this is reached.
+# Safety valve: refuse new keys when every slot is occupied by a live window.
+# Expired windows are pruned before the capacity check.
 MAX_TRACKED_KEYS = 10_000
 
 
 @dataclass
 class FixedWindowRateLimiter:
-    """Allow at most ``limit`` requests per ``window_seconds`` per key."""
+    """Allow at most limit requests per window_seconds per key."""
 
     limit: int
     window_seconds: int
@@ -26,42 +28,71 @@ class FixedWindowRateLimiter:
     _counters: dict[str, tuple[float, int]] = field(
         default_factory=dict, repr=False
     )
+    _lock: threading.Lock = field(
+        default_factory=threading.Lock, init=False, repr=False
+    )
 
     def __post_init__(self) -> None:
+        if isinstance(self.limit, bool) or not isinstance(self.limit, int):
+            raise TypeError("rate limit must be an integer")
         if self.limit <= 0:
             raise ValueError("rate limit must be greater than zero")
+        if isinstance(self.window_seconds, bool) or not isinstance(self.window_seconds, int):
+            raise TypeError("rate limit window must be an integer")
         if self.window_seconds <= 0:
             raise ValueError("rate limit window must be greater than zero")
+        if not callable(self.clock):
+            raise TypeError("clock must be callable")
 
     def check(self, key: str) -> tuple[bool, int]:
-        """Count one request for ``key``.
+        """Count one request for key.
 
-        Returns ``(allowed, retry_after_seconds)``. ``retry_after_seconds``
-        is 0 when the request is allowed.
+        Returns (allowed, retry_after_seconds). retry_after_seconds is 0
+        when allowed. When capacity is exhausted, new keys are refused until
+        an existing window expires; this bounds memory even if a client sends
+        a fresh key on every request.
         """
-        now = self.clock()
-        window_start, count = self._counters.get(key, (now, 0))
+        if not isinstance(key, str):
+            raise TypeError("rate limit key must be a string")
+        if not key:
+            raise ValueError("rate limit key must not be empty")
 
-        if now - window_start >= self.window_seconds:
-            window_start, count = now, 0
+        now = float(self.clock())
+        if not math.isfinite(now):
+            raise ValueError("rate limiter clock must return a finite number")
 
-        if count >= self.limit:
-            elapsed = now - window_start
-            retry_after = max(1, int(round(self.window_seconds - elapsed)))
-            return False, retry_after
+        with self._lock:
+            current = self._counters.get(key)
+            if current is None:
+                if len(self._counters) >= MAX_TRACKED_KEYS:
+                    self._prune(now)
+                if len(self._counters) >= MAX_TRACKED_KEYS:
+                    earliest_expiry = min(
+                        start + self.window_seconds
+                        for start, _count in self._counters.values()
+                    )
+                    return False, max(1, math.ceil(earliest_expiry - now))
+                window_start, count = now, 0
+            else:
+                window_start, count = current
+                if now - window_start >= self.window_seconds:
+                    window_start, count = now, 0
 
-        self._counters[key] = (window_start, count + 1)
-        self._prune(now)
-        return True, 0
+            if count >= self.limit:
+                elapsed = now - window_start
+                retry_after = max(1, math.ceil(self.window_seconds - elapsed))
+                return False, retry_after
+
+            self._counters[key] = (window_start, count + 1)
+            return True, 0
 
     def reset(self) -> None:
         """Forget every counter (used by tests and on shutdown)."""
-        self._counters.clear()
+        with self._lock:
+            self._counters.clear()
 
     def _prune(self, now: float) -> None:
-        if len(self._counters) <= MAX_TRACKED_KEYS:
-            return
-
+        """Drop expired windows. Caller must hold the lock."""
         expired = [
             key
             for key, (window_start, _count) in self._counters.items()
