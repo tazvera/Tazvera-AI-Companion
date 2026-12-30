@@ -74,13 +74,13 @@ R.setAnimationLoop(now_=>{
  R.render(S,C);
 });
 addEventListener('pagehide',()=>{R.domElement.removeEventListener('webglcontextlost',onContextLost);R.domElement.removeEventListener('webglcontextrestored',onContextRestored);document.removeEventListener('visibilitychange',onVisibilityChange);removeEventListener('resize',size);if(rendererSizer)rendererSizer.dispose();motion.dispose();avatarStatus.dispose();avatarConversation.dispose();if(avatarControls)avatarControls.dispose();if(gaze)gaze.dispose();if(poseLayer)poseLayer.dispose();if(morphs)morphs.dispose();if(animation)animation.dispose();R.setAnimationLoop(null);R.dispose()},{once:true});
-addEventListener('message',ev=>{if(!isTrustedAvatarMessage(ev,parent,location.origin))return;const d=ev.data;avatarConversation.dispatch(d);
- if(d.type==='tazvera-visemes'){frames=normalizeVisemeFrames(d.frames);clock=0;play('talk')}
- else if(d.type==='tazvera-audio-clock'){const ms=normalizeAudioClock(d.time_ms);if(ms!==null)clock=ms}
- else if(d.type==='tazvera-talk'){talking=!!d.on;if(presence)presence.setState({speaking:talking});if(posture)posture.setMode(talking?'speaking':'neutral');if(gestures)gestures.setSpeaking(talking);play(talking?'talk':'idle_breathe')}
- else if(d.type==='tazvera-listening'){if(listening)listening.setListening(!!d.on);if(gaze)gaze.setListening(!!d.on);if(presence)presence.setState({listening:!!d.on});if(posture)posture.setMode(d.on?'listening':'neutral')}
- else if(d.type==='tazvera-emotion'){if(expressions)expressions.setEmotion(d.emotion)}
+addEventListener('message',ev=>{if(!isTrustedAvatarMessage(ev,parent,location.origin))return;const d=ev.data;const state=avatarConversation.dispatch(d);
+ if(d.type==='tazvera-visemes'){frames=normalizeVisemeFrames(state.visemes||[]);clock=state.audioTimeMs;talking=state.speaking;play('talk')}
+ else if(d.type==='tazvera-audio-clock'){clock=state.audioTimeMs}
+ else if(d.type==='tazvera-talk'){talking=state.speaking;if(presence)presence.setState({speaking:talking});if(posture)posture.setMode(talking?'speaking':'neutral');if(gestures)gestures.setSpeaking(talking);play(talking?'talk':'idle_breathe')}
+ else if(d.type==='tazvera-listening'){if(listening)listening.setListening(state.listening);if(gaze)gaze.setListening(state.listening);if(presence)presence.setState({listening:state.listening});if(posture)posture.setMode(state.listening?'listening':'neutral')}
+ else if(d.type==='tazvera-emotion'){if(expressions)expressions.setEmotion(state.emotion)}
  else if(d.type==='tazvera-visemes-stop'){frames=null;clock=0;mouthGoal=0;talking=false;if(presence)presence.setState({speaking:false,energy:0});if(gestures)gestures.setSpeaking(false);if(posture)posture.setMode('neutral');play('idle_breathe')}
- else if(d.type==='tazvera-state'&&d.state){const mouth=Number(d.state.mouth_open),brow=Number(d.state.brow_raise);mouthGoal=Number.isFinite(mouth)?Math.max(0,Math.min(1,mouth)):0;if(morphs)morphs.set('external','AK_03_BrowInnerUp',Number.isFinite(brow)?Math.max(0,Math.min(1,brow)):0)}
+ else if(d.type==='tazvera-state'&&d.state){mouthGoal=state.mouthOpen;if(morphs)morphs.set('external','AK_03_BrowInnerUp',state.browRaise)}
 });
 </script></body></html>
