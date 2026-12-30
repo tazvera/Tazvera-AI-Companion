@@ -43,11 +43,7 @@ export function createHumanPresence(man, THREE) {
 
     // These are intentionally restrained secondary motions, not a replacement
     // for the authored animation clips. The mixer is updated before this method.
-    if (head) {
-      const rest = base.get(head);
-      head.rotation.y = rest.y + sway * 0.16;
-      head.rotation.x = rest.x + breath * 0.35 + nod;
-    }
+    // Head rotation is owned by gaze.js so gaze and listening nods compose.
     if (neck) neck.rotation.z = base.get(neck).z + Math.sin(elapsed * 0.31) * 0.0015;
     if (spine) spine.rotation.z = base.get(spine).z + sway * 0.08;
     if (leftArm) leftArm.rotation.z = base.get(leftArm).z + gesturePhase * Math.sin(elapsed * 2.4) * 0.045;
