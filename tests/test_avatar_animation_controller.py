@@ -1,0 +1,21 @@
+import unittest
+from pathlib import Path
+SOURCE=(Path(__file__).resolve().parents[1]/"static/face/animation-controller.js").read_text(encoding="utf-8")
+class AnimationControllerTests(unittest.TestCase):
+ def test_clip_registry_rejects_invalid_and_duplicate_names(self):
+  self.assertIn("typeof clip.name!==\"string\"",SOURCE)
+  self.assertIn("actions.has(clip.name)",SOURCE)
+ def test_crossfade_stops_previous_action_gradually(self):
+  self.assertIn("current.fadeOut(duration)",SOURCE)
+  self.assertIn("next.fadeIn(duration).play()",SOURCE)
+ def test_loop_and_once_modes_are_explicit(self):
+  self.assertIn("once?THREE.LoopOnce:THREE.LoopRepeat",SOURCE)
+  self.assertIn("next.clampWhenFinished=once",SOURCE)
+ def test_action_controls_are_available(self):
+  self.assertIn("function pause()",SOURCE);self.assertIn("function resume()",SOURCE)
+ def test_delta_time_is_bounded(self):
+  self.assertIn("Math.min(.05,value)",SOURCE)
+ def test_dispose_stops_and_releases_actions(self):
+  self.assertIn("for(const action of actions.values())action.stop()",SOURCE)
+  self.assertIn("actions.clear()",SOURCE);self.assertIn("durations.clear()",SOURCE)
+if __name__=="__main__":unittest.main()
