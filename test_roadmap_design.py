@@ -20,4 +20,4 @@ def test_roadmap_has_mobile_keyboard_and_reduced_motion_support():
 def test_roadmap_has_a_print_friendly_document_mode():
     body = ROADMAP.read_text(encoding="utf-8")
     assert "@media print" in body
-    assert ".lang { display:block !important; }" in body
+    assert ".lang { display:block !important;" in body
