@@ -348,7 +348,17 @@ class LocalModelProvider:
                     piece = json.loads(text)
                 except json.JSONDecodeError:
                     continue
+                if not isinstance(piece, dict):
+                    self.breaker.record_failure()
+                    raise LocalProviderUnavailableError(
+                        "Local Ollama runtime returned an unexpected streaming response."
+                    )
                 chunk = piece.get("response") or ""
+                if not isinstance(chunk, str):
+                    self.breaker.record_failure()
+                    raise LocalProviderUnavailableError(
+                        "Local Ollama runtime returned an invalid streaming chunk."
+                    )
                 if chunk:
                     produced = True
                     yield chunk

@@ -395,3 +395,15 @@ def test_local_provider_rejects_non_finite_and_non_numeric_timeouts():
 def test_invalid_local_provider_ports_and_hosts_are_refused(url):
     with pytest.raises(LocalProviderSecurityError, match="invalid port|port must"):
         validate_loopback_url(url)
+
+
+@pytest.mark.parametrize("line", [b"[]\n", b'"text"\n', b"null\n", b'{"response": 42}\n'])
+def test_stream_rejects_non_object_or_non_text_chunks(monkeypatch, line):
+    class StreamResponse:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def __iter__(self): return iter([line])
+
+    monkeypatch.setattr(local_provider.urllib.request, "urlopen", lambda *a, **k: StreamResponse())
+    with pytest.raises(LocalProviderUnavailableError, match="streaming response|streaming chunk"):
+        list(provider().generate_stream("hello", "en"))
