@@ -42,3 +42,14 @@ class AudioClockInvalidInputRegressionTests(unittest.TestCase):
  def test_reset_and_sample_share_strict_numeric_normalizer(self):
   self.assertIn("const m=finite(mediaMs),w=finite(wallMs)",SOURCE)
   self.assertIn("m===null||w===null",SOURCE)
+
+
+class AudioClockTimeBoundaryTests(unittest.TestCase):
+ def test_reset_rejects_media_and_wall_times_outside_bounds(self):
+  self.assertIn("m>MAX_CLOCK_MS||w<0",SOURCE)
+ def test_samples_reject_media_times_beyond_ten_minutes(self):
+  self.assertIn("m>MAX_CLOCK_MS||w<0||w<lastSample",SOURCE)
+ def test_read_never_advances_beyond_supported_viseme_window(self):
+  self.assertIn("clamp(media+(w-wall)*rate+offset,0,MAX_CLOCK_MS)",SOURCE)
+ def test_clock_limit_matches_viseme_window(self):
+  self.assertIn("MAX_CLOCK_MS=10*60*1000",SOURCE)
