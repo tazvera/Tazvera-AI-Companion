@@ -27,12 +27,12 @@ export function createAvatarRuntimeLifecycle(environment=globalThis){
  }
  function clearTimeoutId(id){
   if(id===null||id===undefined||!timers.has(id)||typeof environment.clearTimeout!=="function")return false;
-  timers.delete(id);environment.clearTimeout(id);return true;
+  timers.delete(id);try{environment.clearTimeout(id)}catch(_){cleanupErrors++;return false}return true;
  }
  function dispose(){
   if(disposed)return false;
   disposed=true;
-  if(typeof environment.clearTimeout==="function")for(const id of timers)environment.clearTimeout(id);
+  if(typeof environment.clearTimeout==="function")for(const id of timers){try{environment.clearTimeout(id)}catch(_){cleanupErrors++}}
   timers.clear();
   for(let i=cleanups.length-1;i>=0;i--){try{cleanups[i]()}catch(_){cleanupErrors++}}
   cleanups.length=0;return true;
