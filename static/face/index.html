@@ -23,6 +23,7 @@ import {createRendererSizer} from '/static/face/renderer-sizing.js';
 import {createAvatarStatus} from '/static/face/avatar-status.js';
 import {createAvatarConversationState} from '/static/face/conversation-state.js';
 import {inspectAvatarRig,formatAvatarRigReport} from '/static/face/rig-diagnostics.js';
+import {createAvatarControls} from '/static/face/avatar-controls.js';
 import {MeshoptDecoder} from '/static/face/lib/libs/meshopt_decoder.module.js';
 const R=new THREE.WebGLRenderer({antialias:false,alpha:true,powerPreference:"low-power"});let contextLost=false;
 function onContextLost(event){event.preventDefault();contextLost=true;}
@@ -34,7 +35,7 @@ const sun=new THREE.DirectionalLight(0xfff1e0,1.8);sun.position.set(1,2,3);S.add
 let rendererSizer;function size(){if(rendererSizer)rendererSizer.resize();if(avatarModel)frameAvatarCamera(avatarModel,C,THREE)}
 rendererSizer=createRendererSizer(R,C,document.body,window,{maxPixelRatio:1.5});addEventListener('resize',size,{passive:true});
 const L=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-let avatarModel=null,poseLayer,morphs,animation,greet,greetT=0,mixer,acts={},now,faces=[],frames=null,clock=0,talking=false,mouthGoal=0,nextBlink=2,blinkStart=-1,blinkEnd=0,presence,gaze,expressions,listening,gestures,posture;
+let avatarModel=null,avatarControls,userPaused=false,poseLayer,morphs,animation,greet,greetT=0,mixer,acts={},now,faces=[],frames=null,clock=0,talking=false,mouthGoal=0,nextBlink=2,blinkStart=-1,blinkEnd=0,presence,gaze,expressions,listening,gestures,posture;
 function play(n,once){return animation?animation.play(n,{once:!!once}):false}
 
 const avatarStatus=createAvatarStatus(document.getElementById('mouth'));let loadTimeoutId;const loadTimeout=new Promise((_,reject)=>{loadTimeoutId=setTimeout(()=>reject(new Error('Avatar assets timed out')),20000)});
@@ -44,7 +45,7 @@ Promise.race([Promise.all([L.loadAsync('/static/face/person.glb'),L.loadAsync('/
  mixer=new THREE.AnimationMixer(man);animation=createAnimationController(mixer,m.animations,THREE);
  poseLayer=createPoseLayer(man);morphs=createMorphController(man);presence=createHumanPresence(man,THREE,poseLayer);posture=createPosture(man,poseLayer);gestures=createGestures(man,poseLayer);
  expressions=createExpressions(man,morphs);listening=createListening(man);
- gaze=createGaze(man,poseLayer);
+ gaze=createGaze(man,poseLayer);avatarControls=createAvatarControls({onPauseChange(value){userPaused=value},onRecenter(){if(gaze)gaze.recenter()}});
  mixer.addEventListener('finished',()=>play('idle_breathe'));
  play('idle_breathe');mixer.update(.5);greet=namaste(man);man.updateMatrixWorld(true);
  let head;man.traverse(o=>{if(!head&&o.isBone&&/head/i.test(o.name))head=o});
@@ -57,7 +58,7 @@ function onVisibilityChange(){wasHidden=document.hidden;last=0;if(wasHidden){tim
 document.addEventListener('visibilitychange',onVisibilityChange);
 R.setAnimationLoop(now_=>{
  if(contextLost||document.hidden||now_-last<41)return;last=now_;if(wasHidden){wasHidden=false;timer.start();return;}
- const dt=motion.getDelta(timer.getDelta());t+=dt;
+ const dt=userPaused?0:motion.getDelta(timer.getDelta());t+=dt;
  if(mixer){if(animation)animation.update(dt);else mixer.update(dt);if(poseLayer)poseLayer.beginFrame();if(presence){presence.setState({speaking:talking||!!frames,energy:talking?.65:.25});presence.update(dt);posture.update(dt);gestures.update(dt);expressions.update(dt);listening.update(dt);gaze.update(dt);}if(poseLayer)poseLayer.apply();
   if(greet){greetT+=Math.min(dt,.05);greet(Math.max(0,Math.min(1,greetT/.8,(4-greetT)/.8)));if(greetT>4||talking||frames)greet=null}
   let open=mouthGoal;
@@ -72,7 +73,7 @@ R.setAnimationLoop(now_=>{
  }
  R.render(S,C);
 });
-addEventListener('pagehide',()=>{R.domElement.removeEventListener('webglcontextlost',onContextLost);R.domElement.removeEventListener('webglcontextrestored',onContextRestored);document.removeEventListener('visibilitychange',onVisibilityChange);removeEventListener('resize',size);if(rendererSizer)rendererSizer.dispose();motion.dispose();avatarStatus.dispose();avatarConversation.dispose();if(gaze)gaze.dispose();if(poseLayer)poseLayer.dispose();if(morphs)morphs.dispose();if(animation)animation.dispose();R.setAnimationLoop(null);R.dispose()},{once:true});
+addEventListener('pagehide',()=>{R.domElement.removeEventListener('webglcontextlost',onContextLost);R.domElement.removeEventListener('webglcontextrestored',onContextRestored);document.removeEventListener('visibilitychange',onVisibilityChange);removeEventListener('resize',size);if(rendererSizer)rendererSizer.dispose();motion.dispose();avatarStatus.dispose();avatarConversation.dispose();if(avatarControls)avatarControls.dispose();if(gaze)gaze.dispose();if(poseLayer)poseLayer.dispose();if(morphs)morphs.dispose();if(animation)animation.dispose();R.setAnimationLoop(null);R.dispose()},{once:true});
 addEventListener('message',ev=>{if(!isTrustedAvatarMessage(ev,parent,location.origin))return;const d=ev.data;avatarConversation.dispatch(d);
  if(d.type==='tazvera-visemes'){frames=normalizeVisemeFrames(d.frames);clock=0;play('talk')}
  else if(d.type==='tazvera-audio-clock'){const ms=normalizeAudioClock(d.time_ms);if(ms!==null)clock=ms}
