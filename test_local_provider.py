@@ -390,3 +390,8 @@ def test_local_provider_rejects_non_finite_and_non_numeric_timeouts():
     for timeout in (float("nan"), float("inf"), float("-inf"), True, "5"):
         with pytest.raises(ValueError, match="AI_TIMEOUT_SECONDS"):
             provider(timeout_seconds=timeout)
+
+@pytest.mark.parametrize("url", ["http://127.0.0.1:0", "http://127.0.0.1:65536", "http://127.0.0.1:notaport", "http://[::1"])
+def test_invalid_local_provider_ports_and_hosts_are_refused(url):
+    with pytest.raises(LocalProviderSecurityError, match="invalid port|port must"):
+        validate_loopback_url(url)
