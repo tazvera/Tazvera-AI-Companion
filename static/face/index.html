@@ -22,6 +22,7 @@ import {frameAvatarCamera} from '/static/face/camera-framing.js';
 import {createRendererSizer} from '/static/face/renderer-sizing.js';
 import {createAvatarStatus} from '/static/face/avatar-status.js';
 import {createAvatarConversationState} from '/static/face/conversation-state.js';
+import {inspectAvatarRig,formatAvatarRigReport} from '/static/face/rig-diagnostics.js';
 import {MeshoptDecoder} from '/static/face/lib/libs/meshopt_decoder.module.js';
 const R=new THREE.WebGLRenderer({antialias:false,alpha:true,powerPreference:"low-power"});let contextLost=false;
 function onContextLost(event){event.preventDefault();contextLost=true;}
@@ -38,7 +39,7 @@ function play(n,once){return animation?animation.play(n,{once:!!once}):false}
 
 const avatarStatus=createAvatarStatus(document.getElementById('mouth'));let loadTimeoutId;const loadTimeout=new Promise((_,reject)=>{loadTimeoutId=setTimeout(()=>reject(new Error('Avatar assets timed out')),20000)});
 Promise.race([Promise.all([L.loadAsync('/static/face/person.glb'),L.loadAsync('/static/face/moves.glb')]),loadTimeout]).then(([p,m])=>{
- const man=p.scene;avatarModel=man;S.add(man);
+ const man=p.scene;avatarModel=man;S.add(man);const rigReport=inspectAvatarRig(man,m.animations);console.info(formatAvatarRigReport(rigReport));if(rigReport.warnings.length)console.warn('Avatar rig diagnostics',rigReport.warnings);
  man.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.morphTargetDictionary)faces.push(o)}});
  mixer=new THREE.AnimationMixer(man);animation=createAnimationController(mixer,m.animations,THREE);
  poseLayer=createPoseLayer(man);morphs=createMorphController(man);presence=createHumanPresence(man,THREE,poseLayer);posture=createPosture(man,poseLayer);gestures=createGestures(man,poseLayer);
