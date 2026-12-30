@@ -54,11 +54,11 @@ Promise.race([Promise.all([L.loadAsync('/static/face/person.glb'),L.loadAsync('/
  if(runtimeLifecycle.disposed)return;
  const man=p.scene;let nodeCount=0,meshCount=0;man.traverse(o=>{nodeCount++;if(o.isMesh)meshCount++});const tracks=m.animations.reduce((sum,clip)=>sum+(Array.isArray(clip.tracks)?clip.tracks.length:0),0);const duration=m.animations.reduce((max,clip)=>Math.max(max,Number(clip.duration)||0),0);const assetReport=validateAvatarAssetDescriptor({format:'glb',nodes:nodeCount,meshes:meshCount,clips:m.animations.length,tracks,durationSeconds:duration,hasScene:!!p.scene,hasRoot:!!(man&&man.children&&man.children.length),hasAnimations:m.animations.length>0,externalResources:false});console.info(summarizeAvatarAssetValidation(assetReport));if(!assetReport.ok)throw new Error('Avatar asset rejected: '+assetReport.errors.map(x=>x.code+':'+x.field).join(', '));avatarEvents.record('asset-load','info',{count:nodeCount,value:meshCount,at:performance.now()});avatarModel=man;S.add(man);const rigReport=inspectAvatarRig(man,m.animations);console.info(formatAvatarRigReport(rigReport));if(rigReport.warnings.length)console.warn('Avatar rig diagnostics',rigReport.warnings);
  man.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.morphTargetDictionary)faces.push(o)}});
- mixer=new THREE.AnimationMixer(man);animation=createAnimationController(mixer,m.animations,THREE);
+ mixer=new THREE.AnimationMixer(man);animation=createAnimationController(mixer,m.animations,THREE,{onFinished(name){if(name!=="idle_breathe")play("idle_breathe")}});
  poseLayer=createPoseLayer(man);morphs=createMorphController(man);presence=createHumanPresence(man,THREE,poseLayer);posture=createPosture(man,poseLayer);gestures=createGestures(man,poseLayer);
  expressions=createExpressions(man,morphs);listening=createListening(man);
  gaze=createGaze(man,poseLayer);avatarControls=createAvatarControls({onPauseChange(value){userPaused=value;audioClock.setPaused(value);idleScheduler.setPaused(value||document.hidden||contextLost)},onRecenter(){if(gaze)gaze.recenter()}});
- mixer.addEventListener('finished',()=>play('idle_breathe'));
+
  play('idle_breathe');mixer.update(.5);greet=namaste(man);man.updateMatrixWorld(true);
  let head;man.traverse(o=>{if(!head&&o.isBone&&/head/i.test(o.name))head=o});
  frameAvatarCamera(man,C,THREE);
