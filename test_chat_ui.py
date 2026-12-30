@@ -383,8 +383,8 @@ def test_the_shell_uses_the_dark_palette():
     body = client().get("/ui").text
 
     # The ground was lightened on request: same family, calmer.
-    assert "--bg: #1E6B58;" in body
-    assert "--accent: #4CF27E;" in body
+    assert "--bg: #07130F;" in body
+    assert "--accent: #65E6A0;" in body
 
 
 def test_a_link_can_open_face_mode():

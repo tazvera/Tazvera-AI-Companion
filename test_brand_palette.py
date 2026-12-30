@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from config import Settings
 from main import create_app
 
-PALETTE = ["#0E3B2E", "#FFFFFF", "#DDE7E0", "#A3B0A8", "#4CF27E", "#F06D0D", "#06120E", "#0B100D"]
+PALETTE = ["#07130F", "#F2F7F3", "#D5E6DA", "#A8BDB0", "#65E6A0", "#F09A52", "#06100B", "#0D1D16"]
 
 
 def page(tmp_path) -> str:
