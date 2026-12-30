@@ -45,6 +45,11 @@ class BudgetedContext:
         return {"kept": self.kept, "dropped": self.dropped, "chars": len(self.text)}
 
 
+def _validate_budget(budget: int) -> None:
+    if isinstance(budget, bool) or not isinstance(budget, int) or budget <= 0:
+        raise ValueError("context budget must be a positive integer")
+
+
 def trim_thread(text: str, budget: int) -> str:
     """Keep the newest turns of a conversation that fit.
 
@@ -52,6 +57,7 @@ def trim_thread(text: str, budget: int) -> str:
     turn was dropped and the model forgot what was said one message ago. The
     recent turns matter more than the old ones, so the old ones go first.
     """
+    _validate_budget(budget)
     lines = [line for line in (text or "").splitlines() if line.strip()]
     if not lines:
         return ""
@@ -154,6 +160,7 @@ def fit_context(parts: dict[str, str], budget: int = DEFAULT_BUDGET_CHARS) -> Bu
     A part that would overflow the budget is dropped whole rather than halved:
     a sentence cut in the middle teaches a small model the wrong thing.
     """
+    _validate_budget(budget)
     result = BudgetedContext()
 
     ordered = sorted(

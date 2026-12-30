@@ -84,3 +84,14 @@ def test_a_tiny_budget_returns_nothing_rather_than_a_fragment():
     from context_budget import trim_thread
 
     assert trim_thread("user: खूप लांब वाक्य आहे इथे", budget=3) == ""
+
+
+def test_context_budget_must_be_a_positive_integer():
+    import pytest
+    from context_budget import trim_thread
+
+    for invalid in (0, -1, True, 1.5, "100"):
+        with pytest.raises(ValueError, match="positive integer"):
+            fit_context({"persona": "Tazvera"}, budget=invalid)
+        with pytest.raises(ValueError, match="positive integer"):
+            trim_thread("user: hello", budget=invalid)
