@@ -18,7 +18,7 @@ export function normalizeEmotionName(value) {
  return Object.prototype.hasOwnProperty.call(PRESETS,name)?name:"neutral";
 }
 
-export function createExpressions(man){
+export function createExpressions(man,morphController=null){
  if(!man||typeof man.traverse!=="function")throw new TypeError("expressions require a model root");
  const meshes=[];
  man.traverse(node=>{if(node&&node.isMesh&&node.morphTargetDictionary&&node.morphTargetInfluences)meshes.push(node)});
@@ -36,11 +36,11 @@ export function createExpressions(man){
    for(const mesh of meshes)for(const morph of MORPHS[key]){
     const index=mesh.morphTargetDictionary[morph];
     if(Number.isInteger(index)&&index>=0&&index<mesh.morphTargetInfluences.length){
-     mesh.morphTargetInfluences[index]=normalized;
+     if(morphController)morphController.set('emotion',morph,normalized);else mesh.morphTargetInfluences[index]=normalized;
     }
    }
   }
  }
- function dispose(){if(disposed)return;disposed=true;meshes.length=0;target={...PRESETS.neutral}}
+ function dispose(){if(disposed)return;disposed=true;if(morphController)morphController.clear('emotion');meshes.length=0;target={...PRESETS.neutral}}
  return Object.freeze({setEmotion,update,dispose});
 }
