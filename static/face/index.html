@@ -26,6 +26,7 @@ import {inspectAvatarRig,formatAvatarRigReport} from '/static/face/rig-diagnosti
 import {createAvatarControls} from '/static/face/avatar-controls.js';
 import {createAudioClock} from '/static/face/audio-clock.js';
 import {createIdleScheduler} from '/static/face/idle-scheduler.js';
+import {validateAvatarAssetDescriptor,summarizeAvatarAssetValidation} from '/static/face/asset-validation.js';
 import {MeshoptDecoder} from '/static/face/lib/libs/meshopt_decoder.module.js';
 const R=new THREE.WebGLRenderer({antialias:false,alpha:true,powerPreference:"low-power"});let contextLost=false;
 function onContextLost(event){event.preventDefault();contextLost=true;}
@@ -45,7 +46,7 @@ const idleScheduler=createIdleScheduler({actions:[{id:'soft-blink',weight:5,minG
 let idleGazeActive=false;
 const avatarStatus=createAvatarStatus(document.getElementById('mouth'));let loadTimeoutId;const loadTimeout=new Promise((_,reject)=>{loadTimeoutId=setTimeout(()=>reject(new Error('Avatar assets timed out')),20000)});
 Promise.race([Promise.all([L.loadAsync('/static/face/person.glb'),L.loadAsync('/static/face/moves.glb')]),loadTimeout]).then(([p,m])=>{
- const man=p.scene;avatarModel=man;S.add(man);const rigReport=inspectAvatarRig(man,m.animations);console.info(formatAvatarRigReport(rigReport));if(rigReport.warnings.length)console.warn('Avatar rig diagnostics',rigReport.warnings);
+ const man=p.scene;let nodeCount=0,meshCount=0;man.traverse(o=>{nodeCount++;if(o.isMesh)meshCount++});const tracks=m.animations.reduce((sum,clip)=>sum+(Array.isArray(clip.tracks)?clip.tracks.length:0),0);const duration=m.animations.reduce((max,clip)=>Math.max(max,Number(clip.duration)||0),0);const assetReport=validateAvatarAssetDescriptor({format:'glb',nodes:nodeCount,meshes:meshCount,clips:m.animations.length,tracks,durationSeconds:duration,hasScene:!!p.scene,hasRoot:!!(man&&man.children&&man.children.length),hasAnimations:m.animations.length>0,externalResources:false});console.info(summarizeAvatarAssetValidation(assetReport));if(!assetReport.ok)throw new Error('Avatar asset rejected: '+assetReport.errors.map(x=>x.code+':'+x.field).join(', '));avatarModel=man;S.add(man);const rigReport=inspectAvatarRig(man,m.animations);console.info(formatAvatarRigReport(rigReport));if(rigReport.warnings.length)console.warn('Avatar rig diagnostics',rigReport.warnings);
  man.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.morphTargetDictionary)faces.push(o)}});
  mixer=new THREE.AnimationMixer(man);animation=createAnimationController(mixer,m.animations,THREE);
  poseLayer=createPoseLayer(man);morphs=createMorphController(man);presence=createHumanPresence(man,THREE,poseLayer);posture=createPosture(man,poseLayer);gestures=createGestures(man,poseLayer);

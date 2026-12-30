@@ -9,10 +9,12 @@ export function validateAvatarAssetDescriptor(input,options={}){
  const limits={...LIMITS,...options.limits};
  const errors=[],warnings=[];
  if(!input||typeof input!=="object"||Array.isArray(input))return Object.freeze({ok:false,errors:Object.freeze([issue("invalid-descriptor","descriptor",null,null)]),warnings:Object.freeze([]),metrics:Object.freeze({})});
- const bytes=finite(input.bytes),nodes=finite(input.nodes),meshes=finite(input.meshes),clips=finite(input.clips),tracks=finite(input.tracks),duration=finite(input.durationSeconds);
+ const has=key=>Object.prototype.hasOwnProperty.call(input,key);
+ const metric=key=>has(key)?finite(input[key]):null;
+ const bytes=metric('bytes'),nodes=metric('nodes'),meshes=metric('meshes'),clips=metric('clips'),tracks=metric('tracks'),duration=metric('durationSeconds');
  const metrics={bytes,nodes,meshes,clips,tracks,durationSeconds:duration};
  for(const [field,value] of Object.entries({bytes,nodes,meshes,clips,tracks,durationSeconds:duration})){
-  if(value===null||value<0)errors.push(issue("invalid-metric",field,value,"finite non-negative number"));
+  if(value===null&&has(field==='durationSeconds'?'durationSeconds':field)||value!==null&&value<0)errors.push(issue("invalid-metric",field,value,"finite non-negative number"));
  }
  const checks=[["bytes",bytes,limits.bytes],["nodes",nodes,limits.nodes],["meshes",meshes,limits.meshes],["clips",clips,limits.clips],["tracks",tracks,limits.tracks],["durationSeconds",duration,limits.duration]];
  for(const [field,value,limit] of checks)if(value!==null&&value>limit)errors.push(issue("limit-exceeded",field,value,limit));
