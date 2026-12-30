@@ -12,6 +12,7 @@ State lives in process memory on purpose: a restart drops every pending
 request, which is the safe direction for an approval queue.
 """
 
+import copy
 import threading
 import uuid
 from collections.abc import Callable
@@ -93,7 +94,7 @@ class PermissionGate:
             action_id=str(uuid.uuid4()),
             action_type=action_type,
             description=description,
-            payload=dict(payload or {}),
+            payload=copy.deepcopy(payload) if payload is not None else {},
             status=ActionStatus.PENDING,
             created_at=datetime.now(timezone.utc).isoformat(),
         )
@@ -147,7 +148,7 @@ class PermissionGate:
 
             request.status = ActionStatus.APPROVED
             try:
-                request.result = handler(dict(request.payload))
+                request.result = handler(copy.deepcopy(request.payload))
             except Exception:
                 # The handler may have performed an external side effect before
                 # raising. Do not expose exception text or run it a second time.
