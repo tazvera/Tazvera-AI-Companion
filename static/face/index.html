@@ -17,7 +17,7 @@ import {normalizeVisemeFrames,normalizeAudioClock,isTrustedAvatarMessage} from '
 import {createMotionPolicy} from '/static/face/motion-policy.js';
 import {GLTFLoader} from '/static/face/lib/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from '/static/face/lib/libs/meshopt_decoder.module.js';
-const R=new THREE.WebGLRenderer({antialias:false,alpha:true,powerPreference:"low-power"});R.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));document.body.appendChild(R.domElement);
+const R=new THREE.WebGLRenderer({antialias:false,alpha:true,powerPreference:"low-power"});let contextLost=false;\nfunction onContextLost(event){event.preventDefault();contextLost=true;}\nfunction onContextRestored(){contextLost=false;size();last=0;}\nR.domElement.addEventListener('webglcontextlost',onContextLost,false);R.domElement.addEventListener('webglcontextrestored',onContextRestored,false);R.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));document.body.appendChild(R.domElement);
 const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(26,1,.05,20);
 S.add(new THREE.HemisphereLight(0xffffff,0x445544,2));
 const sun=new THREE.DirectionalLight(0xfff1e0,1.8);sun.position.set(1,2,3);S.add(sun);
@@ -47,7 +47,7 @@ Promise.race([Promise.all([L.loadAsync('/static/face/person.glb'),L.loadAsync('/
 const timer=new THREE.Clock();const motion=createMotionPolicy();let t=0;
 let last=0,wasHidden=document.hidden;\nfunction onVisibilityChange(){wasHidden=document.hidden;last=0;if(wasHidden){timer.stop();}else{timer.start();}}\ndocument.addEventListener('visibilitychange',onVisibilityChange);
 R.setAnimationLoop(now_=>{
- if(document.hidden||now_-last<41)return;last=now_;if(wasHidden){wasHidden=false;timer.start();return;}
+ if(contextLost||document.hidden||now_-last<41)return;last=now_;if(wasHidden){wasHidden=false;timer.start();return;}
  const dt=motion.getDelta(timer.getDelta());t+=dt;
  if(mixer){mixer.update(dt);if(poseLayer)poseLayer.beginFrame();if(presence){presence.setState({speaking:talking||!!frames,energy:talking?.65:.25});presence.update(dt);posture.update(dt);gestures.update(dt);expressions.update(dt);listening.update(dt);gaze.update(dt);}if(poseLayer)poseLayer.apply();
   if(greet){greetT+=Math.min(dt,.05);greet(Math.max(0,Math.min(1,greetT/.8,(4-greetT)/.8)));if(greetT>4||talking||frames)greet=null}
@@ -63,7 +63,7 @@ R.setAnimationLoop(now_=>{
  }
  R.render(S,C);
 });
-addEventListener('pagehide',()=>{document.removeEventListener('visibilitychange',onVisibilityChange);motion.dispose();if(gaze)gaze.dispose();if(poseLayer)poseLayer.dispose();R.setAnimationLoop(null);R.dispose()},{once:true});
+addEventListener('pagehide',()=>{R.domElement.removeEventListener('webglcontextlost',onContextLost);R.domElement.removeEventListener('webglcontextrestored',onContextRestored);document.removeEventListener('visibilitychange',onVisibilityChange);motion.dispose();if(gaze)gaze.dispose();if(poseLayer)poseLayer.dispose();R.setAnimationLoop(null);R.dispose()},{once:true});
 addEventListener('message',ev=>{if(!isTrustedAvatarMessage(ev,parent,location.origin))return;const d=ev.data;
  if(d.type==='tazvera-visemes'){frames=normalizeVisemeFrames(d.frames);clock=0;play('talk')}
  else if(d.type==='tazvera-audio-clock'){const ms=normalizeAudioClock(d.time_ms);if(ms!==null)clock=ms}
