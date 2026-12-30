@@ -1,5 +1,6 @@
 (function(){
  function face(on){var f=document.getElementById('faceFrame');if(f&&f.contentWindow)f.contentWindow.postMessage({type:'tazvera-talk',on:on},'*')}
+ function listen(on){var f=document.getElementById('faceFrame');if(f&&f.contentWindow)f.contentWindow.postMessage({type:'tazvera-listening',on:on},'*')}
  function tell(t){var s=document.getElementById("says");if(s)s.textContent=t}
  function quiet(){document.body.classList.remove("saying");face(false)}
  window.tazveraDeviceSpeak=function(text){
@@ -36,8 +37,8 @@
   var r=new R(),l=document.getElementById('lang').value;
   live=r;
   r.lang=l==='mr'?'mr-IN':l==='en'?'en-IN':'hi-IN';
-  r.onstart=function(){mic.classList.add("on")};
-  r.onend=function(){live=null;mic.classList.remove("on")};
+  r.onstart=function(){mic.classList.add("on");listen(true)};
+  r.onend=function(){live=null;mic.classList.remove("on");listen(false)};
   r.onerror=function(e){tell(WHY[e.error]||"माइक चालू नहीं हो पाया।")};
   r.onresult=function(e){document.getElementById('m').value=e.results[0][0].transcript;document.getElementById('send').click()};
   r.start();
