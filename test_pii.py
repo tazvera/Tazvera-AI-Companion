@@ -48,3 +48,16 @@ def test_memory_stores_the_message_without_the_number():
     ).json()
 
     assert body["status"] in ("ok", "brain_not_connected")
+
+
+def test_overlapping_configured_secrets_are_redacted_longest_first():
+    from redact import REDACTED, redact_secrets
+
+    result = redact_secrets("credential=abcdef", secrets=["abcd", "abcdef"])
+    assert result == f"credential={REDACTED}"
+
+
+def test_non_string_secret_candidates_are_ignored_safely():
+    from redact import REDACTED, redact_secrets
+
+    assert redact_secrets("token=abcd", secrets=[None, 123, "abcd"]) == f"token={REDACTED}"
