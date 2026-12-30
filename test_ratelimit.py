@@ -192,3 +192,14 @@ def test_clock_must_return_a_finite_numeric_value_not_bool_or_text():
         limiter = FixedWindowRateLimiter(limit=1, window_seconds=60, clock=lambda value=value: value)
         with pytest.raises(ValueError, match="clock"):
             limiter.check("client")
+
+
+def test_rate_limit_keys_are_bounded_and_not_whitespace():
+    import pytest
+    from ratelimit import MAX_KEY_LENGTH
+
+    limiter = FixedWindowRateLimiter(limit=2, window_seconds=60)
+    for key in ("   ", "x" * (MAX_KEY_LENGTH + 1)):
+        with pytest.raises(ValueError, match="rate limit key"):
+            limiter.check(key)
+    assert limiter.check("client") == (True, 0)
