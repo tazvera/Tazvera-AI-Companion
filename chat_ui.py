@@ -15,17 +15,21 @@ CHAT_PAGE = """<!DOCTYPE html>
   /* The brand: deep green ground, white words, a bright green highlight and
      orange kept for labels and the one main button. */
   :root {
-    --bg: #1E6B58;
-    --surface: #071A13;
-    --surface-deep: #06120E;
-    --surface-mid: #0B100D;
-    --line: #0E3B2E;
-    --text: #FFFFFF;
-    --text-soft: #DDE7E0;
-    --dim: #A3B0A8;
-    --accent: #4CF27E;
-    --label: #F06D0D;
-    --warn: #fca5a5;
+    color-scheme: dark;
+    --bg: #07130F;
+    --surface: #0D1D16;
+    --surface-deep: #06100B;
+    --surface-mid: #132A20;
+    --line: #28513D;
+    --text: #F2F7F3;
+    --text-soft: #D5E6DA;
+    --dim: #A8BDB0;
+    --accent: #65E6A0;
+    --label: #F09A52;
+    --warn: #FFB4A2;
+    --radius-card: 18px;
+    --radius-control: 12px;
+    --content-width: 760px;
     --font-site: "Space Grotesk", "Mukta", system-ui, sans-serif;
     --font-mono: "IBM Plex Mono", ui-monospace, monospace;
     --font-name: "Unbounded", "Space Grotesk", sans-serif;
@@ -175,6 +179,81 @@ CHAT_PAGE = """<!DOCTYPE html>
   .msg .speak:hover { color: var(--accent); }
 </style>
 <style>/*FACE_CSS*/</style>
+<style id="tazvera-design-overrides">
+  body {
+    background:
+      radial-gradient(ellipse at 50% -12%, rgba(40,105,68,.36), transparent 48%),
+      var(--bg);
+    color:var(--text);
+  }
+  header, main, #f { max-width:var(--content-width); }
+  header {
+    min-height:62px; padding-top:12px; padding-bottom:10px;
+    border-bottom:1px solid rgba(168,189,176,.13);
+  }
+  #menuBtn, #faceBtn {
+    min-height:42px; border-radius:var(--radius-control);
+    background:rgba(13,29,22,.72); border-color:var(--line);
+  }
+  #menuBtn:hover, #faceBtn:hover { border-color:var(--accent); }
+  main { gap:14px; padding-top:12px; padding-bottom:16px; }
+  #log { gap:14px; }
+  .msg {
+    max-width:min(88%,70ch); padding:12px 16px; border-radius:16px;
+    font-size:15px; line-height:1.62; overflow-wrap:anywhere;
+    box-shadow:0 6px 22px rgba(0,0,0,.13);
+  }
+  .me {
+    background:#174B34; border:1px solid rgba(101,230,160,.2);
+    color:#F0FFF5; border-bottom-right-radius:6px;
+  }
+  .bot {
+    background:linear-gradient(145deg,#10251B,#0B1912);
+    border:1px solid rgba(168,189,176,.14); border-bottom-left-radius:6px;
+  }
+  .msg.warn { border-left:3px solid var(--warn); }
+  #f {
+    padding-top:12px; padding-bottom:max(14px,env(safe-area-inset-bottom));
+    border-top:1px solid rgba(168,189,176,.14);
+    background:rgba(7,19,15,.96);
+  }
+  #m, #ecoBatch, #evtText, #evtWhen, #eyeQuestion {
+    background:var(--surface); color:var(--text); border:1px solid var(--line);
+    border-radius:var(--radius-control);
+  }
+  #m { min-height:72px; padding:13px 14px; line-height:1.55; }
+  #m::placeholder { color:#8FA99A; }
+  #send {
+    background:var(--label); color:#211307; border-color:var(--label);
+    border-radius:var(--radius-control); font-weight:750;
+  }
+  #send:hover { background:#FFB777; border-color:#FFB777; }
+  #send:focus-visible { outline-color:#FFBD86; }
+  select, input, button, summary { border-radius:var(--radius-control); }
+  :where(button,select,input,textarea,summary,a):focus-visible {
+    outline:2px solid var(--accent); outline-offset:3px;
+  }
+  #drawer {
+    background:linear-gradient(180deg,#0B1C13,#07130F);
+    padding-bottom:max(24px,env(safe-area-inset-bottom));
+  }
+  .panel { border-radius:14px; background:rgba(13,29,22,.78); }
+  .panel summary { min-height:44px; display:flex; align-items:center; }
+  .panel__body { line-height:1.6; }
+  @media (max-width:480px) {
+    header { padding-left:12px; padding-right:12px; }
+    main { padding-left:12px; padding-right:12px; }
+    .msg { max-width:96%; font-size:15px; }
+    #f { padding-left:12px; padding-right:12px; }
+    #m { min-height:64px; font-size:16px; }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    *,*::before,*::after {
+      scroll-behavior:auto!important; animation-duration:.01ms!important;
+      animation-iteration-count:1!important; transition-duration:.01ms!important;
+    }
+  }
+</style>
 </head>
 <body>  <header>
     <h1>Tazvera AI Companion</h1>
