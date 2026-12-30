@@ -126,3 +126,23 @@ def test_the_device_endpoints_need_the_client_key():
 
     assert locked.get("/device/commands").status_code == 401
     assert locked.delete("/device/commands").status_code == 401
+
+
+def test_duplicate_command_ids_are_refused():
+    queue = DeviceQueue()
+    queue.enqueue("same-id", "open_page", {"page": "/ui"})
+    try:
+        queue.enqueue("same-id", "open_page", {"page": "/face"})
+    except DeviceBridgeError:
+        pass
+    else:
+        raise AssertionError("duplicate command ids must be refused")
+    assert len(queue.pending()) == 1
+
+
+def test_non_object_command_payload_is_refused():
+    try:
+        DeviceQueue().enqueue("abc", "open_page", ["not", "an", "object"])
+    except DeviceBridgeError:
+        return
+    raise AssertionError("non-object payload must be refused")
