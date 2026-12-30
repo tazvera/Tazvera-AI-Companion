@@ -5,7 +5,7 @@
 const MAX_FRAMES = 2400;
 const MAX_TIME_MS = 10 * 60 * 1000;
 const MAX_VALUE = 1;
-const clamp = n => Math.max(0, Math.min(MAX_VALUE, n));
+const clamp = n => Math.max(0, Math.min(MAX_VALUE, n));\nconst finiteNumber = value => value===null||value===undefined||typeof value==='boolean'||typeof value==='string'&&!value.trim()?null:Number.isFinite(Number(value))?Number(value):null;
 
 export function normalizeVisemeFrames(input, options = {}) {
   if (!Array.isArray(input)) return [];
