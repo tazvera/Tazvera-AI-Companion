@@ -62,7 +62,7 @@ Promise.race([Promise.all([L.loadAsync('/static/face/person.glb'),L.loadAsync('/
  play('idle_breathe');mixer.update(.5);greet=namaste(man);man.updateMatrixWorld(true);
  let head;man.traverse(o=>{if(!head&&o.isBone&&/head/i.test(o.name))head=o});
  frameAvatarCamera(man,C,THREE);
- avatarStatus.complete(assetLoadToken,'ready');document.getElementById('mouth').remove();
+ if(avatarStatus.complete(assetLoadToken,'ready'))document.getElementById('mouth').remove();
 }).catch(e=>{if(runtimeLifecycle.disposed)return;avatarEvents.record('asset-error','error',{count:1,at:performance.now()});avatarStatus.complete(assetLoadToken,'error','चेहरा लोड नहीं हुआ: '+(e&&e.message?e.message:'अज्ञात त्रुटी'));console.error(e)}).finally(()=>runtimeLifecycle.clearTimeout(loadTimeoutId));
 const avatarConversation=createAvatarConversationState();const timer=new THREE.Clock();const motion=createMotionPolicy();let t=0;
 let last=0,wasHidden=document.hidden;
