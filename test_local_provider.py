@@ -384,3 +384,13 @@ def test_the_prompt_sent_to_ollama_states_the_language(monkeypatch):
     provider().generate("नमस्कार", "mr")
 
     assert "फक्त मराठीत उत्तर दे" in captured["body"]["prompt"]
+
+@pytest.mark.parametrize("value", [123, True, ["answer"], {"text": "answer"}, None])
+def test_generate_rejects_non_text_response_values(monkeypatch, value):
+    monkeypatch.setattr(
+        local_provider.urllib.request,
+        "urlopen",
+        lambda request, timeout=None: FakeResponse({"response": value}),
+    )
+    with pytest.raises(LocalProviderUnavailableError, match="non-text response"):
+        provider().generate("hello", "en")

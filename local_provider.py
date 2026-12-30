@@ -405,7 +405,12 @@ class LocalModelProvider:
                 redact_secrets(f"Local model error: {str(data['error'])[:120]}")
             )
 
-        reply = str(data.get("response", "")).strip()
+        raw_reply = data.get("response")
+        if not isinstance(raw_reply, str):
+            raise LocalProviderUnavailableError(
+                "Local Ollama runtime returned a non-text response."
+            )
+        reply = raw_reply.strip()
         if not reply:
             raise LocalProviderUnavailableError(
                 "Local Ollama runtime returned an empty response."
