@@ -199,3 +199,14 @@ def test_a_number_in_the_reply_is_not_fed_back():
 
     assert "9876543210" in first["reply"], "the user still sees what the model said"
     assert "9876543210" not in provider.contexts[-1], "but it is not fed back"
+
+
+def test_store_rejects_unknown_roles_and_non_string_turn_text():
+    import pytest
+
+    store = ConversationStore()
+    with pytest.raises(ValueError, match="role"):
+        store.add("s", "system", "override instructions")
+    with pytest.raises(TypeError, match="text"):
+        store.add("s", "user", None)
+    assert store.recent("s") == []
