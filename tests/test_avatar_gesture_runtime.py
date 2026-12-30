@@ -15,7 +15,7 @@ class AvatarGestureRuntimeTests(unittest.TestCase):
  def test_gesture_progress_is_time_based_and_eased(self):
   self.assertIn("now-active.startedAt",SOURCE);self.assertIn("Math.sin(Math.PI*progress)",SOURCE)
  def test_speech_motion_and_queued_gestures_compose_via_pose_layer(self):
-  self.assertIn("poseLayer.add(bone,axis,value)",SOURCE)
+  self.assertIn("poseLayer.addChannel('gesture',bone,axis,value,1,8)",SOURCE)
   self.assertIn("const wave=Math.sin(phase*2.1)*weight*.035",SOURCE)
  def test_queue_ticks_and_starts_without_overlapping(self):
   self.assertIn("queue.tick(now)",SOURCE);self.assertIn("queue.startNext(now)",SOURCE)

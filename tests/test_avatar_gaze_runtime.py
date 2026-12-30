@@ -20,8 +20,8 @@ class AvatarGazeRuntimeTests(unittest.TestCase):
   self.assertIn("Math.min(.05,Math.max(0,dt))",SOURCE)
   self.assertIn("currentX*.065",SOURCE);self.assertIn("currentY*.04",SOURCE)
  def test_pose_layer_remains_the_head_rotation_owner(self):
-  self.assertIn("poseLayer.add(head,'y',yaw)",SOURCE)
-  self.assertIn("poseLayer.add(head,'x',pitch)",SOURCE)
+  self.assertIn("poseLayer.addChannel('gaze',head,'y',yaw,1,20)",SOURCE)
+  self.assertIn("poseLayer.addChannel('gaze',head,'x',pitch,1,20)",SOURCE)
  def test_disposal_releases_target_registry_and_global_listeners(self):
   self.assertIn("targets.dispose()",SOURCE)
   self.assertIn("removeEventListener('pointermove',onPointer)",SOURCE)
