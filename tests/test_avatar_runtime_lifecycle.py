@@ -42,3 +42,12 @@ class AvatarControllerDisposalTests(unittest.TestCase):
   for token in ["posture.dispose()","presence.dispose()","expressions.dispose()","listening.dispose()"]: self.assertIn(token,INDEX)
   self.assertLess(INDEX.index("posture.dispose()"),INDEX.index("poseLayer.dispose()"))
   self.assertLess(INDEX.index("presence.dispose()"),INDEX.index("poseLayer.dispose()"))
+
+
+class RuntimeListenerContractTests(unittest.TestCase):
+ def test_listener_requires_symmetric_add_and_remove_api(self):
+  self.assertIn('typeof target.addEventListener!=="function"',LIFE)
+  self.assertIn('typeof target.removeEventListener!=="function"',LIFE)
+ def test_invalid_listener_target_is_rejected_without_registration(self):
+  self.assertIn("return ()=>false",LIFE)
+  self.assertIn("target.removeEventListener",LIFE)
