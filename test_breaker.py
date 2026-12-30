@@ -93,3 +93,14 @@ def test_a_reply_that_quotes_a_secret_is_scrubbed(monkeypatch):
 
     assert "sk-abcdefghijklmnop1234" not in reply
     assert "***REDACTED***" in reply
+
+
+def test_breaker_rejects_invalid_threshold_and_cooldown():
+    for threshold in (0, -1, True, 1.5):
+        with pytest.raises(ValueError, match="threshold"):
+            CircuitBreaker(threshold=threshold)
+    for cooldown in (0, -1, float("nan"), float("inf"), True):
+        with pytest.raises(ValueError, match="cooldown"):
+            CircuitBreaker(cooldown_seconds=cooldown)
+    with pytest.raises(TypeError, match="clock"):
+        CircuitBreaker(clock=123)
