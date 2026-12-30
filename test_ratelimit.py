@@ -183,3 +183,14 @@ def test_invalid_content_length_header_is_rejected():
     )
 
     assert response.status_code == 400
+
+
+def test_rate_limit_keys_are_bounded_and_not_whitespace():
+    import pytest
+    from ratelimit import MAX_KEY_LENGTH
+
+    limiter = FixedWindowRateLimiter(limit=2, window_seconds=60)
+    for key in ("   ", "x" * (MAX_KEY_LENGTH + 1)):
+        with pytest.raises(ValueError, match="rate limit key"):
+            limiter.check(key)
+    assert limiter.check("client") == (True, 0)
