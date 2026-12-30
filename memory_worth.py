@@ -4,6 +4,8 @@ Remember is a checkbox, not a promise: a greeting stored today is noise retrieve
 for months. This decides what is worth keeping, and says why when it is not.
 """
 
+import unicodedata
+
 GREETINGS = {
     "नमस्कार", "नमस्कार भाऊ", "हॅलो", "हाय", "हो", "होय", "नाही", "बरं", "ठीक",
     "ठीक आहे", "काय", "हं", "अरे", "भाऊ", "ok", "okay", "hi", "hello", "hey",
@@ -23,7 +25,14 @@ def worth_remembering(message: str) -> tuple[bool, str]:
     if not text:
         return False, "an empty message"
 
-    if text.lower().strip(".,!?") in GREETINGS or text.strip(".,!?") in GREETINGS:
+    # Strip Unicode punctuation (including the Devanagari danda) at the
+    # edges so a greeting with script-native punctuation is still recognised.
+    greeting = text.casefold().strip()
+    while greeting and unicodedata.category(greeting[0]).startswith(("P", "S")):
+        greeting = greeting[1:].lstrip()
+    while greeting and unicodedata.category(greeting[-1]).startswith(("P", "S")):
+        greeting = greeting[:-1].rstrip()
+    if greeting in GREETINGS:
         return False, "a greeting"
 
     if len(words(text)) < MIN_WORDS:
