@@ -30,6 +30,10 @@ class ConversationStore:
     def add(self, session_id: str, role: str, text: str) -> None:
         if not session_id:
             return
+        if role not in ("user", "assistant"):
+            raise ValueError("conversation role must be 'user' or 'assistant'")
+        if not isinstance(text, str):
+            raise TypeError("conversation text must be a string")
 
         if session_id not in self._sessions:
             if len(self._sessions) >= self.max_sessions:
