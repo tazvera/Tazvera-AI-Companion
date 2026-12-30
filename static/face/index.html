@@ -29,16 +29,18 @@ import {createIdleScheduler} from '/static/face/idle-scheduler.js';
 import {validateAvatarAssetDescriptor,summarizeAvatarAssetValidation} from '/static/face/asset-validation.js';
 import {createAvatarEventBuffer} from '/static/face/event-buffer.js';
 import {createFrameBudget} from '/static/face/frame-budget.js';
+import {createAvatarRuntimeLifecycle} from '/static/face/runtime-lifecycle.js';
 import {MeshoptDecoder} from '/static/face/lib/libs/meshopt_decoder.module.js';
+const runtimeLifecycle=createAvatarRuntimeLifecycle();
 const R=new THREE.WebGLRenderer({antialias:false,alpha:true,powerPreference:"low-power"});let contextLost=false;const avatarEvents=createAvatarEventBuffer({capacity:256});
 function onContextLost(event){event.preventDefault();contextLost=true;avatarEvents.record('context-loss','warn',{at:performance.now()});}
 function onContextRestored(){contextLost=false;avatarEvents.record('context-restore','info',{at:performance.now()});size();last=0;}
-R.domElement.addEventListener('webglcontextlost',onContextLost,false);R.domElement.addEventListener('webglcontextrestored',onContextRestored,false);R.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));document.body.appendChild(R.domElement);
+runtimeLifecycle.listen(R.domElement,'webglcontextlost',onContextLost,false);runtimeLifecycle.listen(R.domElement,'webglcontextrestored',onContextRestored,false);R.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));document.body.appendChild(R.domElement);
 const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(26,1,.05,20);
 S.add(new THREE.HemisphereLight(0xffffff,0x445544,2));
 const sun=new THREE.DirectionalLight(0xfff1e0,1.8);sun.position.set(1,2,3);S.add(sun);
 let rendererSizer;function size(){if(rendererSizer)rendererSizer.resize();if(avatarModel)frameAvatarCamera(avatarModel,C,THREE)}
-rendererSizer=createRendererSizer(R,C,document.body,window,{maxPixelRatio:1.5});addEventListener('resize',size,{passive:true});
+rendererSizer=createRendererSizer(R,C,document.body,window,{maxPixelRatio:1.5});runtimeLifecycle.listen(window,'resize',size,{passive:true});
 const L=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 let avatarModel=null,avatarControls,userPaused=false,poseLayer,morphs,animation,greet,greetT=0,mixer,acts={},now,faces=[],frames=null,clock=0,talking=false,mouthGoal=0,blinkStart=-1,blinkEnd=0,presence,gaze,expressions,listening,gestures,posture;
 function play(n,once){return animation?animation.play(n,{once:!!once}):false}
@@ -47,8 +49,9 @@ const audioClock=createAudioClock({maxDriftMs:220,maxStepMs:100,smoothing:.28});
 const frameBudget=createFrameBudget({targetFrameMs:16.7,smoothing:.18,downshiftFrames:10,upshiftFrames:75});let renderFrame=0,lastQuality='balanced';
 const idleScheduler=createIdleScheduler({actions:[{id:'soft-blink',weight:5,minGap:1800,maxGap:4200,duration:180},{id:'look-away',weight:2,minGap:4200,maxGap:9000,duration:850}]});
 let idleGazeActive=false;
-const avatarStatus=createAvatarStatus(document.getElementById('mouth'));let loadTimeoutId;const loadTimeout=new Promise((_,reject)=>{loadTimeoutId=setTimeout(()=>reject(new Error('Avatar assets timed out')),20000)});
+const avatarStatus=createAvatarStatus(document.getElementById('mouth'));const loadTimeoutId=runtimeLifecycle.timeout(()=>loadTimeoutReject(new Error('Avatar assets timed out')),20000);let loadTimeoutReject;const loadTimeout=new Promise((_,reject)=>{loadTimeoutReject=reject});
 Promise.race([Promise.all([L.loadAsync('/static/face/person.glb'),L.loadAsync('/static/face/moves.glb')]),loadTimeout]).then(([p,m])=>{
+ if(runtimeLifecycle.disposed)return;
  const man=p.scene;let nodeCount=0,meshCount=0;man.traverse(o=>{nodeCount++;if(o.isMesh)meshCount++});const tracks=m.animations.reduce((sum,clip)=>sum+(Array.isArray(clip.tracks)?clip.tracks.length:0),0);const duration=m.animations.reduce((max,clip)=>Math.max(max,Number(clip.duration)||0),0);const assetReport=validateAvatarAssetDescriptor({format:'glb',nodes:nodeCount,meshes:meshCount,clips:m.animations.length,tracks,durationSeconds:duration,hasScene:!!p.scene,hasRoot:!!(man&&man.children&&man.children.length),hasAnimations:m.animations.length>0,externalResources:false});console.info(summarizeAvatarAssetValidation(assetReport));if(!assetReport.ok)throw new Error('Avatar asset rejected: '+assetReport.errors.map(x=>x.code+':'+x.field).join(', '));avatarEvents.record('asset-load','info',{count:nodeCount,value:meshCount,at:performance.now()});avatarModel=man;S.add(man);const rigReport=inspectAvatarRig(man,m.animations);console.info(formatAvatarRigReport(rigReport));if(rigReport.warnings.length)console.warn('Avatar rig diagnostics',rigReport.warnings);
  man.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.morphTargetDictionary)faces.push(o)}});
  mixer=new THREE.AnimationMixer(man);animation=createAnimationController(mixer,m.animations,THREE);
@@ -60,11 +63,11 @@ Promise.race([Promise.all([L.loadAsync('/static/face/person.glb'),L.loadAsync('/
  let head;man.traverse(o=>{if(!head&&o.isBone&&/head/i.test(o.name))head=o});
  frameAvatarCamera(man,C,THREE);
  avatarStatus.setState('ready');document.getElementById('mouth').remove();
-}).catch(e=>{avatarEvents.record('asset-error','error',{count:1,at:performance.now()});avatarStatus.setState('error','चेहरा लोड नहीं हुआ: '+(e&&e.message?e.message:'अज्ञात त्रुटी'));console.error(e)}).finally(()=>clearTimeout(loadTimeoutId));
+}).catch(e=>{if(runtimeLifecycle.disposed)return;avatarEvents.record('asset-error','error',{count:1,at:performance.now()});avatarStatus.setState('error','चेहरा लोड नहीं हुआ: '+(e&&e.message?e.message:'अज्ञात त्रुटी'));console.error(e)}).finally(()=>runtimeLifecycle.clearTimeout(loadTimeoutId));
 const avatarConversation=createAvatarConversationState();const timer=new THREE.Clock();const motion=createMotionPolicy();let t=0;
 let last=0,wasHidden=document.hidden;
 function onVisibilityChange(){wasHidden=document.hidden;last=0;if(wasHidden){timer.stop();}else{timer.start();}}
-document.addEventListener('visibilitychange',onVisibilityChange);
+runtimeLifecycle.listen(document,'visibilitychange',onVisibilityChange);
 R.setAnimationLoop(now_=>{
  if(contextLost||document.hidden)return;if(now_-last<41){avatarEvents.record('frame-drop','debug',{count:1,at:now_});return;}last=now_;if(wasHidden){wasHidden=false;timer.start();return;}
  const dt=userPaused?0:motion.getDelta(timer.getDelta());t+=dt;
@@ -82,8 +85,9 @@ R.setAnimationLoop(now_=>{
  }
  const shouldRender=frameBudget.shouldRender(renderFrame++);if(shouldRender){const renderStarted=performance.now();R.render(S,C);const budget=frameBudget.observe(performance.now()-renderStarted,now_);if(budget.level!==lastQuality){lastQuality=budget.level;R.setPixelRatio(Math.min(window.devicePixelRatio||1,budget.pixelRatio));avatarEvents.record('state-change','info',{value:budget.level==='low'?0:budget.level==='balanced'?1:2,at:now_});}}
 });
-addEventListener('pagehide',()=>{R.domElement.removeEventListener('webglcontextlost',onContextLost);R.domElement.removeEventListener('webglcontextrestored',onContextRestored);document.removeEventListener('visibilitychange',onVisibilityChange);removeEventListener('resize',size);if(rendererSizer)rendererSizer.dispose();motion.dispose();audioClock.dispose();idleScheduler.dispose();frameBudget.dispose();avatarEvents.dispose();avatarStatus.dispose();avatarConversation.dispose();if(avatarControls)avatarControls.dispose();if(gaze)gaze.dispose();if(gestures)gestures.dispose();if(poseLayer)poseLayer.dispose();if(morphs)morphs.dispose();if(animation)animation.dispose();R.setAnimationLoop(null);R.dispose()},{once:true});
-addEventListener('message',ev=>{if(!isTrustedAvatarMessage(ev,parent,location.origin))return;const d=ev.data;const state=avatarConversation.dispatch(d);avatarEvents.record('state-change','debug',{count:1,value:state.revision,at:performance.now()});
+runtimeLifecycle.add(()=>{if(rendererSizer)rendererSizer.dispose();motion.dispose();audioClock.dispose();idleScheduler.dispose();frameBudget.dispose();avatarEvents.dispose();avatarStatus.dispose();avatarConversation.dispose();if(avatarControls)avatarControls.dispose();if(gaze)gaze.dispose();if(gestures)gestures.dispose();if(poseLayer)poseLayer.dispose();if(morphs)morphs.dispose();if(animation)animation.dispose();R.setAnimationLoop(null);R.dispose()});
+runtimeLifecycle.listen(window,'pagehide',()=>runtimeLifecycle.dispose(),{once:true});
+runtimeLifecycle.listen(window,'message',ev=>{if(!isTrustedAvatarMessage(ev,parent,location.origin))return;const d=ev.data;const state=avatarConversation.dispatch(d);avatarEvents.record('state-change','debug',{count:1,value:state.revision,at:performance.now()});
  if(d.type==='tazvera-visemes'){frames=normalizeVisemeFrames(state.visemes||[]);clock=state.audioTimeMs;audioClock.seek(clock,performance.now());talking=state.speaking;play('talk')}
  else if(d.type==='tazvera-audio-clock'){clock=state.audioTimeMs;audioClock.sample(clock,performance.now())}
  else if(d.type==='tazvera-talk'){talking=state.speaking;if(presence)presence.setState({speaking:talking});if(posture)posture.setMode(talking?'speaking':'neutral');if(gestures)gestures.setSpeaking(talking);play(talking?'talk':'idle_breathe')}
