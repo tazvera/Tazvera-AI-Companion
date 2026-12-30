@@ -44,19 +44,33 @@ def hash_password(password: str, salt: bytes | None = None) -> str:
 
 
 def verify_password(password: str, stored: str) -> bool:
-    """Constant-time check against a stored hash."""
+    """Constant-time check against a well-formed stored hash.
+
+    Treat the persisted hash as untrusted input: corrupt values must fail
+    closed before they reach the relatively expensive scrypt operation.
+    """
+    if not isinstance(password, str) or not isinstance(stored, str):
+        return False
+
     try:
         scheme, salt_text, digest_text = stored.split("$")
         if scheme != "scrypt":
             return False
-        salt = base64.b64decode(salt_text)
-        expected = base64.b64decode(digest_text)
+        salt = base64.b64decode(salt_text, validate=True)
+        expected = base64.b64decode(digest_text, validate=True)
     except (ValueError, TypeError):
         return False
 
-    candidate = hashlib.scrypt(
-        (password or "").encode("utf-8"), salt=salt, n=_N, r=_R, p=_P, dklen=len(expected)
-    )
+    # hash_password emits a 16-byte salt and a 32-byte digest.
+    if len(salt) != 16 or len(expected) != 32:
+        return False
+
+    try:
+        candidate = hashlib.scrypt(
+            password.encode("utf-8"), salt=salt, n=_N, r=_R, p=_P, dklen=32
+        )
+    except (ValueError, TypeError, UnicodeError, OverflowError):
+        return False
     return hmac.compare_digest(candidate, expected)
 
 
