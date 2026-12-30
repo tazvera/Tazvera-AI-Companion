@@ -50,9 +50,15 @@ def redact_secrets(text: str, secrets: Iterable[str] = ()) -> str:
     """Replace known secrets and anything shaped like a token."""
     scrubbed = str(text or "")
 
-    for secret in secrets:
-        if secret and len(secret) >= MIN_SECRET_LENGTH:
-            scrubbed = scrubbed.replace(secret, REDACTED)
+    # Replace longer credentials first. Otherwise a shorter configured
+    # secret can consume the prefix of a longer one and leave its suffix visible.
+    candidates = sorted(
+        (secret for secret in secrets if isinstance(secret, str) and len(secret) >= MIN_SECRET_LENGTH),
+        key=len,
+        reverse=True,
+    )
+    for secret in candidates:
+        scrubbed = scrubbed.replace(secret, REDACTED)
 
     for pattern in SECRET_PATTERNS:
         scrubbed = pattern.sub(REDACTED, scrubbed)
