@@ -1,0 +1,55 @@
+/**
+ * Tazvera human-presence runtime.
+ * Applies small, bounded secondary motion after the GLTF mixer update.
+ * It never reads camera or microphone data; inputs are explicit UI state.
+ */
+export function createHumanPresence(man, THREE) {
+  const find = (pattern) => {
+    let match = null;
+    man.traverse((node) => {
+      if (!match && node.isBone && pattern.test(node.name)) match = node;
+    });
+    return match;
+  };
+  const head = find(/head/i);
+  const neck = find(/neck/i);
+  const spine = find(/spine|chest/i);
+  const leftArm = find(/left.*upper.?arm|upper.?arm.*left|mixamorig:LeftArm/i);
+  const rightArm = find(/right.*upper.?arm|upper.?arm.*right|mixamorig:RightArm/i);
+  const state = { speaking: false, listening: false, energy: 0 };
+  let elapsed = 0;
+  let gesturePhase = 0;
+  const smooth = (a, b, amount) => a + (b - a) * amount;
+  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+  function setState(next) {
+    if (!next || typeof next !== "object") return;
+    if (typeof next.speaking === "boolean") state.speaking = next.speaking;
+    if (typeof next.listening === "boolean") state.listening = next.listening;
+    if (Number.isFinite(next.energy)) state.energy = clamp(next.energy, 0, 1);
+  }
+
+  function update(deltaSeconds) {
+    const dt = clamp(Number(deltaSeconds) || 0, 0, 0.05);
+    elapsed += dt;
+    const speech = state.speaking ? 1 : 0;
+    const breath = Math.sin(elapsed * 1.05) * 0.012;
+    const sway = Math.sin(elapsed * 0.43) * 0.018;
+    const nod = state.listening ? Math.sin(elapsed * 2.1) * 0.018 : 0;
+    const gestureTarget = speech * (0.18 + state.energy * 0.42);
+    gesturePhase = smooth(gesturePhase, gestureTarget, 1 - Math.exp(-dt * 3.2));
+
+    // These are intentionally restrained secondary motions, not a replacement
+    // for the authored animation clips. The mixer is updated before this method.
+    if (head) {
+      head.rotation.y += sway * dt * 2.2;
+      head.rotation.x += (breath * 0.35 + nod) * dt * 2.0;
+    }
+    if (neck) neck.rotation.z += Math.sin(elapsed * 0.31) * 0.0015;
+    if (spine) spine.rotation.z += sway * dt * 0.8;
+    if (leftArm) leftArm.rotation.z += gesturePhase * Math.sin(elapsed * 2.4) * dt * 0.16;
+    if (rightArm) rightArm.rotation.z -= gesturePhase * Math.sin(elapsed * 2.4 + 0.35) * dt * 0.16;
+  }
+
+  return { update, setState };
+}
