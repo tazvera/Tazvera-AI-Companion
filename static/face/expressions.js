@@ -1,4 +1,5 @@
-/** Emotion-to-morph mapping with clamped values and eased transitions. */
+/** Emotion-to-morph mapping driven by the shared time-based emotion envelope. */
+import {createEmotionEnvelope} from './emotion-envelope.js';
 const PRESETS=Object.freeze({
  neutral:Object.freeze({smile:.08,brow:0}),
  warm:Object.freeze({smile:.22,brow:.08}),
@@ -23,15 +24,17 @@ export function createExpressions(man,morphController=null){
  const meshes=[];
  man.traverse(node=>{if(node&&node.isMesh&&node.morphTargetDictionary&&node.morphTargetInfluences)meshes.push(node)});
  const values={smile:PRESETS.neutral.smile,brow:PRESETS.neutral.brow};
- let target={...PRESETS.neutral},disposed=false;
- function setEmotion(name){if(disposed)return false;target={...PRESETS[normalizeEmotionName(name)]};return true}
+ const envelope=createEmotionEnvelope({durationMs:420,easing:'smooth'});
+ envelope.setEmotion('neutral',1,0);
+ let disposed=false;
+ function setEmotion(name){if(disposed)return false;return envelope.setEmotion(normalizeEmotionName(name))}
  function update(deltaSeconds){
   if(disposed)return;
   const dt=Number(deltaSeconds);
   const safeDt=Number.isFinite(dt)?clamp(dt,0,.05):0;
-  const k=1-Math.exp(-safeDt*4);
+  envelope.update(safeDt*1000);
   for(const key of Object.keys(values)){
-   values[key]+=(target[key]-values[key])*k;
+   values[key]=Object.keys(PRESETS).reduce((sum,name)=>sum+PRESETS[name][key]*envelope.get(name),0);
    const normalized=clamp(values[key],0,1);
    for(const mesh of meshes)for(const morph of MORPHS[key]){
     const index=mesh.morphTargetDictionary[morph];
@@ -41,6 +44,6 @@ export function createExpressions(man,morphController=null){
    }
   }
  }
- function dispose(){if(disposed)return;disposed=true;if(morphController)morphController.clear('emotion');meshes.length=0;target={...PRESETS.neutral}}
+ function dispose(){if(disposed)return;disposed=true;envelope.dispose();if(morphController)morphController.clear('emotion');meshes.length=0}
  return Object.freeze({setEmotion,update,dispose});
 }
