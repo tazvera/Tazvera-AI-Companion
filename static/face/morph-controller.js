@@ -73,8 +73,8 @@ export function createMorphController(root, options={}) {
   }
   function update(deltaSeconds){
     if(disposed)return false;
-    const dt=Number(deltaSeconds);
-    const safeDt=Number.isFinite(dt)?clamp(dt,0,.05):0;
+    const dt=deltaSeconds;
+    const safeDt=typeof dt==="number"&&Number.isFinite(dt)?clamp(dt,0,.05):0;
     const alpha=smoothing===0?1:1-Math.exp(-smoothing*safeDt);
     for(const name of names){
       const target=resolve(name),previous=current.has(name)?current.get(name):0;
