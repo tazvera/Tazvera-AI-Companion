@@ -1,0 +1,22 @@
+import unittest
+from pathlib import Path
+SOURCE=(Path(__file__).resolve().parents[1]/"static/face/camera-framing.js").read_text(encoding="utf-8")
+class CameraFramingTests(unittest.TestCase):
+ def test_bounds_use_world_space_box(self):
+  self.assertIn("new THREE.Box3().setFromObject(root)",SOURCE)
+  self.assertIn("root.updateMatrixWorld(true)",SOURCE)
+ def test_distance_accounts_for_both_fov_axes(self):
+  self.assertIn("verticalDistance",SOURCE)
+  self.assertIn("horizontalDistance",SOURCE)
+  self.assertIn("Math.max(verticalDistance,horizontalDistance)",SOURCE)
+ def test_camera_padding_and_distance_are_bounded(self):
+  self.assertIn("clamp(options.padding,1.05,2.5)",SOURCE)
+  self.assertIn("clamp(distance,.5,15)",SOURCE)
+ def test_framing_updates_clip_planes_and_projection(self):
+  self.assertIn("camera.near=",SOURCE)
+  self.assertIn("camera.far=",SOURCE)
+  self.assertIn("camera.updateProjectionMatrix()",SOURCE)
+ def test_resize_framer_avoids_redundant_updates(self):
+  self.assertIn("if(camera.aspect===lastAspect)return false",SOURCE)
+  self.assertIn("function dispose()",SOURCE)
+if __name__=="__main__":unittest.main()
