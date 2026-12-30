@@ -15,7 +15,7 @@ class VisemeValidationTests(unittest.TestCase):
 
     def test_viseme_values_are_normalized(self):
         self.assertIn("!Number.isFinite(rawValue)", SOURCE)
-        self.assertIn("value: clamp(rawValue)", SOURCE)
+        self.assertIn("mouth_open: clamp(rawValue)", SOURCE)
 
     def test_frames_are_sorted_and_immutable(self):
         self.assertIn("Object.freeze({", SOURCE)
