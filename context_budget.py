@@ -10,6 +10,7 @@ budget is tight. Nothing is silently cut mid-sentence: a part either fits whole
 or is left out, and the caller is told which.
 """
 
+import json
 from dataclasses import dataclass, field
 
 # Enough for the persona and a few short facts, small enough for a tiny model.
@@ -92,23 +93,34 @@ class TurnCache:
     """
 
     def __init__(self) -> None:
-        self._entry: tuple[str, str] | None = None
+        self._entry: tuple[str, BudgetedContext] | None = None
         self.hits = 0
         self.misses = 0
 
     @staticmethod
     def _key(parts: dict[str, str], budget: int) -> str:
-        joined = "|".join(f"{name}:{text}" for name, text in sorted(parts.items()))
-        return f"{budget}|{joined}"
+        return json.dumps([budget, sorted(parts.items())], ensure_ascii=False, separators=(",", ":"))
 
     def fit(self, parts: dict[str, str], budget: int) -> BudgetedContext:
         key = self._key(parts, budget)
         if self._entry is not None and self._entry[0] == key:
             self.hits += 1
-            return BudgetedContext(text=self._entry[1])
+            cached = self._entry[1]
+            return BudgetedContext(
+                text=cached.text,
+                kept=list(cached.kept),
+                dropped=list(cached.dropped),
+            )
         self.misses += 1
         result = fit_context(parts, budget=budget)
-        self._entry = (key, result.text)
+        self._entry = (
+            key,
+            BudgetedContext(
+                text=result.text,
+                kept=list(result.kept),
+                dropped=list(result.dropped),
+            ),
+        )
         return result
 
 
