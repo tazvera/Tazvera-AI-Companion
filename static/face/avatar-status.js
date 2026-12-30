@@ -37,10 +37,14 @@ export function createAvatarStatus(element){
  }
  function isCurrent(token){return !disposed&&state==="loading"&&token===attempt}
  function token(){return attempt}
+ function complete(tokenValue,next,detail){
+  if(!isCurrent(tokenValue)||!(next==="ready"||next==="error"))return false;
+  return setState(next,detail);
+ }
  function dispose(){if(disposed)return;disposed=true;progress=null}
  render();
  return Object.freeze({
-  setState,setProgress,isCurrent,token,dispose,
+  setState,setProgress,isCurrent,token,complete,dispose,
   get state(){return state},
   get message(){return message},
   get attempt(){return attempt},
