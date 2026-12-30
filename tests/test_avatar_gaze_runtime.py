@@ -20,8 +20,8 @@ class AvatarGazeRuntimeTests(unittest.TestCase):
   self.assertIn("Math.min(.05,Math.max(0,dt))",SOURCE)
   self.assertIn("currentX*.065",SOURCE);self.assertIn("currentY*.04",SOURCE)
  def test_pose_layer_remains_the_head_rotation_owner(self):
-  self.assertIn("poseLayer.add(head,'y',yaw)",SOURCE)
-  self.assertIn("poseLayer.add(head,'x',pitch)",SOURCE)
+  self.assertIn("poseLayer.addChannel('gaze',head,'y',yaw,1,20)",SOURCE)
+  self.assertIn("poseLayer.addChannel('gaze',head,'x',pitch,1,20)",SOURCE)
  def test_disposal_releases_target_registry_and_global_listeners(self):
   self.assertIn("targets.dispose()",SOURCE)
   self.assertIn("removeEventListener('pointermove',onPointer)",SOURCE)
@@ -44,3 +44,14 @@ class GazeFallbackDriftRegressionTests(unittest.TestCase):
   self.assertIn("head.rotation.z=baseHeadRotation.z",SOURCE)
  def test_pose_layer_remains_preferred_for_composition(self):
   self.assertIn("poseLayer.addChannel('gaze'",SOURCE)
+
+
+class GazeBaseRotationCaptureTests(unittest.TestCase):
+ def test_base_rotation_is_captured_with_head_bone(self):
+  self.assertIn("baseHeadRotation={x:n.rotation.x,y:n.rotation.y,z:n.rotation.z}",SOURCE)
+ def test_fallback_uses_captured_base_without_accumulation(self):
+  self.assertIn("head.rotation.y=baseHeadRotation.y+yaw",SOURCE)
+  self.assertIn("head.rotation.x=baseHeadRotation.x+pitch",SOURCE)
+  self.assertNotIn("head.rotation.y+=yaw",SOURCE)
+ def test_disposal_restores_captured_rotation(self):
+  self.assertIn("head.rotation.z=baseHeadRotation.z",SOURCE)
