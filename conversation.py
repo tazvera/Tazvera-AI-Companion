@@ -27,6 +27,12 @@ class ConversationStore:
     max_sessions: int = MAX_SESSIONS
     _sessions: dict[str, deque] = field(default_factory=dict)
 
+    def __post_init__(self) -> None:
+        if isinstance(self.max_turns, bool) or not isinstance(self.max_turns, int) or self.max_turns <= 0:
+            raise ValueError("max_turns must be a positive integer")
+        if isinstance(self.max_sessions, bool) or not isinstance(self.max_sessions, int) or self.max_sessions <= 0:
+            raise ValueError("max_sessions must be a positive integer")
+
     def add(self, session_id: str, role: str, text: str) -> None:
         if not session_id:
             return

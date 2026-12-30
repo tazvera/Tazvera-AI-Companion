@@ -199,3 +199,11 @@ def test_a_number_in_the_reply_is_not_fed_back():
 
     assert "9876543210" in first["reply"], "the user still sees what the model said"
     assert "9876543210" not in provider.contexts[-1], "but it is not fed back"
+
+
+def test_conversation_store_requires_positive_integer_limits():
+    import pytest
+
+    for kwargs in ({"max_turns": 0}, {"max_turns": -1}, {"max_sessions": 0}, {"max_sessions": -1}, {"max_turns": True}):
+        with pytest.raises(ValueError):
+            ConversationStore(**kwargs)
