@@ -5,7 +5,7 @@ def test_human_presence_runtime_is_integrated_after_mixer_update():
     page = Path("static/face/index.html").read_text()
     runtime = Path("static/face/presence.js").read_text()
     assert "createHumanPresence" in page
-    assert "mixer.update(dt);if(presence)" in page
+    assert "mixer.update(dt);if(poseLayer)poseLayer.beginFrame();if(presence)" in page
     assert "function update(deltaSeconds)" in runtime
 
 
