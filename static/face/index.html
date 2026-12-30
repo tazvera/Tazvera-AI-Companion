@@ -54,7 +54,7 @@ R.setAnimationLoop(now_=>{
   set('AK_25_JawOpen',open*.25);set('AA_VI_10_aa',open*.6);set('AA_VI_13_O',talking||frames?open*Math.abs(Math.sin(t*3))*.4:0);
   if(t>nextBlink){blinkEnd=t+.14;nextBlink=t+2+Math.random()*3}
   const b=t<blinkEnd?1:0;set('AK_09_EyeBlinkLeft',b);set('AK_10_EyeBlinkRight',b);
-  set('AK_44_MouthSmileLeft',.2);set('AK_45_MouthSmileRight',.2);
+  // Expression controller owns smile morphs; do not overwrite its targets here.
  }
  R.render(S,C);
 });

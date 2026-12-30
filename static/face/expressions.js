@@ -1,5 +1,5 @@
 /** Emotion-to-morph mapping with clamped values and eased transitions. */
-const PRESETS={neutral:{smile:0,brow:0},warm:{smile:.22,brow:.08},curious:{smile:.04,brow:.32},concerned:{smile:-.08,brow:-.12},celebrating:{smile:.38,brow:.2}};
+const PRESETS={neutral:{smile:.08,brow:0},warm:{smile:.22,brow:.08},curious:{smile:.04,brow:.32},concerned:{smile:-.08,brow:-.12},celebrating:{smile:.38,brow:.2}};
 export function createExpressions(man){
  const meshes=[];man.traverse(n=>{if(n.isMesh&&n.morphTargetDictionary&&n.morphTargetInfluences)meshes.push(n)});
  const values={smile:0,brow:0};let target={...PRESETS.neutral};
