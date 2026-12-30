@@ -42,8 +42,8 @@ export function createHumanPresence(man, THREE, poseLayer = null) {
     // These are intentionally restrained secondary motions, not a replacement
     // for the authored animation clips. The mixer is updated before this method.
     // Head rotation is owned by gaze.js so gaze and listening nods compose.
-    if (neck) { const offset = Math.sin(elapsed * 0.31) * 0.0015; if (poseLayer) poseLayer.addChannel('presence',neck,'z',offset,1,2); else neck.rotation.z += offset; }
-    if (spine) { const offset = sway * 0.08; if (poseLayer) poseLayer.addChannel('presence',spine,'z',offset,1,2); else spine.rotation.z += offset; }
+    if (neck) { const offset = Math.sin(elapsed * 0.31) * 0.0015; if (poseLayer) { poseLayer.addChannel('presence',neck,'z',offset,1,2); poseLayer.addChannel('presence',neck,'x',nod*.35,1,2); } else { neck.rotation.z += offset; neck.rotation.x += nod*.35; } }
+    if (spine) { const offset = sway * 0.08; const breathOffset = breath * 0.4; if (poseLayer) { poseLayer.addChannel('presence',spine,'z',offset,1,2); poseLayer.addChannel('presence',spine,'x',breathOffset,1,2); } else { spine.rotation.z += offset; spine.rotation.x += breathOffset; } }
     if (leftArm) { const offset = gesturePhase * Math.sin(elapsed * 2.4) * 0.045; if (poseLayer) poseLayer.addChannel('presence',leftArm,'z',offset,1,2); else leftArm.rotation.z += offset; }
     if (rightArm) { const offset = -gesturePhase * Math.sin(elapsed * 2.4 + 0.35) * 0.045; if (poseLayer) poseLayer.addChannel('presence',rightArm,'z',offset,1,2); else rightArm.rotation.z += offset; }
   }
