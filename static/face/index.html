@@ -31,7 +31,7 @@ let poseLayer,greet,greetT=0,mixer,acts={},now,faces=[],frames=null,clock=0,talk
 function play(n,once){const a=acts[n];if(!a||a===now)return;a.reset();a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat);a.clampWhenFinished=once;if(now)now.fadeOut(.4);a.fadeIn(.4).play();now=a}
 const morph={};
 function set(n,v){morph[n]=(morph[n]||0)+(v-(morph[n]||0))*.4;for(const m of faces){const i=m.morphTargetDictionary[n];if(i!==undefined)m.morphTargetInfluences[i]=morph[n]}}
-const loadTimeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error('Avatar assets timed out')),20000));
+let loadTimeoutId;const loadTimeout=new Promise((_,reject)=>{loadTimeoutId=setTimeout(()=>reject(new Error('Avatar assets timed out')),20000)});
 Promise.race([Promise.all([L.loadAsync('/static/face/person.glb'),L.loadAsync('/static/face/moves.glb')]),loadTimeout]).then(([p,m])=>{
  const man=p.scene;S.add(man);
  man.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.morphTargetDictionary)faces.push(o)}});
@@ -46,7 +46,7 @@ Promise.race([Promise.all([L.loadAsync('/static/face/person.glb'),L.loadAsync('/
  const h=head.getWorldPosition(new THREE.Vector3());
  C.position.set(h.x,h.y-.13,h.z+2.15);C.lookAt(h.x,h.y-.18,h.z);
  document.getElementById('mouth').remove();
-}).catch(e=>{document.getElementById('mouth').textContent='चेहरा लोड नहीं हुआ';document.getElementById('mouth').setAttribute('role','alert');console.error(e)});
+}).catch(e=>{document.getElementById('mouth').textContent='चेहरा लोड नहीं हुआ';document.getElementById('mouth').setAttribute('role','alert');console.error(e)}).finally(()=>clearTimeout(loadTimeoutId));
 const timer=new THREE.Clock();const motion=createMotionPolicy();let t=0;
 let last=0,wasHidden=document.hidden;
 function onVisibilityChange(){wasHidden=document.hidden;last=0;if(wasHidden){timer.stop();}else{timer.start();}}
