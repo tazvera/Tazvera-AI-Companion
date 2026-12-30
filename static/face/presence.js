@@ -11,11 +11,11 @@ export function createHumanPresence(man, THREE) {
     });
     return match;
   };
-  const head = find(/head/i);
+  const head = find(/head$/i);
   const neck = find(/neck/i);
   const spine = find(/spine|chest/i);
-  const leftArm = find(/left.*upper.?arm|upper.?arm.*left|mixamorig:LeftArm/i);
-  const rightArm = find(/right.*upper.?arm|upper.?arm.*right|mixamorig:RightArm/i);
+  const leftArm = find(/left.*upper.?arm|upper.?arm.*left|mixamorig:LeftArm|leftarm$|arm_l$/i);
+  const rightArm = find(/right.*upper.?arm|upper.?arm.*right|mixamorig:RightArm|rightarm$|arm_r$/i);
   const state = { speaking: false, listening: false, energy: 0 };
   let elapsed = 0;
   let gesturePhase = 0;
