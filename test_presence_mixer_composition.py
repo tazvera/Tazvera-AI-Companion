@@ -2,8 +2,8 @@ from pathlib import Path
 
 def test_presence_motion_composes_additively_after_animation_mixer():
     source = Path("static/face/presence.js").read_text()
-    assert "neck.rotation.z = base.get(neck).z +" in source
-    assert "spine.rotation.z = base.get(spine).z +" in source
-    assert "leftArm.rotation.z = base.get(leftArm).z +" in source
-    assert "rightArm.rotation.z = base.get(rightArm).z -" in source
-    assert "base.get(" in source
+    assert "poseLayer.addChannel('presence',neck,'z',offset,1,2)" in source
+    assert "poseLayer.addChannel('presence',spine,'z',offset,1,2)" in source
+    assert "poseLayer.addChannel('presence',leftArm,'z',offset,1,2)" in source
+    assert "poseLayer.addChannel('presence',rightArm,'z',offset,1,2)" in source
+    assert "else neck.rotation.z += offset" in source

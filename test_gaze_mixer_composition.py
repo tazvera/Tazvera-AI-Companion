@@ -2,6 +2,6 @@ from pathlib import Path
 
 def test_gaze_offsets_layer_over_current_head_animation():
     source = Path("static/face/gaze.js").read_text()
-    assert "head.rotation.y=baseY+" in source
-    assert "head.rotation.x=baseX" in source
-    assert "baseCaptured" in source
+    assert "poseLayer.addChannel('gaze',head,'y',yaw,1,20)" in source
+    assert "poseLayer.addChannel('gaze',head,'x',pitch,1,20)" in source
+    assert "else{head.rotation.y+=yaw;head.rotation.x+=pitch}" in source

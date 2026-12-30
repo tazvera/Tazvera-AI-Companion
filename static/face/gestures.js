@@ -7,7 +7,7 @@ export function createGestures(man, poseLayer = null, options = {}){
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,Number.isFinite(Number(v))?Number(v):a));
  function setSpeaking(value){if(disposed)return; speaking=!!value}
  function enqueue(type,settings={}){if(disposed)return false;return queue.enqueue({type,priority:settings.priority??0,durationMs:settings.durationMs??700,nowMs:performance.now()})}
- function add(bone,axis,value){if(!bone)return;if(poseLayer)poseLayer.add(bone,axis,value);else bone.rotation[axis]+=value}
+ function add(bone,axis,value){if(!bone)return;if(poseLayer)poseLayer.addChannel('gesture',bone,axis,value,1,8);else bone.rotation[axis]+=value}
  function update(dt){
   if(disposed)return;
   const d=clamp(dt,0,.05);phase+=d;
