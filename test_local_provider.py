@@ -384,3 +384,8 @@ def test_the_prompt_sent_to_ollama_states_the_language(monkeypatch):
     provider().generate("नमस्कार", "mr")
 
     assert "फक्त मराठीत उत्तर दे" in captured["body"]["prompt"]
+
+@pytest.mark.parametrize("url", ["http://127.0.0.1:0", "http://127.0.0.1:65536", "http://127.0.0.1:notaport", "http://[::1"])
+def test_invalid_local_provider_ports_and_hosts_are_refused(url):
+    with pytest.raises(LocalProviderSecurityError, match="invalid port|port must"):
+        validate_loopback_url(url)

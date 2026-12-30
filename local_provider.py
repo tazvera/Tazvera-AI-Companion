@@ -51,7 +51,14 @@ def validate_loopback_url(base_url: str) -> str:
     if "://" not in raw:
         raw = f"http://{raw}"
 
-    parsed = urllib.parse.urlparse(raw)
+    try:
+        parsed = urllib.parse.urlparse(raw)
+        port = parsed.port
+    except ValueError:
+        raise LocalProviderSecurityError("The local provider URL has an invalid port or host.") from None
+
+    if port is not None and not 1 <= port <= 65535:
+        raise LocalProviderSecurityError("The local provider URL port must be between 1 and 65535.")
 
     if (
         parsed.username is not None
