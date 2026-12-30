@@ -123,6 +123,7 @@ from long_term_memory import EncryptedEventStore, EventConsentError, EventEntry,
 from memory_retrieval import MemoryRetriever
 import crypto_basics
 import direct_facts
+import wallet_help
 from khata import Khata
 from asking import only_asking
 from reply_retry import issue_still_present, marker_for, next_correction
@@ -1777,6 +1778,12 @@ def create_app(
                     language=direct_facts.spoken(message, language),
                     status="ok",
                 )
+        # How to do something in the wallet, from the wallet's own guide.
+        if fact is None and provider is None and config.ai_provider == "local":
+            howto = wallet_help.answer(message)
+            if howto is not None:
+                return ChatResponse(reply=howto[0], language=howto[1], status="ok")
+
         # General blockchain questions: checked text, not the small model's guess.
         if fact is None and provider is None and config.ai_provider == "local":
             basic = crypto_basics.answer(message)
