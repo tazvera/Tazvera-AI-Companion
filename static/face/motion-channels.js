@@ -32,7 +32,7 @@ export function createMotionChannels(options={}){
       target.axes[axis]={value:part.value*part.weight,priority:entry.priority,weight:part.weight,source:name};
      }else if(entry.priority===existing.priority){
       const total=existing.weight+part.weight;
-      existing.value=total?((existing.value+part.value*part.weight)/total):0;
+      existing.value=total?((existing.value*existing.weight+part.value*part.weight)/total):0;
       existing.weight=Math.min(1,total);
      }
     }
