@@ -19,6 +19,9 @@ def numbers_in(text: str) -> set[str]:
     found = set()
     for raw in NUMBER.findall(text or ""):
         cleaned = raw.replace(",", "").rstrip(".")
+        # A leading plus is the same number as without it; a minus is not.
+        if cleaned.startswith("+"):
+            cleaned = cleaned[1:]
         if cleaned:
             found.add(cleaned)
     return found
