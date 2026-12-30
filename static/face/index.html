@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tazvera AI</title>
 <style>html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(circle at 50% 35%,#2a8a66,#0E3B2E 70%)}html.embedded,body.embedded{background:transparent!important}body.embedded #mouth{display:none}canvas{display:block}#mouth{position:fixed;top:45%;width:100%;text-align:center;color:#fff;font:16px sans-serif}</style>
 <script type="importmap">{"imports":{"three":"/static/face/lib/three.module.min.js"}}</script></head><body><script>if(/(?:^|[?&])embed=1(?:&|$)/.test(location.search)){document.documentElement.classList.add('embedded');document.body.classList.add('embedded');}</script>
-<div id="mouth">लोड हो रहा है…</div>
+<div id="mouth" role="status" aria-live="polite" aria-atomic="true">लोड हो रहा है…</div>
 <script type="module">
 import * as THREE from 'three';
 import {namaste} from '/static/face/namaste.js';
@@ -41,7 +41,7 @@ Promise.race([Promise.all([L.loadAsync('/static/face/person.glb'),L.loadAsync('/
  const h=head.getWorldPosition(new THREE.Vector3());
  C.position.set(h.x,h.y-.13,h.z+2.15);C.lookAt(h.x,h.y-.18,h.z);
  document.getElementById('mouth').remove();
-}).catch(e=>{document.getElementById('mouth').textContent='चेहरा लोड नहीं हुआ';console.error(e)});
+}).catch(e=>{document.getElementById('mouth').textContent='चेहरा लोड नहीं हुआ';document.getElementById('mouth').setAttribute('role','alert');console.error(e)});
 const timer=new THREE.Clock();const motion=createMotionPolicy();let t=0;
 let last=0;
 R.setAnimationLoop(now_=>{
