@@ -23,3 +23,16 @@ class AvatarEventBufferTests(unittest.TestCase):
  def test_stats_report_capacity_and_drops(self): self.assertIn("Object.freeze({capacity,size,dropped,sequence,disposed})",SOURCE)
  def test_disposal_blocks_future_records(self): self.assertIn("if(disposed||!TYPES.has(type)",SOURCE)
 if __name__=="__main__": unittest.main()
+
+
+class AvatarEventBufferMalformedInputTests(unittest.TestCase):
+ def test_null_and_array_metadata_are_ignored_safely(self):
+  self.assertIn('meta&&typeof meta==="object"&&!Array.isArray(meta)?meta:{}',SOURCE)
+  self.assertIn("Number.isFinite(details.at)?details.at:Date.now()",SOURCE)
+ def test_metadata_values_are_read_only_from_sanitized_object(self):
+  self.assertIn("Number.isFinite(details[key])",SOURCE)
+  self.assertNotIn("Number.isFinite(meta[key])",SOURCE)
+ def test_null_and_array_read_filters_are_ignored_safely(self):
+  self.assertIn('filter&&typeof filter==="object"&&!Array.isArray(filter)?filter:{}',SOURCE)
+  self.assertIn("LEVELS.has(criteria.level)",SOURCE)
+  self.assertIn("Number.isFinite(criteria.afterId)",SOURCE)
