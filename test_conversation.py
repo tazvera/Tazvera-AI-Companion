@@ -210,3 +210,11 @@ def test_store_rejects_unknown_roles_and_non_string_turn_text():
     with pytest.raises(TypeError, match="text"):
         store.add("s", "user", None)
     assert store.recent("s") == []
+
+
+def test_conversation_store_requires_positive_integer_limits():
+    import pytest
+
+    for kwargs in ({"max_turns": 0}, {"max_turns": -1}, {"max_sessions": 0}, {"max_sessions": -1}, {"max_turns": True}):
+        with pytest.raises(ValueError):
+            ConversationStore(**kwargs)
