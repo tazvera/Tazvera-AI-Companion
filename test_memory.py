@@ -212,3 +212,11 @@ def test_stored_memory_is_not_exposed_in_health(tmp_path):
     client.post("/memory", json={"content": SECRET_TEXT, "user_consent": True})
 
     assert SECRET_TEXT not in client.get("/health").text
+
+
+def test_unicode_punctuation_does_not_turn_greetings_into_memories():
+    from memory_worth import worth_remembering
+
+    assert worth_remembering("नमस्कार।") == (False, "a greeting")
+    assert worth_remembering("नमस्कार भाऊ!!!") == (False, "a greeting")
+    assert worth_remembering("Hello…") == (False, "a greeting")
