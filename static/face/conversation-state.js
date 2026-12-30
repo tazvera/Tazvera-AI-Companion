@@ -20,14 +20,14 @@ export function reduceAvatarConversation(previous,message){
   case "tazvera-visemes":
    state.visemes=Array.isArray(message.frames)?message.frames:null;
    state.audioTimeMs=0;
-   state.speaking=!!state.visemes;
+   state.speaking=!!(state.visemes&&state.visemes.length);
    break;
   case "tazvera-audio-clock":
    state.audioTimeMs=finiteRange(message.time_ms,0,600000,state.audioTimeMs);
    break;
   case "tazvera-talk":
    state.speaking=message.on===true;
-   if(!state.speaking){state.visemes=null;state.audioTimeMs=0}
+   state.visemes=null;state.audioTimeMs=0;
    break;
   case "tazvera-listening":
    state.listening=message.on===true;
