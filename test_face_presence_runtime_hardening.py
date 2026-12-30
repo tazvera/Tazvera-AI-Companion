@@ -10,7 +10,7 @@ def test_expression_controller_owns_smile_morphs():
     page = Path("static/face/index.html").read_text()
     expressions = Path("static/face/expressions.js").read_text()
     assert "Expression controller owns smile morphs" in page
-    assert "neutral:{smile:.08" in expressions
+    assert "neutral:Object.freeze({smile:.08" in expressions
 
 def test_microphone_state_reaches_listening_avatar():
     talk = Path("static/face/talk.js").read_text()
