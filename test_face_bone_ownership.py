@@ -8,5 +8,5 @@ def test_avatar_bone_ownership_avoids_controller_conflicts():
     assert "setListening(value)" in gaze
     assert "listening?Math.sin(phase*2.4)*.014:0" in gaze
     assert "function update(){}" in listening
-    assert "if(left)leftBase=left.rotation.z" in gestures
+    assert "if(left)add(left,'z',wave)" in gestures
     assert "gaze.setListening(state.listening)" in page
