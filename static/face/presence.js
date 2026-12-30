@@ -3,7 +3,7 @@
  * Applies small, bounded secondary motion after the GLTF mixer update.
  * It never reads camera or microphone data; inputs are explicit UI state.
  */
-export function createHumanPresence(man, THREE) {
+export function createHumanPresence(man, THREE, poseLayer = null) {
   const find = (pattern) => {
     let match = null;
     man.traverse((node) => {
@@ -19,8 +19,6 @@ export function createHumanPresence(man, THREE) {
   const state = { speaking: false, listening: false, energy: 0 };
   let elapsed = 0;
   let gesturePhase = 0;
-  const base = new Map();
-  for (const bone of [head, neck, spine, leftArm, rightArm]) if (bone) base.set(bone, bone.rotation.clone());
   const smooth = (a, b, amount) => a + (b - a) * amount;
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
@@ -44,10 +42,10 @@ export function createHumanPresence(man, THREE) {
     // These are intentionally restrained secondary motions, not a replacement
     // for the authored animation clips. The mixer is updated before this method.
     // Head rotation is owned by gaze.js so gaze and listening nods compose.
-    if (neck) neck.rotation.z = base.get(neck).z + Math.sin(elapsed * 0.31) * 0.0015;
-    if (spine) spine.rotation.z = base.get(spine).z + sway * 0.08;
-    if (leftArm) leftArm.rotation.z = base.get(leftArm).z + gesturePhase * Math.sin(elapsed * 2.4) * 0.045;
-    if (rightArm) rightArm.rotation.z = base.get(rightArm).z - gesturePhase * Math.sin(elapsed * 2.4 + 0.35) * 0.045;
+    if (neck) { const offset = Math.sin(elapsed * 0.31) * 0.0015; if (poseLayer) poseLayer.addChannel('presence',neck,'z',offset,1,2); else neck.rotation.z += offset; }
+    if (spine) { const offset = sway * 0.08; if (poseLayer) poseLayer.addChannel('presence',spine,'z',offset,1,2); else spine.rotation.z += offset; }
+    if (leftArm) { const offset = gesturePhase * Math.sin(elapsed * 2.4) * 0.045; if (poseLayer) poseLayer.addChannel('presence',leftArm,'z',offset,1,2); else leftArm.rotation.z += offset; }
+    if (rightArm) { const offset = -gesturePhase * Math.sin(elapsed * 2.4 + 0.35) * 0.045; if (poseLayer) poseLayer.addChannel('presence',rightArm,'z',offset,1,2); else rightArm.rotation.z += offset; }
   }
 
   return { update, setState };
