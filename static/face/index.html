@@ -69,6 +69,6 @@ addEventListener('message',ev=>{if(ev.source!==parent||ev.origin!==location.orig
  else if(d.type==='tazvera-listening'){if(listening)listening.setListening(!!d.on);if(gaze)gaze.setListening(!!d.on);if(presence)presence.setState({listening:!!d.on});if(posture)posture.setMode(d.on?'listening':'neutral')}
  else if(d.type==='tazvera-emotion'){if(expressions)expressions.setEmotion(d.emotion)}
  else if(d.type==='tazvera-visemes-stop'){frames=null;clock=0;mouthGoal=0;talking=false;if(presence)presence.setState({speaking:false,energy:0});if(gestures)gestures.setSpeaking(false);if(posture)posture.setMode('neutral');play('idle_breathe')}
- else if(d.type==='tazvera-state'&&d.state){mouthGoal=d.state.mouth_open||0;set('AK_03_BrowInnerUp',d.state.brow_raise||0)}
+ else if(d.type==='tazvera-state'&&d.state){const mouth=Number(d.state.mouth_open),brow=Number(d.state.brow_raise);mouthGoal=Number.isFinite(mouth)?Math.max(0,Math.min(1,mouth)):0;set('AK_03_BrowInnerUp',Number.isFinite(brow)?Math.max(0,Math.min(1,brow)):0)}
 });
 </script></body></html>
