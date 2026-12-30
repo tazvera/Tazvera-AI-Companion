@@ -73,12 +73,12 @@ def test_concurrent_approval_and_rejection_have_one_winner():
     final = gate.get_request(request.action_id)
     assert final.status in (ActionStatus.EXECUTED, ActionStatus.REJECTED)
     assert len(calls) <= 1
+    assert sum(not isinstance(item, Exception) for item in results) == 1
+    assert sum(isinstance(item, PermissionDeniedError) for item in results) == 1
     if final.status is ActionStatus.EXECUTED:
         assert calls == [{"id": 3}]
-        assert sum(not isinstance(item, Exception) for item in results) == 2
     else:
         assert calls == []
-        assert sum(isinstance(item, PermissionDeniedError) for item in results) == 1
 
 
 def test_handler_failure_is_terminal_and_never_retried():
