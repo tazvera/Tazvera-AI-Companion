@@ -26,6 +26,8 @@ def sentence_limit(message: str) -> int:
 
 def shorten(reply: str, limit: int) -> str:
     """Keep the first `limit` sentences; cut only at a sentence end."""
+    if isinstance(limit, bool) or not isinstance(limit, int) or limit <= 0:
+        raise ValueError("sentence limit must be a positive integer")
     text = (reply or "").strip()
     if not text:
         return text
