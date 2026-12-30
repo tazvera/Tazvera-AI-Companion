@@ -4,7 +4,7 @@ export function createMotionPolicy(){
  let reduced=!!(query&&query.matches);
  const onChange=e=>{reduced=!!e.matches};
  if(query){if(query.addEventListener)query.addEventListener('change',onChange);else if(query.addListener)query.addListener(onChange)}
- function getDelta(raw){const dt=Number.isFinite(raw)?Math.max(0,Math.min(.05,raw)):0;return dt*(reduced?.22:1)}
+ function getDelta(raw){const value=Number(raw);const dt=Number.isFinite(value)?Math.max(0,Math.min(.05,value)):0;return reduced?0:dt}
  function dispose(){if(!query)return;if(query.removeEventListener)query.removeEventListener('change',onChange);else if(query.removeListener)query.removeListener(onChange)}
  return {getDelta,dispose};
 }
