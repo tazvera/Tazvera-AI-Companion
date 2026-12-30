@@ -22,6 +22,8 @@ export function createGestureQueue(options={}){
  }
  function startNext(nowMs=Date.now()){
   if(disposed||active)return null;
+  const time=Number.isFinite(nowMs)?Math.max(0,nowMs):Date.now();
+  for(let i=queue.length-1;i>=0;i--)if(time-queue[i].createdAt>maxAge)queue.splice(i,1);
   if(!queue.length)return null;
   queue.sort((a,b)=>b.priority-a.priority||a.id-b.id);
   const item=queue.shift();
