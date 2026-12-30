@@ -31,3 +31,16 @@ class AvatarIdleRuntimeTests(unittest.TestCase):
   self.assertIn("if(paused||!actions.length)return null",SCHED)
   self.assertIn("disposed=true;paused=true",SCHED)
 if __name__=="__main__":unittest.main()
+
+
+class IdleSchedulerRuntimePauseTests(unittest.TestCase):
+ def test_webgl_context_loss_pauses_idle_scheduler(self):
+  self.assertIn("idleScheduler.setPaused(true)",INDEX)
+ def test_context_restore_respects_user_and_document_pause(self):
+  self.assertIn("idleScheduler.setPaused(userPaused||document.hidden)",INDEX)
+ def test_user_pause_also_pauses_idle_actions(self):
+  self.assertIn("idleScheduler.setPaused(value||document.hidden||contextLost)",INDEX)
+ def test_visibility_changes_pause_and_resume_idle_actions(self):
+  self.assertIn("idleScheduler.setPaused(wasHidden||userPaused||contextLost)",INDEX)
+ def test_idle_scheduler_pause_does_not_remove_existing_motion_cleanup(self):
+  self.assertIn("idleScheduler.dispose()",INDEX)
