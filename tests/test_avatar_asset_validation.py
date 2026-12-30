@@ -11,7 +11,7 @@ class AvatarAssetValidationTests(unittest.TestCase):
   self.assertIn("!input||typeof input!==\"object\"||Array.isArray(input)",SOURCE)
  def test_numeric_metrics_must_be_finite_and_nonnegative(self):
   self.assertIn("Number.isFinite(Number(v))",SOURCE)
-  self.assertIn("value===null||value<0",SOURCE)
+  self.assertIn("value!==null&&value<0",SOURCE)
  def test_all_resource_limits_are_enforced(self):
   for key in ['["bytes",bytes,limits.bytes]','["nodes",nodes,limits.nodes]','["meshes",meshes,limits.meshes]','["clips",clips,limits.clips]','["tracks",tracks,limits.tracks]']: self.assertIn(key,SOURCE)
  def test_duration_limit_is_enforced(self): self.assertIn('["durationSeconds",duration,limits.duration]',SOURCE)
