@@ -7,7 +7,8 @@ export function sampleViseme(frames,timeMs){
  let lo=0,hi=frames.length-1;
  while(lo+1<hi){const mid=(lo+hi)>>1;if(Number(frames[mid].time_ms)<=t)lo=mid;else hi=mid}
  const a=frames[lo],b=frames[hi],span=Math.max(1,Number(b.time_ms)-Number(a.time_ms));
- const ratio=Math.max(0,Math.min(1,(t-Number(a.time_ms))/span));
- return clamp(Number(a.mouth_open)+(Number(b.mouth_open)-Number(a.mouth_open))*ratio);
+ const ratio=(t-Number(a.time_ms))/span;
+ const part=Math.max(0,Math.min(1,ratio));
+ return clamp(Number(a.mouth_open)+(Number(b.mouth_open)-Number(a.mouth_open))*part);
 }
 function clamp(value){const n=Number(value);return Number.isFinite(n)?Math.max(0,Math.min(1,n)):0}
