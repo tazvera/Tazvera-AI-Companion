@@ -18,18 +18,20 @@ export function createHumanPresence(man, THREE, poseLayer = null) {
   const rightArm = find(/right.*upper.?arm|upper.?arm.*right|mixamorig:RightArm|rightarm$|arm_r$/i);
   const state = { speaking: false, listening: false, energy: 0 };
   let elapsed = 0;
-  let gesturePhase = 0;\n  let disposed = false;
+  let gesturePhase = 0;
+  let disposed = false;
   const smooth = (a, b, amount) => a + (b - a) * amount;
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
   function setState(next) {
-    if (!next || typeof next !== "object") return;
+    if (disposed || !next || typeof next !== "object") return;
     if (typeof next.speaking === "boolean") state.speaking = next.speaking;
     if (typeof next.listening === "boolean") state.listening = next.listening;
     if (Number.isFinite(next.energy)) state.energy = clamp(next.energy, 0, 1);
   }
 
   function update(deltaSeconds) {
+    if (disposed) return;
     const dt = clamp(Number(deltaSeconds) || 0, 0, 0.05);
     elapsed += dt;
     const speech = state.speaking ? 1 : 0;
@@ -48,5 +50,12 @@ export function createHumanPresence(man, THREE, poseLayer = null) {
     if (rightArm) { const offset = -gesturePhase * Math.sin(elapsed * 2.4 + 0.35) * 0.045; if (poseLayer) poseLayer.addChannel('presence',rightArm,'z',offset,1,2); else rightArm.rotation.z += offset; }
   }
 
-  function dispose() {\n    if (disposed) return;\n    disposed = true;\n    state.speaking = false; state.listening = false; state.energy = 0;\n    gesturePhase = 0;\n    if (poseLayer) poseLayer.removeChannel('presence');\n  }\n  return Object.freeze({ update, setState, dispose, get disposed() { return disposed; } });
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    state.speaking = false; state.listening = false; state.energy = 0;
+    gesturePhase = 0;
+    if (poseLayer) poseLayer.removeChannel('presence');
+  }
+  return Object.freeze({ update, setState, dispose, get disposed() { return disposed; } });
 }
