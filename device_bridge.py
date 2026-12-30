@@ -40,6 +40,10 @@ class DeviceQueue:
             raise DeviceBridgeError("A command needs an id.")
         if not name or not isinstance(name, str):
             raise DeviceBridgeError("A command needs a name.")
+        if any(command.command_id == command_id for command in self._commands):
+            raise DeviceBridgeError("A command with this id already exists.")
+        if payload is not None and not isinstance(payload, dict):
+            raise DeviceBridgeError("A command payload must be an object.")
 
         command = DeviceCommand(
             command_id=command_id,
