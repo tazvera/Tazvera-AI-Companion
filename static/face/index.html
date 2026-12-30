@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tazvera AI</title>
 <style>html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(circle at 50% 35%,#2a8a66,#0E3B2E 70%)}html.embedded,body.embedded{background:transparent!important}body.embedded #mouth{display:none}canvas{display:block}#mouth{position:fixed;top:45%;width:100%;text-align:center;color:#fff;font:16px sans-serif}</style>
 <script type="importmap">{"imports":{"three":"/static/face/lib/three.module.min.js"}}</script></head><body><script>if(/(?:^|[?&])embed=1(?:&|$)/.test(location.search)){document.documentElement.classList.add('embedded');document.body.classList.add('embedded');}</script>
-<div id="mouth">लोड हो रहा है…</div>
+<div id="mouth" role="status" aria-live="polite" aria-atomic="true">लोड हो रहा है…</div>
 <script type="module">
 import * as THREE from 'three';
 import {namaste} from '/static/face/namaste.js';
@@ -15,7 +15,7 @@ import {sampleViseme} from '/static/face/visemes.js';
 import {createMotionPolicy} from '/static/face/motion-policy.js';
 import {GLTFLoader} from '/static/face/lib/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from '/static/face/lib/libs/meshopt_decoder.module.js';
-const R=new THREE.WebGLRenderer({antialias:false,alpha:true,powerPreference:"low-power"});R.setPixelRatio(1);document.body.appendChild(R.domElement);
+const R=new THREE.WebGLRenderer({antialias:false,alpha:true,powerPreference:"low-power"});R.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));document.body.appendChild(R.domElement);
 const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(26,1,.05,20);
 S.add(new THREE.HemisphereLight(0xffffff,0x445544,2));
 const sun=new THREE.DirectionalLight(0xfff1e0,1.8);sun.position.set(1,2,3);S.add(sun);
@@ -26,7 +26,8 @@ let greet,greetT=0,mixer,acts={},now,faces=[],frames=null,clock=0,talking=false,
 function play(n,once){const a=acts[n];if(!a||a===now)return;a.reset();a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat);a.clampWhenFinished=once;if(now)now.fadeOut(.4);a.fadeIn(.4).play();now=a}
 const morph={};
 function set(n,v){morph[n]=(morph[n]||0)+(v-(morph[n]||0))*.4;for(const m of faces){const i=m.morphTargetDictionary[n];if(i!==undefined)m.morphTargetInfluences[i]=morph[n]}}
-Promise.all([L.loadAsync('/static/face/person.glb'),L.loadAsync('/static/face/moves.glb')]).then(([p,m])=>{
+const loadTimeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error('Avatar assets timed out')),20000));
+Promise.race([Promise.all([L.loadAsync('/static/face/person.glb'),L.loadAsync('/static/face/moves.glb')]),loadTimeout]).then(([p,m])=>{
  const man=p.scene;S.add(man);
  man.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.morphTargetDictionary)faces.push(o)}});
  mixer=new THREE.AnimationMixer(man);
@@ -40,7 +41,7 @@ Promise.all([L.loadAsync('/static/face/person.glb'),L.loadAsync('/static/face/mo
  const h=head.getWorldPosition(new THREE.Vector3());
  C.position.set(h.x,h.y-.13,h.z+2.15);C.lookAt(h.x,h.y-.18,h.z);
  document.getElementById('mouth').remove();
-}).catch(e=>{document.getElementById('mouth').textContent='चेहरा लोड नहीं हुआ';console.error(e)});
+}).catch(e=>{document.getElementById('mouth').textContent='चेहरा लोड नहीं हुआ';document.getElementById('mouth').setAttribute('role','alert');console.error(e)});
 const timer=new THREE.Clock();const motion=createMotionPolicy();let t=0;
 let last=0;
 R.setAnimationLoop(now_=>{
@@ -59,9 +60,9 @@ R.setAnimationLoop(now_=>{
  R.render(S,C);
 });
 addEventListener('pagehide',()=>{motion.dispose();if(gaze)gaze.dispose();R.setAnimationLoop(null);R.dispose()},{once:true});
-addEventListener('message',ev=>{const d=ev.data||{};
+addEventListener('message',ev=>{if(ev.source!==parent||ev.origin!==location.origin)return;const d=ev.data||{};
  if(d.type==='tazvera-visemes'){frames=d.frames;clock=0;play('talk')}
- else if(d.type==='tazvera-audio-clock')clock=+d.time_ms||0;
+ else if(d.type==='tazvera-audio-clock'){const ms=Number(d.time_ms);if(Number.isFinite(ms))clock=Math.max(0,ms)}
  else if(d.type==='tazvera-talk'){talking=!!d.on;if(presence)presence.setState({speaking:talking});if(posture)posture.setMode(talking?'speaking':'neutral');if(gestures)gestures.setSpeaking(talking);play(talking?'talk':'idle_breathe')}
  else if(d.type==='tazvera-listening'){if(listening)listening.setListening(!!d.on);if(gaze)gaze.setListening(!!d.on);if(presence)presence.setState({listening:!!d.on});if(posture)posture.setMode(d.on?'listening':'neutral')}
  else if(d.type==='tazvera-emotion'){if(expressions)expressions.setEmotion(d.emotion)}
