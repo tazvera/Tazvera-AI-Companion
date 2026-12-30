@@ -53,3 +53,17 @@ def test_desktop_poller_executes_via_bridge_path():
 def test_shell_still_refuses_os_control():
     with pytest.raises(ActionRefused):
         run_action(_cmd("run_shell", cmd="rm -rf /"))
+
+
+def test_desktop_shell_has_responsive_brand_tokens_and_accessible_status():
+    body = client().get("/desktop").text
+    assert "--panel-raised: #132a20" in body
+    assert "@media (max-width: 560px)" in body
+    assert 'id="status" role="status" aria-live="polite"' in body
+    assert 'id="pollPill" class="pill" role="status" aria-live="polite"' in body
+
+
+def test_desktop_shell_supports_reduced_motion_and_short_landscape_screens():
+    body = client().get("/desktop").text
+    assert "@media (max-height: 560px)" in body
+    assert "prefers-reduced-motion: reduce" in body
