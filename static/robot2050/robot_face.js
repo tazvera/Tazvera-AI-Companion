@@ -229,7 +229,7 @@
         const aura = ctx.createRadialGradient(
           w * 0.5, h * 0.42, 20, w * 0.5, h * 0.45, w * 0.42
         );
-        aura.addColorStop(0, "rgba(61, 255, 240, 0.07)");
+        aura.addColorStop(0, "rgba(101, 230, 160, 0.07)");
         aura.addColorStop(0.55, "rgba(76, 242, 126, 0.03)");
         aura.addColorStop(1, "rgba(0,0,0,0)");
         ctx.fillStyle = aura;
@@ -299,7 +299,7 @@
       ctx.fill();
 
       // Collar / chest light seam
-      ctx.strokeStyle = "rgba(61, 255, 240, 0.22)";
+      ctx.strokeStyle = "rgba(101, 230, 160, 0.22)";
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.moveTo(-40, 96);
@@ -359,7 +359,7 @@
       ctx.fill();
 
       // Soft rim light (not a hard border box)
-      ctx.strokeStyle = "rgba(61, 255, 240, 0.28)";
+      ctx.strokeStyle = "rgba(101, 230, 160, 0.28)";
       ctx.lineWidth = 1.25;
       ctx.stroke();
 
@@ -417,16 +417,16 @@
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
       const sheen = ctx.createLinearGradient(-40, -60, 50, 40);
-      sheen.addColorStop(0, "rgba(120, 220, 255, 0)");
-      sheen.addColorStop(0.45, "rgba(120, 220, 255, 0.08)");
-      sheen.addColorStop(1, "rgba(120, 220, 255, 0)");
+      sheen.addColorStop(0, "rgba(177, 245, 205, 0)");
+      sheen.addColorStop(0.45, "rgba(177, 245, 205, 0.08)");
+      sheen.addColorStop(1, "rgba(177, 245, 205, 0)");
       ctx.fillStyle = sheen;
       ctx.fill();
       ctx.restore();
 
       // Crown energy arc
       const pulse = 0.45 + 0.55 * Math.sin(t * 2.0);
-      ctx.strokeStyle = `rgba(61, 255, 240, ${0.2 + pulse * 0.35})`;
+      ctx.strokeStyle = `rgba(101, 230, 160, ${0.2 + pulse * 0.35})`;
       ctx.lineWidth = 2;
       ctx.lineCap = "round";
       ctx.beginPath();
@@ -450,12 +450,12 @@
         ctx.fill();
 
         // Aperture ring
-        ctx.strokeStyle = "rgba(61, 255, 240, 0.4)";
+        ctx.strokeStyle = "rgba(101, 230, 160, 0.4)";
         ctx.lineWidth = 1.35;
         ctx.stroke();
         ctx.beginPath();
         ctx.ellipse(cx, eyeY, 17.5, 13.5, 0, 0, Math.PI * 2);
-        ctx.strokeStyle = "rgba(20, 80, 80, 0.5)";
+        ctx.strokeStyle = "rgba(31, 92, 57, 0.5)";
         ctx.lineWidth = 0.8;
         ctx.stroke();
 
@@ -474,9 +474,9 @@
           16
         );
         iris.addColorStop(0, "rgba(230, 255, 252, 0.98)");
-        iris.addColorStop(0.25, "rgba(80, 255, 240, 0.9)");
-        iris.addColorStop(0.55, "rgba(40, 200, 180, 0.55)");
-        iris.addColorStop(1, "rgba(10, 40, 40, 0.15)");
+        iris.addColorStop(0.25, "rgba(101, 230, 160, 0.9)");
+        iris.addColorStop(0.55, "rgba(48, 170, 112, 0.55)");
+        iris.addColorStop(1, "rgba(10, 52, 30, 0.15)");
         ctx.fillStyle = iris;
         ctx.beginPath();
         ctx.ellipse(cx + gx, eyeY + gy, 11, Math.max(openH * 0.75, 1.2), 0, 0, Math.PI * 2);
@@ -522,7 +522,7 @@
 
       // Occasional life flicker
       if (blink < 0.12 && Math.sin(t * 7.5) > 0.997) {
-        ctx.fillStyle = "rgba(200,255,250,0.06)";
+        ctx.fillStyle = "rgba(190,255,218,0.06)";
         ctx.fillRect(-50, eyeY - 14, 100, 28);
       }
     }
@@ -535,7 +535,7 @@
       const y = -36 - raise * 9;
       const curve = raise >= 0 ? -7 - raise * 5 : 3 - raise * 2;
       ctx.strokeStyle =
-        raise < 0 ? "rgba(255, 130, 110, 0.6)" : "rgba(61, 255, 240, 0.65)";
+        raise < 0 ? "rgba(255, 130, 110, 0.6)" : "rgba(101, 230, 160, 0.65)";
       ctx.lineWidth = 2.4;
       ctx.lineCap = "round";
       ctx.beginPath();
@@ -565,9 +565,9 @@
       ctx.beginPath();
       ctx.roundRect(-width, y - height / 2, width * 2, height, height * 0.9);
       const g = ctx.createLinearGradient(-width, y, width, y);
-      g.addColorStop(0, "rgba(40, 180, 170, 0.2)");
+      g.addColorStop(0, "rgba(55, 180, 112, 0.2)");
       g.addColorStop(0.5, `rgba(190, 255, 245, ${0.4 + open * 0.45 * pulse})`);
-      g.addColorStop(1, "rgba(40, 180, 170, 0.2)");
+      g.addColorStop(1, "rgba(55, 180, 112, 0.2)");
       ctx.fillStyle = g;
       ctx.fill();
 
