@@ -45,3 +45,9 @@ class AvatarStatusCompletionGuardTests(unittest.TestCase):
   self.assertIn("assetLoadToken=avatarStatus.token()",runtime)
   self.assertIn("avatarStatus.complete(assetLoadToken,'ready')",runtime)
   self.assertIn("avatarStatus.complete(assetLoadToken,'error'",runtime)
+
+
+class AvatarStatusStaleUiTests(unittest.TestCase):
+ def test_loading_element_is_removed_only_after_current_attempt_completes(self):
+  runtime=(Path(__file__).resolve().parents[1]/"static/face/index.html").read_text(encoding="utf-8")
+  self.assertIn("if(avatarStatus.complete(assetLoadToken,'ready'))document.getElementById('mouth').remove()",runtime)
