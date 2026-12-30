@@ -62,7 +62,7 @@ R.setAnimationLoop(now_=>{
 addEventListener('pagehide',()=>{motion.dispose();if(gaze)gaze.dispose();R.setAnimationLoop(null);R.dispose()},{once:true});
 addEventListener('message',ev=>{if(ev.source!==parent||ev.origin!==location.origin)return;const d=ev.data||{};
  if(d.type==='tazvera-visemes'){frames=d.frames;clock=0;play('talk')}
- else if(d.type==='tazvera-audio-clock')clock=+d.time_ms||0;
+ else if(d.type==='tazvera-audio-clock'){const ms=Number(d.time_ms);if(Number.isFinite(ms))clock=Math.max(0,ms)}
  else if(d.type==='tazvera-talk'){talking=!!d.on;if(presence)presence.setState({speaking:talking});if(posture)posture.setMode(talking?'speaking':'neutral');if(gestures)gestures.setSpeaking(talking);play(talking?'talk':'idle_breathe')}
  else if(d.type==='tazvera-listening'){if(listening)listening.setListening(!!d.on);if(gaze)gaze.setListening(!!d.on);if(presence)presence.setState({listening:!!d.on});if(posture)posture.setMode(d.on?'listening':'neutral')}
  else if(d.type==='tazvera-emotion'){if(expressions)expressions.setEmotion(d.emotion)}
