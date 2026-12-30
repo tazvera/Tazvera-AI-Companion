@@ -13,35 +13,41 @@ DESKTOP_PAGE = """<!DOCTYPE html>
 <title>Tazvera Desktop</title>
 <style>
   :root {
-    --bg: #050806;
-    --panel: #0a1210;
-    --line: #1a3a2e;
-    --text: #e8eef2;
-    --dim: #8b969f;
-    --accent: #4cf27e;
+    color-scheme: dark;
+    --bg: #07130f;
+    --panel: #0d1d16;
+    --panel-raised: #132a20;
+    --line: #28513d;
+    --text: #f2f7f3;
+    --dim: #a8bdb0;
+    --accent: #65e6a0;
+    --warning: #f2a36b;
+    --shell-gutter: clamp(12px, 2vw, 24px);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; background: var(--bg); color: var(--text);
-    font-family: system-ui, sans-serif; }
+  html, body { width:100%; min-width:0; height:100%; min-height:0; background: var(--bg); color: var(--text);
+    font-family: system-ui, "Segoe UI", sans-serif; }
+  html { color-scheme: dark; }
+  body { overflow:hidden; }
   body { display: flex; flex-direction: column; }
   header {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 10px 16px; border-bottom: 1px solid var(--line);
-    background: var(--panel);
+    padding: 12px var(--shell-gutter); border-bottom: 1px solid var(--line);
+    background: rgba(13,29,22,.96); gap:16px;
   }
   header h1 { font-size: 14px; font-weight: 600; color: var(--accent);
     letter-spacing: .04em; }
-  header .meta { font-size: 12px; color: var(--dim); }
+  header .meta { font-size: 12px; color: var(--dim); display:flex; align-items:center; gap:8px; text-align:right; }
   #status {
-    font-size: 12px; color: var(--dim); padding: 6px 16px;
-    border-bottom: 1px solid var(--line); min-height: 28px;
+    font-size: 12px; color: var(--dim); padding: 8px var(--shell-gutter);
+    border-bottom: 1px solid var(--line); min-height: 34px; background:var(--panel);
   }
   #status.ok { color: var(--accent); }
   #status.warn { color: #FCD34D; }
   main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
   #faceStrip {
-    flex: 0 0 38%; min-height: 160px; border-bottom: 1px solid var(--line);
-    background: transparent;
+    flex: 0 0 clamp(180px, 34vh, 340px); min-height: 150px; border-bottom: 1px solid var(--line);
+    background: radial-gradient(ellipse at 50% 15%,rgba(101,230,160,.08),transparent 68%);
   }
   #faceStrip iframe {
     width: 100%; height: 100%; border: 0; background: transparent;
@@ -51,20 +57,35 @@ DESKTOP_PAGE = """<!DOCTYPE html>
   }
   .pill {
     display: inline-block; padding: 2px 8px; border-radius: 999px;
-    border: 1px solid var(--line); font-size: 11px; color: var(--dim);
+    border: 1px solid var(--line); background:var(--panel-raised); font-size: 11px; color: var(--dim);
+    line-height:1.5; white-space:nowrap;
   }
-  .pill.on { border-color: var(--accent); color: var(--accent); }
+  .pill.on { border-color: var(--accent); color: var(--accent); background:rgba(101,230,160,.08); }
+  .pill:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+  @media (max-width: 560px) {
+    header { align-items:flex-start; flex-direction:column; gap:8px; }
+    header .meta { width:100%; justify-content:space-between; text-align:left; }
+    #faceStrip { flex-basis:clamp(130px,24vh,210px); min-height:120px; }
+    #status { line-height:1.5; }
+  }
+  @media (max-height: 560px) {
+    #faceStrip { flex-basis:120px; min-height:100px; }
+    header { padding-top:6px; padding-bottom:6px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior:auto !important; animation:none !important; transition:none !important; }
+  }
 </style>
 </head>
 <body>
   <header>
     <h1>Tazvera Desktop</h1>
     <div class="meta">
-      <span id="pollPill" class="pill">bridge idle</span>
+      <span id="pollPill" class="pill" role="status" aria-live="polite">bridge idle</span>
       · local only · no OS shell
     </div>
   </header>
-  <div id="status">Waiting for approved device commands…</div>
+  <div id="status" role="status" aria-live="polite">Waiting for approved device commands…</div>
   <main>
     <div id="faceStrip">
       <iframe id="face" src="/face?embed=1" title="Tazvera face"></iframe>
