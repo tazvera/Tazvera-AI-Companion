@@ -96,3 +96,13 @@ def test_robot_face_has_audio_clock_viseme_player():
     html = open("static/robot2050/index.html", encoding="utf-8").read()
     assert "tazvera-visemes" in html
     assert "tazvera-audio-clock" in html
+
+
+def test_robot_face_uses_the_tazvera_emerald_and_warm_accent_palette():
+    face = (STATIC / "robot_face.js").read_text(encoding="utf-8")
+    page = (STATIC / "index.html").read_text(encoding="utf-8")
+    assert "101, 230, 160" in face
+    assert "177, 245, 205" in face
+    assert "--accent: #65e6a0" in page
+    assert "--accent2: #f09a52" in page
+    assert "61, 255, 240" not in face
