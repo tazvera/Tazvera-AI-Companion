@@ -13,6 +13,7 @@ whole design, so they are enforced here rather than documented:
 
 import ipaddress
 import json
+import math
 import time
 import urllib.error
 import urllib.parse
@@ -145,8 +146,16 @@ class CircuitBreaker:
     """
 
     def __init__(self, threshold: int = 3, cooldown_seconds: float = 30.0, clock=None):
-        self.threshold = max(1, threshold)
-        self.cooldown_seconds = cooldown_seconds
+        if isinstance(threshold, bool) or not isinstance(threshold, int) or threshold <= 0:
+            raise ValueError("circuit breaker threshold must be a positive integer")
+        if isinstance(cooldown_seconds, bool) or not isinstance(cooldown_seconds, (int, float)):
+            raise ValueError("circuit breaker cooldown must be a positive finite number")
+        if not math.isfinite(cooldown_seconds) or cooldown_seconds <= 0:
+            raise ValueError("circuit breaker cooldown must be a positive finite number")
+        if clock is not None and not callable(clock):
+            raise TypeError("circuit breaker clock must be callable")
+        self.threshold = threshold
+        self.cooldown_seconds = float(cooldown_seconds)
         self._clock = clock or time.monotonic
         self._failures = 0
         self._opened_at = None
