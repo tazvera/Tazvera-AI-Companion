@@ -7,7 +7,7 @@ rather than trusted.
 
 import re
 
-NUMBER = re.compile(r"\d[\d,]*\.?\d*")
+NUMBER = re.compile(r"(?<![\w.])[+-]?\d[\d,]*(?:\.\d+)?")
 # Words that look like a quantity in Marathi and Hindi, so "दोन" is not ignored.
 WORD_NUMBERS = (
     "एक", "दोन", "तीन", "चार", "पाच", "सहा", "सात", "आठ", "नऊ", "दहा",
@@ -19,6 +19,9 @@ def numbers_in(text: str) -> set[str]:
     found = set()
     for raw in NUMBER.findall(text or ""):
         cleaned = raw.replace(",", "").rstrip(".")
+        # A leading plus is the same number as without it; a minus is not.
+        if cleaned.startswith("+"):
+            cleaned = cleaned[1:]
         if cleaned:
             found.add(cleaned)
     return found

@@ -41,3 +41,9 @@ def test_the_chat_flags_an_invented_number(tmp_path):
     body = client.post("/chat", json={"message": "फी किती आहे?", "language": "mr"}).json()
 
     assert any("47" in issue for issue in body["self_check_issues"])
+
+
+def test_signed_numbers_keep_their_sign_in_the_preservation_check():
+    assert numbers_in("balance -12.5") == {"-12.5"}
+    assert invented_numbers("balance -12.5", "balance 12.5") == ["-12.5"]
+    assert invented_numbers("balance +12.5", "balance -12.5") == ["12.5"]
