@@ -63,3 +63,10 @@ class RuntimeTimerCapabilityTests(unittest.TestCase):
   self.assertIn('!timers.has(id)||typeof environment.clearTimeout!=="function"',LIFE)
  def test_disposal_tolerates_missing_clear_timeout(self):
   self.assertIn('if(typeof environment.clearTimeout==="function")for(const id of timers)',LIFE)
+
+
+class RuntimeTimerCleanupErrorTests(unittest.TestCase):
+ def test_timer_cancellation_errors_are_counted_without_aborting_cleanup(self):
+  self.assertIn("try{environment.clearTimeout(id)}catch(_){cleanupErrors++}",LIFE)
+ def test_explicit_timer_cancel_reports_failure_without_throwing(self):
+  self.assertIn("catch(_){cleanupErrors++;return false}",LIFE)
