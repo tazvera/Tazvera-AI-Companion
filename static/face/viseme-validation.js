@@ -23,7 +23,7 @@ export function normalizeVisemeFrames(input, options = {}) {
     const name = typeof frame.viseme === "string" ? frame.viseme.trim().slice(0, 32) : "";
     result.push(Object.freeze({
       time_ms: rawTime,
-      value: clamp(rawValue),
+      mouth_open: clamp(rawValue),
       viseme: name
     }));
   }
