@@ -100,9 +100,15 @@ class SessionSigner:
 
     def check(self, value: str) -> Session | None:
         """The session if the signature holds and it has not expired."""
+        # Cookies are untrusted input. Bound their size before decoding JSON
+        # and reject non-text values rather than raising inside auth middleware.
+        if not isinstance(value, str) or not value or len(value) > 2048:
+            return None
         try:
-            body, signature = (value or "").split(".", 1)
+            body, signature = value.split(".", 1)
         except ValueError:
+            return None
+        if not body or not signature:
             return None
 
         if not hmac.compare_digest(self._sign(body), signature):
