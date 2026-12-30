@@ -26,7 +26,8 @@ let greet,greetT=0,mixer,acts={},now,faces=[],frames=null,clock=0,talking=false,
 function play(n,once){const a=acts[n];if(!a||a===now)return;a.reset();a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat);a.clampWhenFinished=once;if(now)now.fadeOut(.4);a.fadeIn(.4).play();now=a}
 const morph={};
 function set(n,v){morph[n]=(morph[n]||0)+(v-(morph[n]||0))*.4;for(const m of faces){const i=m.morphTargetDictionary[n];if(i!==undefined)m.morphTargetInfluences[i]=morph[n]}}
-Promise.all([L.loadAsync('/static/face/person.glb'),L.loadAsync('/static/face/moves.glb')]).then(([p,m])=>{
+const loadTimeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error('Avatar assets timed out')),20000));
+Promise.race([Promise.all([L.loadAsync('/static/face/person.glb'),L.loadAsync('/static/face/moves.glb')]),loadTimeout]).then(([p,m])=>{
  const man=p.scene;S.add(man);
  man.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.morphTargetDictionary)faces.push(o)}});
  mixer=new THREE.AnimationMixer(man);
