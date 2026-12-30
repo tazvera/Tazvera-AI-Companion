@@ -7,7 +7,12 @@ import * as THREE from 'three';
 import {namaste} from '/static/face/namaste.js';
 import {createHumanPresence} from '/static/face/presence.js';
 import {createExpressions} from '/static/face/expressions.js';
+import {createListening} from '/static/face/listening.js';
+import {createGestures} from '/static/face/gestures.js';
+import {createPosture} from '/static/face/posture.js';
 import {createGaze} from '/static/face/gaze.js';
+import {sampleViseme} from '/static/face/visemes.js';
+import {createMotionPolicy} from '/static/face/motion-policy.js';
 import {GLTFLoader} from '/static/face/lib/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from '/static/face/lib/libs/meshopt_decoder.module.js';
 const R=new THREE.WebGLRenderer({antialias:false,alpha:true,powerPreference:"low-power"});R.setPixelRatio(1);document.body.appendChild(R.domElement);
@@ -17,7 +22,7 @@ const sun=new THREE.DirectionalLight(0xfff1e0,1.8);sun.position.set(1,2,3);S.add
 function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}
 addEventListener('resize',size);size();
 const L=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-let greet,greetT=0,mixer,acts={},now,faces=[],frames=null,clock=0,talking=false,mouthGoal=0,nextBlink=2,blinkEnd=0,presence,gaze,expressions,listening;
+let greet,greetT=0,mixer,acts={},now,faces=[],frames=null,clock=0,talking=false,mouthGoal=0,nextBlink=2,blinkEnd=0,presence,gaze,expressions,listening,gestures,posture;
 function play(n,once){const a=acts[n];if(!a||a===now)return;a.reset();a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat);a.clampWhenFinished=once;if(now)now.fadeOut(.4);a.fadeIn(.4).play();now=a}
 const morph={};
 function set(n,v){morph[n]=(morph[n]||0)+(v-(morph[n]||0))*.4;for(const m of faces){const i=m.morphTargetDictionary[n];if(i!==undefined)m.morphTargetInfluences[i]=morph[n]}}
@@ -26,8 +31,8 @@ Promise.all([L.loadAsync('/static/face/person.glb'),L.loadAsync('/static/face/mo
  man.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.morphTargetDictionary)faces.push(o)}});
  mixer=new THREE.AnimationMixer(man);
  for(const c of m.animations)acts[c.name]=mixer.clipAction(c);
- presence=createHumanPresence(man,THREE);
- expressions=createExpressions(man);
+ presence=createHumanPresence(man,THREE);posture=createPosture(man);gestures=createGestures(man);
+ expressions=createExpressions(man);listening=createListening(man);
  gaze=createGaze(man);
  mixer.addEventListener('finished',()=>play('idle_breathe'));
  play('idle_breathe');mixer.update(.5);greet=namaste(man);man.updateMatrixWorld(true);
@@ -36,27 +41,30 @@ Promise.all([L.loadAsync('/static/face/person.glb'),L.loadAsync('/static/face/mo
  C.position.set(h.x,h.y-.13,h.z+2.15);C.lookAt(h.x,h.y-.18,h.z);
  document.getElementById('mouth').remove();
 }).catch(e=>{document.getElementById('mouth').textContent='चेहरा लोड नहीं हुआ';console.error(e)});
-const timer=new THREE.Clock();let t=0;
+const timer=new THREE.Clock();const motion=createMotionPolicy();let t=0;
 let last=0;
 R.setAnimationLoop(now_=>{
  if(document.hidden||now_-last<41)return;last=now_;
- const dt=timer.getDelta();t+=dt;
- if(mixer){mixer.update(dt);if(presence){presence.setState({speaking:talking||!!frames,energy:talking?.65:.25});presence.update(dt);expressions.update(dt);gaze.update(dt);}
+ const dt=motion.getDelta(timer.getDelta());t+=dt;
+ if(mixer){mixer.update(dt);if(presence){presence.setState({speaking:talking||!!frames,energy:talking?.65:.25});presence.update(dt);posture.update(dt);gestures.update(dt);expressions.update(dt);listening.update(dt);gaze.update(dt);}
   if(greet){greetT+=Math.min(dt,.05);greet(Math.max(0,Math.min(1,greetT/.8,(4-greetT)/.8)));if(greetT>4||talking||frames)greet=null}
   let open=mouthGoal;
-  if(frames){let f;for(const x of frames){if(x.time_ms>clock)break;f=x}open=f?f.mouth_open:0}
+  if(frames){open=sampleViseme(frames,clock)}
   else if(talking)open=Math.abs(Math.sin(t*10)*Math.sin(t*4.3));
   set('AK_25_JawOpen',open*.25);set('AA_VI_10_aa',open*.6);set('AA_VI_13_O',talking||frames?open*Math.abs(Math.sin(t*3))*.4:0);
   if(t>nextBlink){blinkEnd=t+.14;nextBlink=t+2+Math.random()*3}
   const b=t<blinkEnd?1:0;set('AK_09_EyeBlinkLeft',b);set('AK_10_EyeBlinkRight',b);
-  set('AK_44_MouthSmileLeft',.2);set('AK_45_MouthSmileRight',.2);
+  // Expression controller owns smile morphs; do not overwrite its targets here.
  }
  R.render(S,C);
 });
+addEventListener('pagehide',()=>{motion.dispose();if(gaze)gaze.dispose();R.setAnimationLoop(null);R.dispose()},{once:true});
 addEventListener('message',ev=>{const d=ev.data||{};
  if(d.type==='tazvera-visemes'){frames=d.frames;clock=0;play('talk')}
  else if(d.type==='tazvera-audio-clock')clock=+d.time_ms||0;
- else if(d.type==='tazvera-talk'){talking=!!d.on;if(presence)presence.setState({speaking:talking});play(talking?'talk':'idle_breathe')}
+ else if(d.type==='tazvera-talk'){talking=!!d.on;if(presence)presence.setState({speaking:talking});if(posture)posture.setMode(talking?'speaking':'neutral');if(gestures)gestures.setSpeaking(talking);play(talking?'talk':'idle_breathe')}
+ else if(d.type==='tazvera-listening'){if(listening)listening.setListening(!!d.on);if(gaze)gaze.setListening(!!d.on);if(presence)presence.setState({listening:!!d.on});if(posture)posture.setMode(d.on?'listening':'neutral')}
+ else if(d.type==='tazvera-emotion'){if(expressions)expressions.setEmotion(d.emotion)}
  else if(d.type==='tazvera-visemes-stop'){frames=null;talking=false;play('idle_breathe')}
  else if(d.type==='tazvera-state'&&d.state){mouthGoal=d.state.mouth_open||0;set('AK_03_BrowInnerUp',d.state.brow_raise||0)}
 });
