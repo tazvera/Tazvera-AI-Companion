@@ -7,7 +7,7 @@ rather than trusted.
 
 import re
 
-NUMBER = re.compile(r"\d[\d,]*\.?\d*")
+NUMBER = re.compile(r"(?<![\w.])[+-]?\d[\d,]*(?:\.\d+)?")
 # Words that look like a quantity in Marathi and Hindi, so "दोन" is not ignored.
 WORD_NUMBERS = (
     "एक", "दोन", "तीन", "चार", "पाच", "सहा", "सात", "आठ", "नऊ", "दहा",
