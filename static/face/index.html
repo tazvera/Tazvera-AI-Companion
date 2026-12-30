@@ -12,6 +12,7 @@ import {createGestures} from '/static/face/gestures.js';
 import {createPosture} from '/static/face/posture.js';
 import {createGaze} from '/static/face/gaze.js';
 import {sampleViseme} from '/static/face/visemes.js';
+import {createMotionPolicy} from '/static/face/motion-policy.js';
 import {GLTFLoader} from '/static/face/lib/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from '/static/face/lib/libs/meshopt_decoder.module.js';
 const R=new THREE.WebGLRenderer({antialias:false,alpha:true,powerPreference:"low-power"});R.setPixelRatio(1);document.body.appendChild(R.domElement);
@@ -40,11 +41,11 @@ Promise.all([L.loadAsync('/static/face/person.glb'),L.loadAsync('/static/face/mo
  C.position.set(h.x,h.y-.13,h.z+2.15);C.lookAt(h.x,h.y-.18,h.z);
  document.getElementById('mouth').remove();
 }).catch(e=>{document.getElementById('mouth').textContent='चेहरा लोड नहीं हुआ';console.error(e)});
-const timer=new THREE.Clock();let t=0;
+const timer=new THREE.Clock();const motion=createMotionPolicy();let t=0;
 let last=0;
 R.setAnimationLoop(now_=>{
  if(document.hidden||now_-last<41)return;last=now_;
- const dt=timer.getDelta();t+=dt;
+ const dt=motion.getDelta(timer.getDelta());t+=dt;
  if(mixer){mixer.update(dt);if(presence){presence.setState({speaking:talking||!!frames,energy:talking?.65:.25});presence.update(dt);posture.update(dt);gestures.update(dt);expressions.update(dt);listening.update(dt);gaze.update(dt);}
   if(greet){greetT+=Math.min(dt,.05);greet(Math.max(0,Math.min(1,greetT/.8,(4-greetT)/.8)));if(greetT>4||talking||frames)greet=null}
   let open=mouthGoal;
@@ -57,6 +58,7 @@ R.setAnimationLoop(now_=>{
  }
  R.render(S,C);
 });
+addEventListener('pagehide',()=>{motion.dispose();if(gaze)gaze.dispose();R.setAnimationLoop(null);R.dispose()},{once:true});
 addEventListener('message',ev=>{const d=ev.data||{};
  if(d.type==='tazvera-visemes'){frames=d.frames;clock=0;play('talk')}
  else if(d.type==='tazvera-audio-clock')clock=+d.time_ms||0;
