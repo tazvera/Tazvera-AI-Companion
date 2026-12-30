@@ -1,17 +1,31 @@
-/** Safe time interpolation for untrusted audio-clock viseme frames. */
+/** Allocation-free interpolation over already normalized, time-sorted frames. */
+const clamp=value=>Math.max(0,Math.min(1,Number.isFinite(value)?value:0));
+const readTime=frame=>Number(frame&&frame.time_ms);
+const readValue=frame=>Number(frame&&(frame.mouth_open??frame.value??frame.weight));
+
 export function sampleViseme(frames,timeMs){
- if(!Array.isArray(frames))return 0;
- const valid=frames.filter(f=>f&&Number.isFinite(Number(f.time_ms))&&Number.isFinite(Number(f.mouth_open)))
-  .map(f=>({time_ms:Number(f.time_ms),mouth_open:clamp(f.mouth_open)}))
-  .sort((a,b)=>a.time_ms-b.time_ms);
- if(!valid.length)return 0;
- const t=Number.isFinite(Number(timeMs))?Math.max(0,Number(timeMs)):0;
- if(t<=valid[0].time_ms||valid.length===1)return valid[0].mouth_open;
- const last=valid[valid.length-1];if(t>=last.time_ms)return last.mouth_open;
- let lo=0,hi=valid.length-1;
- while(lo+1<hi){const mid=(lo+hi)>>1;if(valid[mid].time_ms<=t)lo=mid;else hi=mid}
- const a=valid[lo],b=valid[hi],span=Math.max(1,b.time_ms-a.time_ms);
- const ratio=Math.max(0,Math.min(1,(t-a.time_ms)/span));
- return clamp(a.mouth_open+(b.mouth_open-a.mouth_open)*ratio);
+ if(!Array.isArray(frames)||frames.length===0)return 0;
+ const time=Number(timeMs),t=Number.isFinite(time)?Math.max(0,time):0;
+ const first=frames[0],firstTime=readTime(first),firstValue=readValue(first);
+ if(!Number.isFinite(firstTime)||!Number.isFinite(firstValue))return 0;
+ if(t<=firstTime||frames.length===1)return clamp(firstValue);
+ const last=frames[frames.length-1],lastTime=readTime(last),lastValue=readValue(last);
+ if(!Number.isFinite(lastTime)||!Number.isFinite(lastValue))return 0;
+ if(t>=lastTime)return clamp(lastValue);
+ let low=0,high=frames.length-1;
+ while(low+1<high){const mid=(low+high)>>1;const midTime=readTime(frames[mid]);if(Number.isFinite(midTime)&&midTime<=t)low=mid;else high=mid;}
+ const a=frames[low],b=frames[high],at=readTime(a),bt=readTime(b),av=readValue(a),bv=readValue(b);
+ if(![at,bt,av,bv].every(Number.isFinite))return clamp(av);
+ const span=bt-at;if(span<=0)return clamp(bv);
+ const ratio=clamp((t-at)/span);
+ return clamp(av+(bv-av)*ratio);
 }
-function clamp(value){return Math.max(0,Math.min(1,Number(value)))}
+export function getVisemeDuration(frames){
+ if(!Array.isArray(frames)||!frames.length)return 0;
+ const duration=readTime(frames[frames.length-1]);
+ return Number.isFinite(duration)?Math.max(0,duration):0;
+}
+export function isVisemeTimelineComplete(frames,timeMs){
+ const duration=getVisemeDuration(frames),time=Number(timeMs);
+ return duration>0&&Number.isFinite(time)&&time>=duration;
+}
