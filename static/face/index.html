@@ -28,6 +28,7 @@ import {createAudioClock} from '/static/face/audio-clock.js';
 import {createIdleScheduler} from '/static/face/idle-scheduler.js';
 import {validateAvatarAssetDescriptor,summarizeAvatarAssetValidation} from '/static/face/asset-validation.js';
 import {createAvatarEventBuffer} from '/static/face/event-buffer.js';
+import {createFrameBudget} from '/static/face/frame-budget.js';
 import {MeshoptDecoder} from '/static/face/lib/libs/meshopt_decoder.module.js';
 const R=new THREE.WebGLRenderer({antialias:false,alpha:true,powerPreference:"low-power"});let contextLost=false;const avatarEvents=createAvatarEventBuffer({capacity:256});
 function onContextLost(event){event.preventDefault();contextLost=true;avatarEvents.record('context-loss','warn',{at:performance.now()});}
@@ -43,6 +44,7 @@ let avatarModel=null,avatarControls,userPaused=false,poseLayer,morphs,animation,
 function play(n,once){return animation?animation.play(n,{once:!!once}):false}
 
 const audioClock=createAudioClock({maxDriftMs:220,maxStepMs:100,smoothing:.28});
+const frameBudget=createFrameBudget({targetFrameMs:16.7,smoothing:.18,downshiftFrames:10,upshiftFrames:75});let renderFrame=0,lastQuality='balanced';
 const idleScheduler=createIdleScheduler({actions:[{id:'soft-blink',weight:5,minGap:1800,maxGap:4200,duration:180},{id:'look-away',weight:2,minGap:4200,maxGap:9000,duration:850}]});
 let idleGazeActive=false;
 const avatarStatus=createAvatarStatus(document.getElementById('mouth'));let loadTimeoutId;const loadTimeout=new Promise((_,reject)=>{loadTimeoutId=setTimeout(()=>reject(new Error('Avatar assets timed out')),20000)});
@@ -78,9 +80,9 @@ R.setAnimationLoop(now_=>{
   const b=blinkPhase<.5?blinkEase(blinkPhase*2):1-blinkEase((blinkPhase-.5)*2);if(morphs){morphs.set('blink','AK_09_EyeBlinkLeft',b);morphs.set('blink','AK_10_EyeBlinkRight',b);morphs.update(dt);}
   // Expression controller owns smile morphs; do not overwrite its targets here.
  }
- R.render(S,C);
+ const shouldRender=frameBudget.shouldRender(renderFrame++);if(shouldRender){const renderStarted=performance.now();R.render(S,C);const budget=frameBudget.observe(performance.now()-renderStarted,now_);if(budget.level!==lastQuality){lastQuality=budget.level;R.setPixelRatio(Math.min(window.devicePixelRatio||1,budget.pixelRatio));avatarEvents.record('state-change','info',{value:budget.level==='low'?0:budget.level==='balanced'?1:2,at:now_});}}
 });
-addEventListener('pagehide',()=>{R.domElement.removeEventListener('webglcontextlost',onContextLost);R.domElement.removeEventListener('webglcontextrestored',onContextRestored);document.removeEventListener('visibilitychange',onVisibilityChange);removeEventListener('resize',size);if(rendererSizer)rendererSizer.dispose();motion.dispose();audioClock.dispose();idleScheduler.dispose();avatarEvents.dispose();avatarStatus.dispose();avatarConversation.dispose();if(avatarControls)avatarControls.dispose();if(gaze)gaze.dispose();if(gestures)gestures.dispose();if(poseLayer)poseLayer.dispose();if(morphs)morphs.dispose();if(animation)animation.dispose();R.setAnimationLoop(null);R.dispose()},{once:true});
+addEventListener('pagehide',()=>{R.domElement.removeEventListener('webglcontextlost',onContextLost);R.domElement.removeEventListener('webglcontextrestored',onContextRestored);document.removeEventListener('visibilitychange',onVisibilityChange);removeEventListener('resize',size);if(rendererSizer)rendererSizer.dispose();motion.dispose();audioClock.dispose();idleScheduler.dispose();frameBudget.dispose();avatarEvents.dispose();avatarStatus.dispose();avatarConversation.dispose();if(avatarControls)avatarControls.dispose();if(gaze)gaze.dispose();if(gestures)gestures.dispose();if(poseLayer)poseLayer.dispose();if(morphs)morphs.dispose();if(animation)animation.dispose();R.setAnimationLoop(null);R.dispose()},{once:true});
 addEventListener('message',ev=>{if(!isTrustedAvatarMessage(ev,parent,location.origin))return;const d=ev.data;const state=avatarConversation.dispatch(d);avatarEvents.record('state-change','debug',{count:1,value:state.revision,at:performance.now()});
  if(d.type==='tazvera-visemes'){frames=normalizeVisemeFrames(state.visemes||[]);clock=state.audioTimeMs;audioClock.seek(clock,performance.now());talking=state.speaking;play('talk')}
  else if(d.type==='tazvera-audio-clock'){clock=state.audioTimeMs;audioClock.sample(clock,performance.now())}
