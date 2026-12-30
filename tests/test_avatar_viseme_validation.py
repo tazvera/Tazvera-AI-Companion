@@ -49,3 +49,19 @@ class VisemeStrictNumberRegressionTests(unittest.TestCase):
  def test_valid_frames_remain_clamped_and_time_bounded(self):
   self.assertIn("rawTime > MAX_TIME_MS",SOURCE)
   self.assertIn("mouth_open: clamp(rawValue)",SOURCE)
+
+
+class VisemeClockStrictNumberTests(unittest.TestCase):
+    def test_clock_rejects_null_boolean_and_blank_values(self):
+        self.assertIn("const time = finiteNumber(value)", SOURCE)
+        self.assertIn("typeof value === \"boolean\"", SOURCE)
+
+    def test_clock_rejects_negative_and_caps_large_values(self):
+        self.assertIn("Math.max(0, Math.min(MAX_TIME_MS, time))", SOURCE)
+
+    def test_source_has_no_accidental_literal_newline_escape(self):
+        self.assertNotIn("\\\\nconst finiteNumber", SOURCE)
+
+    def test_frames_are_rejected_before_allocation_when_numeric_fields_are_invalid(self):
+        self.assertIn("if (rawTime === null", SOURCE)
+        self.assertIn("if (rawValue === null) continue", SOURCE)
