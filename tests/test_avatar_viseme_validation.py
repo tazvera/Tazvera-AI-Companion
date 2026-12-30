@@ -32,3 +32,20 @@ class VisemeValidationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class VisemeStrictNumberRegressionTests(unittest.TestCase):
+ def test_numeric_normalizer_rejects_null_and_booleans(self):
+  self.assertIn("value===null||value===undefined",SOURCE)
+  self.assertIn("typeof value==='boolean'",SOURCE)
+ def test_empty_strings_are_not_coerced_to_zero(self):
+  self.assertIn("typeof value==='string'&&!value.trim()",SOURCE)
+ def test_timestamp_and_value_share_strict_normalizer(self):
+  self.assertIn("finiteNumber(frame.time_ms ?? frame.time ?? frame.t)",SOURCE)
+  self.assertIn("finiteNumber(frame.value ?? frame.weight ?? frame.v)",SOURCE)
+ def test_invalid_numeric_fields_are_skipped_before_frame_allocation(self):
+  self.assertIn("rawTime===null",SOURCE)
+  self.assertIn("if (rawValue===null) continue",SOURCE)
+ def test_valid_frames_remain_clamped_and_time_bounded(self):
+  self.assertIn("rawTime > MAX_TIME_MS",SOURCE)
+  self.assertIn("mouth_open: clamp(rawValue)",SOURCE)
