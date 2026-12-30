@@ -60,3 +60,11 @@ def test_the_prompt_asks_for_a_short_answer_and_does_not_cut_one(tmp_path):
     body = client.post("/chat", json={"message": "काय आहे?", "language": "mr"}).json()
 
     assert body["reply"] == "एक. दोन. तीन. चार. पाच."
+
+
+def test_shorten_requires_a_positive_integer_sentence_limit():
+    import pytest
+
+    for limit in (0, -1, True, 1.5, "3"):
+        with pytest.raises(ValueError, match="positive integer"):
+            shorten("एक. दोन.", limit)
