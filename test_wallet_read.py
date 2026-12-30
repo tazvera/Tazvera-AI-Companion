@@ -135,3 +135,21 @@ def test_wallet_read_rejects_invalid_timeout_before_network_access(monkeypatch):
     for timeout in (0, -1, float("nan"), float("inf"), True, "5"):
         with pytest.raises(WalletReadUnavailable, match="timeout"):
             read_balance("https://wallet.example/api", "0xabc", timeout=timeout)
+
+
+def test_expired_wallet_cache_entries_are_pruned(monkeypatch):
+    import wallet_read
+
+    wallet_read._CACHE.clear()
+    wallet_read._CACHE[("old-url", "old-address", "old-net")] = (0.0, object())
+
+    class FakeResponse:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def read(self): return b'{"balance": "3", "symbol": "TZV"}'
+
+    monkeypatch.setattr(wallet_read.urllib.request, "urlopen", lambda *a, **k: FakeResponse())
+    wallet_read.read_balance("https://wallet.example/api", "0xnew")
+
+    assert ("old-url", "old-address", "old-net") not in wallet_read._CACHE
+    assert len(wallet_read._CACHE) <= wallet_read.MAX_CACHE_ENTRIES
