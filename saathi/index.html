@@ -8,13 +8,13 @@
 <link rel="stylesheet" href="/saathi/style.css">
 </head>
 <body>
-<header><strong>Tazvera साथी</strong><button id="clear" type="button">नई बातचीत</button></header>
-<main id="log" aria-live="polite">
-<p class="note">आज़माइशी पन्ना। जवाब गलत हो सकते हैं। आपके सवाल Google की AI सेवा को जाते हैं, इसलिए निजी जानकारी, PIN या 12 शब्द कभी न लिखें।</p>
+<header><h1>Tazvera साथी</h1><button id="clear" type="button">नई बातचीत</button></header>
+<main id="log" role="log" aria-label="बातचीत" aria-live="polite" aria-relevant="additions text">
+<p class="note" id="privacy-note">आज़माइशी पन्ना। जवाब गलत हो सकते हैं। आपके सवाल Google की AI सेवा को जाते हैं, इसलिए निजी जानकारी, PIN या 12 शब्द कभी न लिखें।</p>
 </main>
-<form id="f">
-<textarea id="m" rows="2" maxlength="500" placeholder="कुछ भी पूछिए…" required></textarea>
-<button id="send" aria-label="भेजें"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M2 21 23 12 2 3v7l15 2-15 2z"/></svg></button>
+<form id="f" aria-label="संदेश भेजें">
+<textarea id="m" aria-label="आपका संदेश" aria-describedby="privacy-note" rows="2" maxlength="500" placeholder="कुछ भी पूछिए…" autocomplete="off" required></textarea>
+<button id="send" type="submit" aria-label="भेजें"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M2 21 23 12 2 3v7l15 2-15 2z"/></svg></button>
 </form>
 <script src="/saathi/app.js"></script>
 </body>
