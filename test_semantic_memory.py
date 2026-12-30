@@ -381,3 +381,11 @@ def test_consent_still_required_for_save(tmp_path: Path):
     store = EncryptedMemoryStore(str(tmp_path / "m.db"), key)
     with pytest.raises(PrivacyConsentError):
         store.save_memory("secret", user_consent=False)
+
+
+def test_malformed_provider_vectors_raise_embedding_error_not_type_error():
+    from semantic_memory import EmbeddingError, _validate_vectors
+
+    for vectors in ([None], ["not-a-vector"], [["not-a-number"]], [[1.0], [None]]):
+        with pytest.raises(EmbeddingError):
+            _validate_vectors(vectors, len(vectors))
