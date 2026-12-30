@@ -383,8 +383,8 @@ def test_the_shell_uses_the_dark_palette():
     body = client().get("/ui").text
 
     # The ground was lightened on request: same family, calmer.
-    assert "--bg: #1E6B58;" in body
-    assert "--accent: #4CF27E;" in body
+    assert "--bg: #07130F;" in body
+    assert "--accent: #65E6A0;" in body
 
 
 def test_a_link_can_open_face_mode():
@@ -486,3 +486,18 @@ def test_streaming_partial_sentence_tts_and_mouth_cue():
     assert "onStreamChunk(event.chunk)" in body
     assert "flushStreamSentences(true)" in body
     assert "_streamSpokeAny" in body
+
+
+def test_chat_ui_uses_tazvera_emerald_and_warm_cta_tokens():
+    body = client().get("/ui").text
+    assert "--bg: #07130F" in body
+    assert "--accent: #65E6A0" in body
+    assert "--label: #F09A52" in body
+    assert "id=\"tazvera-design-overrides\"" in body
+
+
+def test_chat_ui_has_accessible_focus_and_reduced_motion_rules():
+    body = client().get("/ui").text
+    assert ":focus-visible" in body
+    assert "prefers-reduced-motion:reduce" in body
+    assert "env(safe-area-inset-bottom)" in body
