@@ -15,6 +15,7 @@ import {createGaze} from '/static/face/gaze.js';
 import {sampleViseme} from '/static/face/visemes.js';
 import {normalizeVisemeFrames,normalizeAudioClock,isTrustedAvatarMessage} from '/static/face/viseme-validation.js';
 import {createMotionPolicy} from '/static/face/motion-policy.js';
+import {createMorphController} from '/static/face/morph-controller.js';
 import {GLTFLoader} from '/static/face/lib/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from '/static/face/lib/libs/meshopt_decoder.module.js';
 const R=new THREE.WebGLRenderer({antialias:false,alpha:true,powerPreference:"low-power"});let contextLost=false;
@@ -27,18 +28,17 @@ const sun=new THREE.DirectionalLight(0xfff1e0,1.8);sun.position.set(1,2,3);S.add
 function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}
 addEventListener('resize',size);size();
 const L=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-let poseLayer,greet,greetT=0,mixer,acts={},now,faces=[],frames=null,clock=0,talking=false,mouthGoal=0,nextBlink=2,blinkStart=-1,blinkEnd=0,presence,gaze,expressions,listening,gestures,posture;
+let poseLayer,morphs,greet,greetT=0,mixer,acts={},now,faces=[],frames=null,clock=0,talking=false,mouthGoal=0,nextBlink=2,blinkStart=-1,blinkEnd=0,presence,gaze,expressions,listening,gestures,posture;
 function play(n,once){const a=acts[n];if(!a||a===now)return;a.reset();a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat);a.clampWhenFinished=once;if(now)now.fadeOut(.4);a.fadeIn(.4).play();now=a}
-const morph={};
-function set(n,v){morph[n]=(morph[n]||0)+(v-(morph[n]||0))*.4;for(const m of faces){const i=m.morphTargetDictionary[n];if(i!==undefined)m.morphTargetInfluences[i]=morph[n]}}
+
 let loadTimeoutId;const loadTimeout=new Promise((_,reject)=>{loadTimeoutId=setTimeout(()=>reject(new Error('Avatar assets timed out')),20000)});
 Promise.race([Promise.all([L.loadAsync('/static/face/person.glb'),L.loadAsync('/static/face/moves.glb')]),loadTimeout]).then(([p,m])=>{
  const man=p.scene;S.add(man);
  man.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.morphTargetDictionary)faces.push(o)}});
  mixer=new THREE.AnimationMixer(man);
  for(const c of m.animations)acts[c.name]=mixer.clipAction(c);
- poseLayer=createPoseLayer(man);presence=createHumanPresence(man,THREE,poseLayer);posture=createPosture(man,poseLayer);gestures=createGestures(man,poseLayer);
- expressions=createExpressions(man);listening=createListening(man);
+ poseLayer=createPoseLayer(man);morphs=createMorphController(man);presence=createHumanPresence(man,THREE,poseLayer);posture=createPosture(man,poseLayer);gestures=createGestures(man,poseLayer);
+ expressions=createExpressions(man,morphs);listening=createListening(man);
  gaze=createGaze(man,poseLayer);
  mixer.addEventListener('finished',()=>play('idle_breathe'));
  play('idle_breathe');mixer.update(.5);greet=namaste(man);man.updateMatrixWorld(true);
@@ -59,16 +59,16 @@ R.setAnimationLoop(now_=>{
   let open=mouthGoal;
   if(frames){open=sampleViseme(frames,clock)}
   else if(talking)open=Math.abs(Math.sin(t*10)*Math.sin(t*4.3));
-  set('AK_25_JawOpen',open*.25);set('AA_VI_10_aa',open*.6);set('AA_VI_13_O',talking||frames?open*Math.abs(Math.sin(t*3))*.4:0);
+  if(morphs){morphs.set('speech','AK_25_JawOpen',open*.25);morphs.set('speech','AA_VI_10_aa',open*.6);morphs.set('speech','AA_VI_13_O',talking||frames?open*Math.abs(Math.sin(t*3))*.4:0);}
   if(t>nextBlink){blinkStart=t;blinkEnd=t+.16;nextBlink=t+2+Math.random()*3}
   const blinkPhase=blinkStart<0||t>=blinkEnd?0:Math.max(0,Math.min(1,(t-blinkStart)/.16));
   const blinkEase=x=>x*x*(3-2*x);
-  const b=blinkPhase<.5?blinkEase(blinkPhase*2):1-blinkEase((blinkPhase-.5)*2);set('AK_09_EyeBlinkLeft',b);set('AK_10_EyeBlinkRight',b);
+  const b=blinkPhase<.5?blinkEase(blinkPhase*2):1-blinkEase((blinkPhase-.5)*2);if(morphs){morphs.set('blink','AK_09_EyeBlinkLeft',b);morphs.set('blink','AK_10_EyeBlinkRight',b);morphs.update(dt);}
   // Expression controller owns smile morphs; do not overwrite its targets here.
  }
  R.render(S,C);
 });
-addEventListener('pagehide',()=>{R.domElement.removeEventListener('webglcontextlost',onContextLost);R.domElement.removeEventListener('webglcontextrestored',onContextRestored);document.removeEventListener('visibilitychange',onVisibilityChange);motion.dispose();if(gaze)gaze.dispose();if(poseLayer)poseLayer.dispose();R.setAnimationLoop(null);R.dispose()},{once:true});
+addEventListener('pagehide',()=>{R.domElement.removeEventListener('webglcontextlost',onContextLost);R.domElement.removeEventListener('webglcontextrestored',onContextRestored);document.removeEventListener('visibilitychange',onVisibilityChange);motion.dispose();if(gaze)gaze.dispose();if(poseLayer)poseLayer.dispose();if(morphs)morphs.dispose();R.setAnimationLoop(null);R.dispose()},{once:true});
 addEventListener('message',ev=>{if(!isTrustedAvatarMessage(ev,parent,location.origin))return;const d=ev.data;
  if(d.type==='tazvera-visemes'){frames=normalizeVisemeFrames(d.frames);clock=0;play('talk')}
  else if(d.type==='tazvera-audio-clock'){const ms=normalizeAudioClock(d.time_ms);if(ms!==null)clock=ms}
@@ -76,6 +76,6 @@ addEventListener('message',ev=>{if(!isTrustedAvatarMessage(ev,parent,location.or
  else if(d.type==='tazvera-listening'){if(listening)listening.setListening(!!d.on);if(gaze)gaze.setListening(!!d.on);if(presence)presence.setState({listening:!!d.on});if(posture)posture.setMode(d.on?'listening':'neutral')}
  else if(d.type==='tazvera-emotion'){if(expressions)expressions.setEmotion(d.emotion)}
  else if(d.type==='tazvera-visemes-stop'){frames=null;clock=0;mouthGoal=0;talking=false;if(presence)presence.setState({speaking:false,energy:0});if(gestures)gestures.setSpeaking(false);if(posture)posture.setMode('neutral');play('idle_breathe')}
- else if(d.type==='tazvera-state'&&d.state){const mouth=Number(d.state.mouth_open),brow=Number(d.state.brow_raise);mouthGoal=Number.isFinite(mouth)?Math.max(0,Math.min(1,mouth)):0;set('AK_03_BrowInnerUp',Number.isFinite(brow)?Math.max(0,Math.min(1,brow)):0)}
+ else if(d.type==='tazvera-state'&&d.state){const mouth=Number(d.state.mouth_open),brow=Number(d.state.brow_raise);mouthGoal=Number.isFinite(mouth)?Math.max(0,Math.min(1,mouth)):0;if(morphs)morphs.set('external','AK_03_BrowInnerUp',Number.isFinite(brow)?Math.max(0,Math.min(1,brow)):0)}
 });
 </script></body></html>
