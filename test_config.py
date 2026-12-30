@@ -213,7 +213,13 @@ def test_ai_timeout_is_loaded_from_the_environment():
     assert load_settings(environ={"AI_TIMEOUT_SECONDS": "5"}).ai_timeout_seconds == 5
 
 
-@pytest.mark.parametrize("value", ["0", "-10", "soon"])
+@pytest.mark.parametrize("value", ["0", "-10", "soon", "nan", "NaN", "inf", "-inf"])
 def test_invalid_ai_timeout_is_rejected(value):
     with pytest.raises(ValueError, match="AI_TIMEOUT_SECONDS"):
         load_settings(environ={"AI_TIMEOUT_SECONDS": value})
+
+
+@pytest.mark.parametrize("value", ["nan", "NaN", "inf", "-inf"])
+def test_non_finite_memory_semantic_threshold_is_rejected(value):
+    with pytest.raises(ValueError, match="MEMORY_SEMANTIC_THRESHOLD"):
+        load_settings(environ={"MEMORY_SEMANTIC_THRESHOLD": value})
