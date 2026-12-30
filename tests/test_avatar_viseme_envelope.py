@@ -23,14 +23,14 @@ class VisemeEnvelopeTests(unittest.TestCase):
   self.assertIn("entry.weight=clamp(Number(weight))",SOURCE)
  def test_composition_uses_weighted_mean(self):
   self.assertIn("total+=sample(entry.frames,t)*w",SOURCE)
-  self.assertIn("total/Math.max(1,weights)",SOURCE)
+  self.assertIn("total/weights",SOURCE)
  def test_attack_and_release_are_bounded(self):
   self.assertIn("attackMs",SOURCE);self.assertIn("releaseMs",SOURCE)
   self.assertIn("Math.min(500",SOURCE)
  def test_evaluation_time_never_moves_backwards(self):
   self.assertIn("Math.max(lastTime,Number(timeMs))",SOURCE)
  def test_empty_sources_relax_to_closed_mouth(self):
-  self.assertIn("weights?clamp(total/Math.max(1,weights)):0",SOURCE)
+  self.assertIn("weights>0?clamp(total/weights):0",SOURCE)
  def test_source_removal_and_clear_are_supported(self):
   self.assertIn("function removeSource(id)",SOURCE)
   self.assertIn("function clear(){sources.clear()",SOURCE)
@@ -41,3 +41,16 @@ class VisemeEnvelopeTests(unittest.TestCase):
   self.assertIn("if(disposed)return",SOURCE)
   self.assertIn("if(disposed)return 0",SOURCE)
 if __name__=="__main__": unittest.main()
+
+
+class VisemeWeightedMeanRegressionTests(unittest.TestCase):
+ def test_subunit_weight_does_not_attenuate_single_source(self):
+  self.assertIn("weights>0?clamp(total/weights):0",SOURCE)
+ def test_weighted_mean_uses_sum_of_all_positive_weights(self):
+  self.assertIn("total+=sample(entry.frames,t)*w",SOURCE)
+  self.assertIn("weights+=w",SOURCE)
+  self.assertIn("total/weights",SOURCE)
+ def test_zero_weight_sources_produce_closed_mouth(self):
+  self.assertIn("weights>0?clamp(total/weights):0",SOURCE)
+ def test_final_composite_is_still_clamped(self):
+  self.assertIn("clamp(value)",SOURCE)
