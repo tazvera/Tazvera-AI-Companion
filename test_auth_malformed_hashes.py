@@ -97,3 +97,14 @@ def test_whitespace_password_is_not_silently_trimmed():
     stored = hash_password(" password ", salt=b"0123456789abcdef")
     assert verify_password(" password ", stored) is True
     assert verify_password("password", stored) is False
+
+
+def test_session_checker_rejects_non_string_and_oversized_cookies():
+    from auth import SessionSigner
+
+    signer = SessionSigner("a-long-enough-session-secret")
+    assert signer.check(None) is None
+    assert signer.check(b"not-a-cookie") is None
+    assert signer.check("x" * 2049) is None
+    assert signer.check(".signature") is None
+    assert signer.check("body.") is None
