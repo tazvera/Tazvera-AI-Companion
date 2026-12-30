@@ -407,3 +407,13 @@ def test_stream_rejects_non_object_or_non_text_chunks(monkeypatch, line):
     monkeypatch.setattr(local_provider.urllib.request, "urlopen", lambda *a, **k: StreamResponse())
     with pytest.raises(LocalProviderUnavailableError, match="streaming response|streaming chunk"):
         list(provider().generate_stream("hello", "en"))
+
+@pytest.mark.parametrize("value", [123, True, ["answer"], {"text": "answer"}, None])
+def test_generate_rejects_non_text_response_values(monkeypatch, value):
+    monkeypatch.setattr(
+        local_provider.urllib.request,
+        "urlopen",
+        lambda request, timeout=None: FakeResponse({"response": value}),
+    )
+    with pytest.raises(LocalProviderUnavailableError, match="non-text response"):
+        provider().generate("hello", "en")
