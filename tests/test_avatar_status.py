@@ -17,6 +17,6 @@ class AvatarStatusTests(unittest.TestCase):
  def test_ready_resets_attempt_and_progress(self):
   self.assertIn("progress=null;attempt=0",SOURCE)
  def test_dispose_prevents_future_mutations(self):
-  self.assertIn("if(disposed)return false",SOURCE)
+  self.assertIn("if(disposed||!STATES.includes(next))return false",SOURCE)
   self.assertIn("disposed=true",SOURCE)
 if __name__=="__main__":unittest.main()
