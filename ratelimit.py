@@ -57,7 +57,10 @@ class FixedWindowRateLimiter:
         if not key:
             raise ValueError("rate limit key must not be empty")
 
-        now = float(self.clock())
+        raw_now = self.clock()
+        if isinstance(raw_now, bool) or not isinstance(raw_now, (int, float)):
+            raise ValueError("rate limiter clock must return a finite number")
+        now = float(raw_now)
         if not math.isfinite(now):
             raise ValueError("rate limiter clock must return a finite number")
 

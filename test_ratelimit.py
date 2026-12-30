@@ -183,3 +183,12 @@ def test_invalid_content_length_header_is_rejected():
     )
 
     assert response.status_code == 400
+
+
+def test_clock_must_return_a_finite_numeric_value_not_bool_or_text():
+    import pytest
+
+    for value in (True, "100", None, float("nan"), float("inf")):
+        limiter = FixedWindowRateLimiter(limit=1, window_seconds=60, clock=lambda value=value: value)
+        with pytest.raises(ValueError, match="clock"):
+            limiter.check("client")
