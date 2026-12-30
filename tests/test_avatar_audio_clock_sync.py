@@ -53,3 +53,8 @@ class AudioClockTimeBoundaryTests(unittest.TestCase):
   self.assertIn("clamp(media+(w-wall)*rate+offset,0,MAX_CLOCK_MS)",SOURCE)
  def test_clock_limit_matches_viseme_window(self):
   self.assertIn("MAX_CLOCK_MS=10*60*1000",SOURCE)
+
+
+class AudioClockPausedBoundaryTests(unittest.TestCase):
+ def test_paused_and_invalid_wall_reads_remain_upper_bounded(self):
+  self.assertIn("if(w===null||w<wall||paused)return clamp(media+offset,0,MAX_CLOCK_MS)",SOURCE)
