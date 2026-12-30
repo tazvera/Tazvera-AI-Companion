@@ -384,3 +384,9 @@ def test_the_prompt_sent_to_ollama_states_the_language(monkeypatch):
     provider().generate("नमस्कार", "mr")
 
     assert "फक्त मराठीत उत्तर दे" in captured["body"]["prompt"]
+
+
+def test_local_provider_rejects_non_finite_and_non_numeric_timeouts():
+    for timeout in (float("nan"), float("inf"), float("-inf"), True, "5"):
+        with pytest.raises(ValueError, match="AI_TIMEOUT_SECONDS"):
+            provider(timeout_seconds=timeout)
