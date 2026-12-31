@@ -1,21 +1,21 @@
 # Test Report — Tazvera AI Companion
 
-Every result below comes from the GitHub Actions run for PR #361 on 2026-12-24. Reproduce with
+This records the latest completed GitHub Actions test run for PR #588. Reproduce with
 `pytest -q`.
 
 ## Latest run
 
 - Run on: **2026-12-31**
-- Result: **1 failed, 2116 passed, 1 warning, 23 subtests passed**
-- Failed: **0**
+- Result: **8 failed, 2501 passed, 1 warning, 37 subtests passed**
+- Failed: **8**
 
 ```
-1 failed, 2116 passed, 1 warning, 23 subtests passed in 60.31s (0:01:00)
+8 failed, 2501 passed, 1 warning, 37 subtests passed in 96.91s (0:01:36)
 ```
 
 ## Test collection
 
-- **1646 test cases** collected and passed in the latest CI run.
+- **2509 test cases** collected in the latest CI run; 8 failed and 2501 passed.
 - The CI job runs the complete repository suite with `pytest -v`.
 
 ## What this run covers
