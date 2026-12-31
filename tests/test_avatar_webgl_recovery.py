@@ -9,6 +9,6 @@ class WebGLRecoveryTests(unittest.TestCase):
   self.assertIn("function onContextRestored(){contextLost=false;",SOURCE)
   self.assertIn("size();last=0;}",SOURCE)
  def test_context_handlers_are_removed(self):
-  self.assertIn("removeEventListener('webglcontextlost',onContextLost)",SOURCE)
-  self.assertIn("removeEventListener('webglcontextrestored',onContextRestored)",SOURCE)
+  self.assertIn("runtimeLifecycle.listen(R.domElement,'webglcontextlost',onContextLost,false)",SOURCE)
+  self.assertIn("runtimeLifecycle.listen(R.domElement,'webglcontextrestored',onContextRestored,false)",SOURCE)
 if __name__=="__main__": unittest.main()
