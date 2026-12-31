@@ -110,3 +110,17 @@ def test_it_says_who_it_is(question):
 )
 def test_someone_in_trouble_gets_the_checked_answer(tmp_path, question, expected):
     assert expected in ask(tmp_path, question)["reply"]
+
+
+@pytest.mark.parametrize(
+    "question, expected",
+    [
+        ("tzv kya hai", "8118"),
+        ("Tazvera किसने बनाया?", "दत्तू"),
+        ("क्या Tazvera का ऑडिट हुआ है?", "ऑडिट"),
+        ("कोई मेरे 12 शब्द माँग रहा है", "ठग"),
+        ("TZT क्या है?", "टेस्ट"),
+    ],
+)
+def test_gaps_found_by_the_hundred_questions(tmp_path, question, expected):
+    assert expected in ask(tmp_path, question)["reply"]
