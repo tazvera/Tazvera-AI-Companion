@@ -10,18 +10,20 @@ export function createAvatarEventBuffer(options={}){
  const events=new Array(capacity);let start=0,size=0,sequence=0,dropped=0,disposed=false;
  function record(type,level="info",meta={}){
   if(disposed||!TYPES.has(type)||!LEVELS.has(level))return false;
-  const item={id:++sequence,type,level,at:Number.isFinite(meta.at)?meta.at:Date.now()};
+  const details=meta&&typeof meta==="object"&&!Array.isArray(meta)?meta:{};
+  const item={id:++sequence,type,level,at:Number.isFinite(details.at)?details.at:Date.now()};
   for(const key of ["durationMs","count","value"]){
-   if(Number.isFinite(meta[key]))item[key]=clamp(meta[key],0,600000);
+   if(Number.isFinite(details[key]))item[key]=clamp(details[key],0,600000);
   }
   if(size===capacity){events[start]=item;start=(start+1)%capacity;dropped++}
   else{events[(start+size)%capacity]=item;size++}
   return true;
  }
  function read(filter={}){
-  const level=LEVELS.has(filter.level)?filter.level:null;
-  const type=TYPES.has(filter.type)?filter.type:null;
-  const after=Number.isFinite(filter.afterId)?filter.afterId:-Infinity;
+  const criteria=filter&&typeof filter==="object"&&!Array.isArray(filter)?filter:{};
+  const level=LEVELS.has(criteria.level)?criteria.level:null;
+  const type=TYPES.has(criteria.type)?criteria.type:null;
+  const after=Number.isFinite(criteria.afterId)?criteria.afterId:-Infinity;
   const result=[];
   for(let i=0;i<size;i++){
    const item=events[(start+i)%capacity];
