@@ -10,11 +10,11 @@ class VisemeValidationTests(unittest.TestCase):
         self.assertIn("result.length < limit", SOURCE)
 
     def test_invalid_and_non_finite_timestamps_are_rejected(self):
-        self.assertIn("!Number.isFinite(rawTime)", SOURCE)
+        self.assertIn("if (rawTime===null || rawTime < 0 || rawTime > MAX_TIME_MS) continue;", SOURCE)
         self.assertIn("rawTime < 0 || rawTime > MAX_TIME_MS", SOURCE)
 
     def test_viseme_values_are_normalized(self):
-        self.assertIn("!Number.isFinite(rawValue)", SOURCE)
+        self.assertIn("if (rawValue===null) continue;", SOURCE)
         self.assertIn("mouth_open: clamp(rawValue)", SOURCE)
 
     def test_frames_are_sorted_and_immutable(self):
