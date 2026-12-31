@@ -14,8 +14,8 @@ class AvatarStatusTests(unittest.TestCase):
  def test_attempt_tokens_reject_stale_callbacks(self):
   self.assertIn("function isCurrent(token)",SOURCE)
   self.assertIn("token===attempt",SOURCE)
- def test_ready_resets_attempt_and_progress(self):
-  self.assertIn("progress=null;attempt=0",SOURCE)
+ def test_ready_clears_progress_and_keeps_the_attempt_counter(self):
+  self.assertIn('if(next==="ready"){state=next;message="";progress=null}',SOURCE)
  def test_dispose_prevents_future_mutations(self):
   self.assertIn("if(disposed||!STATES.includes(next))return false",SOURCE)
   self.assertIn("disposed=true",SOURCE)
