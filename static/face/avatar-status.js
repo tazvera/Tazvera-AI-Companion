@@ -24,7 +24,7 @@ export function createAvatarStatus(element){
  }
  function setState(next,detail){
   if(disposed||!STATES.includes(next))return false;
-  if(next==="ready"){state=next;message="";progress=null;attempt=0}
+  if(next==="ready"){state=next;message="";progress=null}
   else if(next==="loading"){state=next;message=typeof detail==="string"&&detail.trim()?detail:MESSAGES.loading;progress=null;attempt++}
   else{state=next;message=typeof detail==="string"&&detail.trim()?detail:MESSAGES.error;progress=null}
   render();return true;
@@ -35,7 +35,7 @@ export function createAvatarStatus(element){
   if(!Number.isFinite(number))return false;
   progress=Math.max(0,Math.min(1,number));render();return true;
  }
- function isCurrent(token){return !disposed&&token===attempt}
+ function isCurrent(token){return !disposed&&state==="loading"&&token===attempt}
  function token(){return attempt}
  function dispose(){if(disposed)return;disposed=true;progress=null}
  render();
