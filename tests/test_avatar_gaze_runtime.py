@@ -28,3 +28,19 @@ class AvatarGazeRuntimeTests(unittest.TestCase):
  def test_target_registry_has_expiry_and_capacity_bounds(self):
   self.assertIn("targets.size>=limit",TARGETS);self.assertIn("item.expiresAt<=now",TARGETS)
 if __name__=="__main__":unittest.main()
+
+
+class GazeFallbackDriftRegressionTests(unittest.TestCase):
+ def test_head_base_rotation_is_captured_once(self):
+  self.assertIn("baseHeadRotation={x:n.rotation.x,y:n.rotation.y,z:n.rotation.z}",SOURCE)
+ def test_fallback_assigns_base_plus_current_offset(self):
+  self.assertIn("head.rotation.y=baseHeadRotation.y+yaw",SOURCE)
+  self.assertIn("head.rotation.x=baseHeadRotation.x+pitch",SOURCE)
+  self.assertNotIn("head.rotation.y+=yaw",SOURCE)
+  self.assertNotIn("head.rotation.x+=pitch",SOURCE)
+ def test_disposal_restores_original_fallback_rotation(self):
+  self.assertIn("head.rotation.x=baseHeadRotation.x",SOURCE)
+  self.assertIn("head.rotation.y=baseHeadRotation.y",SOURCE)
+  self.assertIn("head.rotation.z=baseHeadRotation.z",SOURCE)
+ def test_pose_layer_remains_preferred_for_composition(self):
+  self.assertIn("poseLayer.addChannel('gaze'",SOURCE)
