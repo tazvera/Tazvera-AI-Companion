@@ -11,12 +11,12 @@ class AvatarEventBufferTests(unittest.TestCase):
  def test_free_form_payload_is_not_copied(self):
   self.assertIn('["durationMs","count","value"]',SOURCE)
   self.assertNotIn("meta.message",SOURCE);self.assertNotIn("meta.text",SOURCE)
- def test_numeric_metadata_is_bounded(self): self.assertIn("clamp(meta[key],0,600000)",SOURCE)
+ def test_numeric_metadata_is_bounded(self): self.assertIn("item[key]=clamp(details[key],0,600000)",SOURCE)
  def test_ring_buffer_overwrites_oldest_event(self):
   self.assertIn("events[start]=item",SOURCE);self.assertIn("start=(start+1)%capacity",SOURCE)
  def test_overwrite_counter_is_incremented(self): self.assertIn("dropped++",SOURCE)
  def test_reads_support_filters_and_cursor(self):
-  self.assertIn("filter.afterId",SOURCE);self.assertIn("filter.level",SOURCE);self.assertIn("filter.type",SOURCE)
+  self.assertIn("criteria.afterId",SOURCE);self.assertIn("criteria.level",SOURCE);self.assertIn("criteria.type",SOURCE)
  def test_returned_events_and_array_are_immutable(self):
   self.assertIn("Object.freeze({...item})",SOURCE);self.assertIn("Object.freeze(result)",SOURCE)
  def test_clear_resets_ring_buffer_storage(self): self.assertIn("events.fill(undefined);start=0;size=0",SOURCE)
