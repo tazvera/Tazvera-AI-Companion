@@ -25,3 +25,18 @@ class AvatarMotionChannelRuntimeTests(unittest.TestCase):
   self.assertIn("clamp(v,-Math.PI,Math.PI)",CHANNELS);self.assertIn("clamp(weight,0,1)",CHANNELS)
  def test_pose_layer_disposes_arbiter(self): self.assertIn("channels.dispose()",POSE)
 if __name__=="__main__":unittest.main()
+
+
+class AvatarPresenceMicroMotionTests(unittest.TestCase):
+ def test_breath_signal_drives_spine_flexion_channel(self):
+  self.assertIn("const breath = Math.sin(elapsed * 1.05) * 0.012",SOURCE)
+  self.assertIn("const breathOffset = breath * 0.4",SOURCE)
+  self.assertIn("poseLayer.addChannel('presence',spine,'x',breathOffset,1,2)",SOURCE)
+ def test_listening_nod_drives_neck_channel(self):
+  self.assertIn("const nod = state.listening ? Math.sin(elapsed * 2.1) * 0.018 : 0",SOURCE)
+  self.assertIn("poseLayer.addChannel('presence',neck,'x',nod*.35,1,2)",SOURCE)
+ def test_micro_motion_remains_low_priority_and_bounded(self):
+  self.assertIn("addChannel('presence',neck,'x',nod*.35,1,2)",SOURCE)
+  self.assertIn("addChannel('presence',spine,'x',breathOffset,1,2)",SOURCE)
+ def test_presence_teardown_removes_all_presence_contributions(self):
+  self.assertIn("poseLayer.removeChannel('presence')",SOURCE)
