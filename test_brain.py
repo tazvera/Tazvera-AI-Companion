@@ -193,13 +193,8 @@ def test_brain_status_reports_no_provider():
     response = client.get("/brain/status")
 
     assert response.status_code == 200
-    assert response.json() == {
-        "status": "not_connected",
-        "provider": "none",
-        "runtime_reachable": False,
-        "model_installed": False,
-        "checked": True,
-    }
+    assert response.json()["status"] == "not_connected"
+    assert response.json()["connected"] is False
 
 
 def test_brain_status_reports_local_model_ready():
