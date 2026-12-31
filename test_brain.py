@@ -171,3 +171,73 @@ def test_app_provider_gets_the_settings_timeout():
     app = create_app(Settings(ai_timeout_seconds=12))
 
     assert app.state.brain.timeout_seconds == 12
+
+
+
+class RuntimeCheckedProvider(FakeProvider):
+    name = "local"
+
+    def __init__(self, runtime):
+        super().__init__()
+        self.runtime = runtime
+        self.health_checks = 0
+
+    def check_runtime_health(self):
+        self.health_checks += 1
+        return self.runtime
+
+
+def test_brain_status_reports_no_provider():
+    client = TestClient(create_app(Settings()))
+
+    response = client.get("/brain/status")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "status": "not_connected",
+        "provider": "none",
+        "runtime_reachable": False,
+        "model_installed": False,
+        "checked": True,
+    }
+
+
+def test_brain_status_reports_local_model_ready():
+    provider = RuntimeCheckedProvider({
+        "reachable": True,
+        "model_installed": True,
+        "configured_model": "qwen2.5:3b",
+        "installed_models": ["qwen2.5:3b"],
+    })
+    client = TestClient(create_app(Settings(), provider=provider))
+
+    response = client.get("/brain/status")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "ready"
+    assert response.json()["configured_model"] == "qwen2.5:3b"
+    assert provider.health_checks == 1
+
+
+def test_brain_status_distinguishes_missing_model_from_runtime_outage():
+    provider = RuntimeCheckedProvider({
+        "reachable": True,
+        "model_installed": False,
+        "configured_model": "qwen2.5:3b",
+        "installed_models": [],
+    })
+    client = TestClient(create_app(Settings(), provider=provider))
+
+    response = client.get("/brain/status")
+
+    assert response.json()["status"] == "model_not_installed"
+    assert response.json()["runtime_reachable"] is True
+
+
+def test_brain_status_does_not_claim_custom_provider_is_verified():
+    client = TestClient(create_app(Settings(), provider=FakeProvider()))
+
+    response = client.get("/brain/status")
+
+    assert response.json()["status"] == "configured_unverified"
+    assert response.json()["checked"] is False
