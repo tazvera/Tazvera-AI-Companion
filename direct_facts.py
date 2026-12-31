@@ -74,6 +74,31 @@ class Checked:
         self.checked_at = "2026-12-26"
 
 
+HELP_TEXT.update({
+    "extra: tzt": "TZT Shardeum Testnet का मुफ़्त टेस्ट टोकन है। इसकी कोई असली कीमत नहीं।",
+    "extra: tzt en": "TZT is a free test token on Shardeum Testnet. It has no real value.",
+    "extra: price": "दाम का अनुमान या खरीदने-बेचने की सलाह मैं नहीं देता। अपनी जाँच खुद कीजिए।",
+    "extra: price en": "I do not predict prices or advise you to buy or sell. Please check for yourself.",
+    "extra: words asked": "अपने 12 शब्द किसी को मत दीजिए। जो माँगे वह ठग है। Tazvera टीम कभी नहीं माँगती।",
+    "extra: words asked en": "Never give your 12 words to anyone. Whoever asks is a scammer. The Tazvera team never asks.",
+    "extra: founder": "Tazvera के संस्थापक दत्तू सोनवणे हैं। X और Telegram: @TazveraApp",
+    "extra: founder en": "Tazvera was founded by Dattu Sonawane. X and Telegram: @TazveraApp",
+    "extra: audit": "कोड और contracts की अपने-आप होने वाली जाँच होती है। यह किसी पेशेवर संस्था का ऑडिट नहीं है।",
+    "extra: audit en": "The code and contracts have automated checks. This is not an audit by a professional firm.",
+})
+
+
+def _both(key: str) -> dict:
+    return {"hi": f"extra: {key}", "mr": f"extra: {key}", "en": f"extra: {key} en"}
+
+
+HELP.update({
+    "tzt": ((("tzt",), ("क्या", "what")), _both("tzt")),
+    "price": ((("tzv",), ("price", "दाम", "भाव", "कीमत", "should i buy", "खरीदना चाहिए")), _both("price")),
+    "words_asked": ((("12 शब्द", "12 words", "seed phrase"), ("माँग", "मांग", "asking", "asked", "asks")), _both("words asked")),
+    "founder": ((("tazvera",), ("किसने बनाया", "who made", "who founded", "founder", "संस्थापक")), _both("founder")),
+    "audit": ((("tazvera",), ("ऑडिट", "audit")), _both("audit")),
+})
 MAX_LENGTH = 90
 NOT_SIMPLE = re.compile("क्यों|का बर|गलती|चूक|चोरी|खो गया|हरवल|नहीं हो|नहीं हु|पर नहीं|झाले नाही|why")
 MARATHI = re.compile("विसर|हरव|वॉलेटच|काय|म्हणजे|कसे|कसा|कसं|कधी|आहे|कुठे|किती|मला|बद्दल")
