@@ -32,7 +32,7 @@ export function createAvatarControls(options={}){
  recenterButton.setAttribute("aria-label","Recenter avatar gaze");recenterButton.textContent="◎";
  const hideButton=documentRef.createElement("button");
  hideButton.type="button";hideButton.dataset.control="hide";
- hideButton.setAttribute("aria-label","Hide avatar controls");hideButton.textContent="−";
+ hideButton.setAttribute("aria-label","Hide avatar controls");hideButton.setAttribute("aria-expanded","true");hideButton.textContent="−";
  function setPaused(value){
   if(disposed)return;
   paused=!!value;
@@ -45,8 +45,13 @@ export function createAvatarControls(options={}){
  function onHide(){if(disposed)return;setVisible(!visible)}
  function setVisible(value){
   if(disposed)return;
-  visible=!!value;root.hidden=!visible;
+  visible=!!value;
+  pauseButton.hidden=!visible;
+  recenterButton.hidden=!visible;
+  root.hidden=false;
   hideButton.setAttribute("aria-label",visible?"Hide avatar controls":"Show avatar controls");
+  hideButton.setAttribute("aria-expanded",String(visible));
+  hideButton.textContent=visible?"−":"+";
  }
  pauseButton.addEventListener("click",onPause);
  recenterButton.addEventListener("click",onRecenter);
