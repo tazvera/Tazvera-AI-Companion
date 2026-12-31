@@ -5,6 +5,7 @@ export function createMotionPolicy(environment = globalThis) {
     : null;
   let reduced = !!(media && media.matches);
   let disposed = false;
+  let listenerErrors = 0;
   const listeners = new Set();
 
   const onChange = event => {
@@ -12,7 +13,10 @@ export function createMotionPolicy(environment = globalThis) {
     const next = !!(event && event.matches);
     if (next === reduced) return;
     reduced = next;
-    for (const listener of listeners) listener(reduced);
+    for (const listener of listeners) {
+      try { listener(reduced); }
+      catch (_) { listenerErrors += 1; }
+    }
   };
 
   if (media) {
@@ -44,5 +48,5 @@ export function createMotionPolicy(environment = globalThis) {
     listeners.clear();
   }
 
-  return Object.freeze({ getDelta, isReduced, subscribe, dispose });
+  return Object.freeze({ getDelta, isReduced, subscribe, dispose, get listenerErrors() { return listenerErrors; } });
 }
