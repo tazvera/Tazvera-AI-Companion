@@ -29,3 +29,16 @@ class AudioClockContractTests(unittest.TestCase):
   self.assertIn("if(!initialized||disposed)return 0",SOURCE)
   self.assertIn("disposed=true;initialized=false",SOURCE)
 if __name__=="__main__": unittest.main()
+
+
+class AudioClockInvalidInputRegressionTests(unittest.TestCase):
+ def test_null_and_undefined_are_not_coerced_to_zero(self):
+  self.assertIn("value===null||value===undefined",SOURCE)
+ def test_boolean_and_blank_string_inputs_are_rejected(self):
+  self.assertIn("typeof value==='boolean'",SOURCE)
+  self.assertIn("typeof value==='string'&&!value.trim()",SOURCE)
+ def test_nonfinite_clock_values_remain_invalid(self):
+  self.assertIn("Number.isFinite(Number(value))?Number(value):null",SOURCE)
+ def test_reset_and_sample_share_strict_numeric_normalizer(self):
+  self.assertIn("const m=finite(mediaMs),w=finite(wallMs)",SOURCE)
+  self.assertIn("m===null||w===null",SOURCE)

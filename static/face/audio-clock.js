@@ -2,7 +2,7 @@
  * Monotonic audio-clock synchronizer for streamed avatar lip-sync.
  * Smooths small jitter, rejects stale samples, and bounds recovery after seeks.
  */
-const finite=(value)=>Number.isFinite(Number(value))?Number(value):null;
+const finite=(value)=>value===null||value===undefined||typeof value==='boolean'||typeof value==='string'&&!value.trim()?null:Number.isFinite(Number(value))?Number(value):null;
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 export function createAudioClock(options={}){
  const maxStep=clamp(finite(options.maxStepMs)??120,1,1000);
