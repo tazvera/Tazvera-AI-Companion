@@ -21,3 +21,24 @@ class AvatarRuntimeLifecycleTests(unittest.TestCase):
  def test_snapshot_is_immutable(self): self.assertIn("Object.freeze({disposed,cleanupCount",LIFE)
  def test_lifecycle_disposal_is_idempotent(self): self.assertIn("if(disposed)return false",LIFE)
 if __name__=="__main__":unittest.main()
+
+
+class AvatarControllerDisposalTests(unittest.TestCase):
+ def test_posture_has_idempotent_disposal_and_channel_cleanup(self):
+  source=(ROOT/"static/face/posture.js").read_text(encoding="utf-8")
+  self.assertIn("function dispose()",source)
+  self.assertIn("poseLayer.removeChannel('posture')",source)
+  self.assertIn("if(disposed)return",source)
+ def test_presence_has_idempotent_disposal_and_channel_cleanup(self):
+  source=(ROOT/"static/face/presence.js").read_text(encoding="utf-8")
+  self.assertIn("function dispose()",source)
+  self.assertIn("poseLayer.removeChannel('presence')",source)
+  self.assertIn("if (disposed) return",source)
+ def test_listening_adapter_rejects_mutations_after_disposal(self):
+  source=(ROOT/"static/face/listening.js").read_text(encoding="utf-8")
+  self.assertIn("if(disposed)return false",source)
+  self.assertIn("function dispose()",source)
+ def test_runtime_disposes_all_secondary_controllers_before_pose_layer(self):
+  for token in ["posture.dispose()","presence.dispose()","expressions.dispose()","listening.dispose()"]: self.assertIn(token,INDEX)
+  self.assertLess(INDEX.index("posture.dispose()"),INDEX.index("poseLayer.dispose()"))
+  self.assertLess(INDEX.index("presence.dispose()"),INDEX.index("poseLayer.dispose()"))
