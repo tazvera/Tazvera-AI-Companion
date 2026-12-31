@@ -10,6 +10,7 @@ const initial=()=>({
  visemes:null,audioTimeMs:0,mouthOpen:0,browRaise:0,revision:0
 });
 function finiteRange(value,min,max,fallback){
+ if(value===null||value===undefined||typeof value==="boolean"||typeof value==="string"&&!value.trim())return fallback;
  const number=Number(value);
  return Number.isFinite(number)?clamp(number,min,max):fallback;
 }
