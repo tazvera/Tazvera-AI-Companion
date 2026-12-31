@@ -1610,6 +1610,66 @@ def create_app(
             "status": "running",
         }
 
+    @application.get(
+        "/brain/status",
+        dependencies=[Depends(require_client_key), Depends(require_session)],
+    )
+    def brain_status() -> dict[str, Any]:
+        """Check whether the configured brain runtime and model are actually ready.
+
+        This is a diagnostic only: it never generates a reply, downloads a
+        model, or exposes upstream exception details.
+        """
+        provider_name = str(getattr(brain, "name", "unknown"))
+        if provider_name == "none":
+            return {
+                "status": "not_connected",
+                "provider": provider_name,
+                "runtime_reachable": False,
+                "model_installed": False,
+                "checked": True,
+            }
+
+        health_check = getattr(brain, "check_runtime_health", None)
+        if not callable(health_check):
+            return {
+                "status": "configured_unverified",
+                "provider": provider_name,
+                "runtime_reachable": None,
+                "model_installed": None,
+                "checked": False,
+            }
+
+        try:
+            runtime = health_check()
+        except BrainError:
+            return {
+                "status": "runtime_unavailable",
+                "provider": provider_name,
+                "runtime_reachable": False,
+                "model_installed": False,
+                "checked": True,
+            }
+
+        reachable = bool(runtime.get("reachable"))
+        installed = bool(runtime.get("model_installed"))
+        if not reachable:
+            status = "runtime_unavailable"
+        elif not installed:
+            status = "model_not_installed"
+        else:
+            status = "ready"
+
+        return {
+            "status": status,
+            "provider": provider_name,
+            "runtime_reachable": reachable,
+            "model_installed": installed,
+            "configured_model": runtime.get("configured_model"),
+            "installed_models": runtime.get("installed_models", []),
+            "checked": True,
+        }
+
     @application.get("/health")
     def health() -> dict[str, Any]:
         """Liveness plus a truthful readiness summary.
