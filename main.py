@@ -123,6 +123,7 @@ from long_term_memory import EncryptedEventStore, EventConsentError, EventEntry,
 from memory_retrieval import MemoryRetriever
 import crypto_basics
 import direct_facts
+import hinglish
 import wallet_help
 from khata import Khata
 from asking import only_asking
@@ -1765,7 +1766,7 @@ def create_app(
         # A clear Tazvera question gets the checked fact, after every safety
         # check above and without asking the model.
         fact = (
-            direct_facts.find(message, knowledge_base.all(), language)
+            direct_facts.find(hinglish.hindi(message), knowledge_base.all(), language)
             if language in ("hi", "mr", "en")
             else None
         )
@@ -1780,13 +1781,13 @@ def create_app(
                 )
         # How to do something in the wallet, from the wallet's own guide.
         if fact is None and provider is None and config.ai_provider == "local":
-            howto = wallet_help.answer(message)
+            howto = wallet_help.answer(hinglish.hindi(message))
             if howto is not None:
                 return ChatResponse(reply=howto[0], language=howto[1], status="ok")
 
         # General blockchain questions: checked text, not the small model's guess.
         if fact is None and provider is None and config.ai_provider == "local":
-            basic = crypto_basics.answer(message)
+            basic = crypto_basics.answer(hinglish.hindi(message))
             if basic is not None:
                 return ChatResponse(reply=basic[0], language=basic[1], status="ok")
 
