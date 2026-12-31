@@ -7,6 +7,7 @@ GAZE=(ROOT/"static/face/gaze.js").read_text(encoding="utf-8")
 POSTURE=(ROOT/"static/face/posture.js").read_text(encoding="utf-8")
 PRESENCE=(ROOT/"static/face/presence.js").read_text(encoding="utf-8")
 GESTURES=(ROOT/"static/face/gestures.js").read_text(encoding="utf-8")
+SOURCE=PRESENCE
 class AvatarMotionChannelRuntimeTests(unittest.TestCase):
  def test_pose_layer_owns_motion_channel_arbiter(self): self.assertIn("import {createMotionChannels}",POSE);self.assertIn("createMotionChannels({maxChannels:24})",POSE)
  def test_frame_boundary_clears_channel_contributions(self): self.assertIn("channels.beginFrame()",POSE)
