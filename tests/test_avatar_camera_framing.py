@@ -20,3 +20,14 @@ class CameraFramingTests(unittest.TestCase):
   self.assertIn("if(camera.aspect===lastAspect)return false",SOURCE)
   self.assertIn("function dispose()",SOURCE)
 if __name__=="__main__":unittest.main()
+
+
+class CameraFramerRetryTests(unittest.TestCase):
+ def test_failed_frame_does_not_cache_aspect(self):
+  self.assertIn("const framed=frameAvatarCamera(root,camera,THREE,options)",SOURCE)
+  self.assertIn("if(framed)lastAspect=camera.aspect",SOURCE)
+ def test_successful_frame_caches_aspect_to_avoid_redundant_work(self):
+  self.assertIn("if(camera.aspect===lastAspect)return false",SOURCE)
+  self.assertIn("if(framed)lastAspect=camera.aspect",SOURCE)
+ def test_explicit_frame_remains_available_after_resize(self):
+  self.assertIn("frame:()=>!disposed&&frameAvatarCamera(root,camera,THREE,options)",SOURCE)
