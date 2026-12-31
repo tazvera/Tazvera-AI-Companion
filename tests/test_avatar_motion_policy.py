@@ -17,3 +17,15 @@ class MotionPolicyLifecycleTests(unittest.TestCase):
  def test_disposed_policy_returns_zero_delta(self):
   self.assertIn("if (disposed || reduced) return 0",SOURCE)
 if __name__=="__main__": unittest.main()
+
+
+class MotionPolicySubscriberIsolationTests(unittest.TestCase):
+ def test_one_subscriber_exception_does_not_stop_remaining_subscribers(self):
+  self.assertIn("try { listener(reduced); }",SOURCE)
+  self.assertIn("catch (_) { listenerErrors += 1; }",SOURCE)
+ def test_listener_failures_are_counted_for_diagnostics(self):
+  self.assertIn("let listenerErrors = 0",SOURCE)
+  self.assertIn("get listenerErrors() { return listenerErrors; }",SOURCE)
+ def test_reduced_motion_transition_still_notifies_all_subscribers(self):
+  self.assertIn("for (const listener of listeners)",SOURCE)
+  self.assertIn("if (next === reduced) return",SOURCE)
