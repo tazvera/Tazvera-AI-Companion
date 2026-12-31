@@ -52,8 +52,9 @@ export function createCameraFramer(root,camera,THREE,options={}){
  function update(){
   if(disposed)return false;
   if(camera.aspect===lastAspect)return false;
-  lastAspect=camera.aspect;
-  return frameAvatarCamera(root,camera,THREE,options);
+  const framed=frameAvatarCamera(root,camera,THREE,options);
+  if(framed)lastAspect=camera.aspect;
+  return framed;
  }
  function dispose(){disposed=true;root=null}
  return Object.freeze({update,dispose,frame:()=>!disposed&&frameAvatarCamera(root,camera,THREE,options)});
