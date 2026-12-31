@@ -56,7 +56,7 @@ export function createVisemeEnvelope(options={}){
    const w=entry.weight;if(w<=0)continue;
    total+=sample(entry.frames,t)*w;weights+=w;
   }
-  const target=weights?clamp(total/Math.max(1,weights)):0;
+  const target=weights>0?clamp(total/weights):0;
   const duration=target>lastValue?attack:release;
   const alpha=duration?clamp((t-lastTime)/duration):1;
   const value=lastValue+(target-lastValue)*ease(alpha);
