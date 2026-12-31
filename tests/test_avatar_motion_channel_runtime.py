@@ -6,6 +6,7 @@ CHANNELS=(ROOT/"static/face/motion-channels.js").read_text(encoding="utf-8")
 GAZE=(ROOT/"static/face/gaze.js").read_text(encoding="utf-8")
 POSTURE=(ROOT/"static/face/posture.js").read_text(encoding="utf-8")
 PRESENCE=(ROOT/"static/face/presence.js").read_text(encoding="utf-8")
+SOURCE=PRESENCE
 GESTURES=(ROOT/"static/face/gestures.js").read_text(encoding="utf-8")
 SOURCE=PRESENCE
 class AvatarMotionChannelRuntimeTests(unittest.TestCase):
