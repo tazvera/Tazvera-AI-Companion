@@ -3,7 +3,7 @@
  * This validates descriptors only; it never fetches or executes asset content.
  */
 const LIMITS=Object.freeze({bytes:80*1024*1024,nodes:20000,meshes:4000,clips:300,tracks:12000,duration:3600});
-const finite=v=>Number.isFinite(Number(v))?Number(v):null;
+const finite=v=>v===null||v===undefined||typeof v==='boolean'||typeof v==='string'&&!v.trim()?null:Number.isFinite(Number(v))?Number(v):null;
 function issue(code,field,actual,limit){return Object.freeze({code,field,actual,limit})}
 export function validateAvatarAssetDescriptor(input,options={}){
  const limits={...LIMITS,...options.limits};
