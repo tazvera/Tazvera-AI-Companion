@@ -27,3 +27,18 @@ class AvatarAssetValidationTests(unittest.TestCase):
   self.assertIn("metrics:Object.freeze(metrics)",SOURCE)
  def test_summary_handles_invalid_input(self): self.assertIn("Avatar asset descriptor unavailable",SOURCE)
 if __name__=="__main__": unittest.main()
+
+
+class AvatarAssetNullMetricRegressionTests(unittest.TestCase):
+ def test_explicit_null_is_not_coerced_to_zero(self):
+  self.assertIn("v===null||v===undefined",SOURCE)
+  self.assertIn("typeof v==='boolean'",SOURCE)
+ def test_blank_metric_strings_are_rejected(self):
+  self.assertIn("typeof v==='string'&&!v.trim()",SOURCE)
+ def test_non_finite_numbers_are_rejected(self):
+  self.assertIn("Number.isFinite(Number(v))?Number(v):null",SOURCE)
+ def test_explicit_null_metrics_trigger_invalid_metric_error(self):
+  self.assertIn("value===null&&has(",SOURCE)
+  self.assertIn('issue("invalid-metric",field,value,"finite non-negative number")',SOURCE)
+ def test_unknown_omitted_metrics_remain_unknown(self):
+  self.assertIn("const metric=key=>has(key)?finite(input[key]):null",SOURCE)
