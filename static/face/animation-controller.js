@@ -8,7 +8,11 @@ export function createAnimationController(mixer,clips,THREE,options={}){
  let current=null,currentName="",disposed=false,transition=0;
  function onFinished(event){
   if(disposed||!event||event.action!==current)return;
+  const finishedName=currentName;
   current=null;currentName="";
+  if(typeof options.onFinished==="function"){
+   try{options.onFinished(finishedName,event)}catch(_){}
+  }
  }
  if(typeof mixer.addEventListener==="function")mixer.addEventListener("finished",onFinished);
  const fade=Number.isFinite(options.fadeSeconds)?Math.max(0,Math.min(2,options.fadeSeconds)):.35;
