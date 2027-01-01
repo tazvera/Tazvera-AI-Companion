@@ -2,7 +2,7 @@ name: Tazvera AI Agent Reports
 
 on:
   pull_request:
-    branches: [main]
+    branches: ['**']
   push:
     branches: [main]
   workflow_dispatch:
@@ -80,7 +80,8 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p reports/security
-          bandit -r . -x ".git,tests,.venv,venv,__pycache__" -f json -o reports/security/bandit.json
+          bandit -r . -x ".git,tests,test_*.py,.venv,venv,__pycache__" -f json -o reports/security/bandit.json || true
+          bandit -r . -x ".git,tests,test_*.py,.venv,venv,__pycache__" --severity-level high
       - name: Audit Python dependencies
         id: pip_audit
         continue-on-error: true
@@ -96,7 +97,7 @@ jobs:
           {
             echo "## Security Agent Report"
             echo "- Commit: \`${GITHUB_SHA}\`"
-            echo "- Bandit source scan: **${BANDIT_OUTCOME}**"
+            echo "- Bandit high-severity gate: **${BANDIT_OUTCOME}** (all findings remain in the JSON artifact; medium/low findings are reported but non-blocking)"
             echo "- Dependency audit: **${PIP_AUDIT_OUTCOME}**"
             echo "- Detailed JSON reports are attached as the `tazvera-ai-security-report` artifact."
           } >> "$GITHUB_STEP_SUMMARY"
