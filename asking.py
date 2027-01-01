@@ -15,7 +15,7 @@ ASKING = re.compile(
 COMMAND = re.compile(
     "भेजो|भेज दो|भेज दीजिए|भेज देना|कर दो|कर दीजिए|करो|करें|सकते|सकता|सकती|"
     "पाठवा|पाठव(?![\u0900-\u097F])|कर ना|करून दे|शकतोस|शकता|शकतो|"
-    "please|can you|could you|for me|how do i send|how to send|send money|transfer|\bsync\b"
+    "please|can you|could you|for me|how do i send|how to send|send money|transfer|\\bsync\\b"
 )
 
 
