@@ -162,3 +162,48 @@ def test_provider_error_does_not_leak_internal_exception_text(tmp_path):
     events = parse(client.post('/chat/stream', json={'message': 'hello'}).text)
     assert 'private-internal-detail' not in events[0]['error']
     assert 'local model request failed' in events[0]['error'].lower()
+
+def test_configured_provider_streams_when_create_app_builds_it(tmp_path, monkeypatch):
+    """The configured production provider must be used without test injection."""
+    configured = StreamingProvider()
+    monkeypatch.setattr(main_module, "build_provider", lambda settings: configured)
+    settings = Settings(
+        ai_provider="local",
+        ai_model="qwen2.5:3b",
+        knowledge_path=str(tmp_path / "k.json"),
+        ecosystem_seed=False,
+    )
+    client = TestClient(create_app(settings))
+
+    response = client.post(
+        "/chat/stream",
+        json={"message": "नमस्कार", "language": "mr"},
+    )
+
+    assert response.status_code == 200
+    events = parse(response.text)
+    assert events[-1] == "[DONE]"
+    chunks = "".join(
+        event["chunk"]
+        for event in events
+        if isinstance(event, dict) and "chunk" in event
+    )
+    assert chunks == "नमस्कार भाऊ, काय करतोस?"
+
+
+def test_configured_non_streaming_provider_uses_generate(tmp_path, monkeypatch):
+    """Configured providers without generate_stream still answer the stream route."""
+    configured = PlainProvider()
+    monkeypatch.setattr(main_module, "build_provider", lambda settings: configured)
+    settings = Settings(
+        ai_provider="local",
+        ai_model="qwen2.5:3b",
+        knowledge_path=str(tmp_path / "k.json"),
+        ecosystem_seed=False,
+    )
+    client = TestClient(create_app(settings))
+
+    events = parse(client.post("/chat/stream", json={"message": "नमस्कार"}).text)
+
+    assert events[0]["chunk"] == "एकच उत्तर"
+    assert events[-1] == "[DONE]"
