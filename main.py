@@ -129,6 +129,7 @@ from khata import Khata
 from asking import only_asking
 from reply_retry import issue_still_present, marker_for, next_correction
 from reasoning import ReasoningEngine
+from reasoning_chain import Reasoner as GroundedReasoner, decompose as decompose_question
 from semantic_memory import (
     build_memory_retriever,
     try_build_local_embedding_provider,
@@ -1812,6 +1813,70 @@ def create_app(
                     "matched_titles": [fact.title],
                 },
             )
+
+        # Multi-part questions use the deterministic evidence reasoner before
+        # a language model. Each supported part is answered from its fact body;
+        # missing parts and conflicts stay visible instead of being guessed.
+        if (
+            pending_action is None
+            and not request.remember
+            and len(decompose_question(message)) > 1
+        ):
+            chain_answer = GroundedReasoner(
+                knowledge_base, limit=3, language=language
+            ).answer(message)
+            evidence_ids = chain_answer.evidence_ids()
+            if evidence_ids:
+                entries_by_id = {
+                    entry.id: entry for entry in knowledge_base.all()
+                }
+                matched_entries = [
+                    entries_by_id[entry_id]
+                    for entry_id in evidence_ids
+                    if entry_id in entries_by_id
+                ]
+                chain_sources = [
+                    {
+                        "id": entry.id,
+                        "title": entry.title,
+                        "source": entry.source,
+                        "checked_at": entry.checked_at,
+                        "href": f"/knowledge/item/{entry.id}",
+                    }
+                    for entry in matched_entries
+                ]
+                if request.session_id:
+                    conversations.add(
+                        request.session_id, "user", redact_pii(message)
+                    )
+                    conversations.add(
+                        request.session_id, "assistant",
+                        redact_pii(chain_answer.text),
+                    )
+                return ChatResponse(
+                    reply=chain_answer.text,
+                    language=language,
+                    status="ok",
+                    reasoning_steps=[
+                        f"{step.index}. {step.question} — {step.status}"
+                        for step in chain_answer.steps
+                    ],
+                    sources=chain_sources,
+                    grounding={
+                        "status": (
+                            "grounded"
+                            if chain_answer.complete and not chain_answer.conflicts
+                            else "partial"
+                        ),
+                        "label": "SOURCE",
+                        "matched_ids": evidence_ids,
+                        "matched_titles": [
+                            entry.title for entry in matched_entries
+                        ],
+                        "missing": chain_answer.missing,
+                        "conflicts": chain_answer.conflicts,
+                    },
+                )
 
         memory_used_count = 0
         memory_used: list[dict] = []
