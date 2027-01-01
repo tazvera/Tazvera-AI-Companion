@@ -20,7 +20,7 @@ const FACE_TARGETS=Object.freeze([
 function matches(name,patterns){return patterns.some(pattern=>pattern.test(name))}
 export function inspectAvatarRig(root,clips=[]){
  if(!root||typeof root.traverse!=="function")throw new TypeError("avatar rig root must be traversable");
- const bones=[],boneCounts=new Map(),morphs=new Set(),meshes=[],materials=new Set();
+ const bones=[],boneCounts=new Map(),morphs=new Set(),invalidMorphTargets=[],meshes=[],materials=new Set();
  root.traverse(node=>{
   if(!node)return;
   if(node.isBone&&typeof node.name==="string"){
@@ -29,7 +29,13 @@ export function inspectAvatarRig(root,clips=[]){
   }
   if(node.isMesh){
    meshes.push(node.name||"unnamed-mesh");
-   if(node.morphTargetDictionary)for(const name of Object.keys(node.morphTargetDictionary))morphs.add(name);
+   if(node.morphTargetDictionary){
+    const influences=node.morphTargetInfluences;
+    for(const [name,index] of Object.entries(node.morphTargetDictionary)){
+     if(Array.isArray(influences)&&Number.isInteger(index)&&index>=0&&index<influences.length)morphs.add(name);
+     else invalidMorphTargets.push(Object.freeze({mesh:node.name||"unnamed-mesh",name,index:Number.isInteger(index)?index:null}));
+    }
+   }
    const list=Array.isArray(node.material)?node.material:[node.material];
    for(const material of list)if(material)materials.add(material.type||material.name||"unknown");
   }
@@ -60,6 +66,7 @@ export function inspectAvatarRig(root,clips=[]){
  if(duplicateBones.length)warnings.push("Duplicate bone names found: "+duplicateBones.map(item=>item.name).join(", "));
  if(missingOptional.length)warnings.push("Optional motion groups missing: "+missingOptional.join(", "));
  if(facialAvailable===0)warnings.push("No supported facial morph targets found");
+ if(invalidMorphTargets.length)warnings.push("Invalid morph target indices found: "+invalidMorphTargets.length);
  if(!availableClips.length)warnings.push("No animation clips found");
  return Object.freeze({
   ok:missingRequired.length===0,
@@ -72,6 +79,8 @@ export function inspectAvatarRig(root,clips=[]){
   meshes:Object.freeze(meshes),
   materials:Object.freeze(Array.from(materials)),
   morphTargets:Object.freeze(Array.from(morphs).sort()),
+  invalidMorphTargets:Object.freeze(invalidMorphTargets.slice(0,64)),
+  invalidMorphTargetCount:invalidMorphTargets.length,
   faceTargets:Object.freeze(faceTargets),
   availableClips:Object.freeze(availableClips),
   warnings:Object.freeze(warnings)
