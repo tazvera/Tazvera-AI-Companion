@@ -30,3 +30,15 @@ class AnimationFinishedStateTests(unittest.TestCase):
   self.assertIn('mixer.removeEventListener("finished",onFinished)',SOURCE)
  def test_finished_event_is_ignored_after_disposal(self):
   self.assertIn("if(disposed||!event||event.action!==current)return",SOURCE)
+
+
+class AnimationFinishedCallbackTests(unittest.TestCase):
+ def test_finished_callback_runs_only_after_current_action_finishes(self):
+  self.assertIn("event.action!==current",SOURCE)
+  self.assertIn("options.onFinished(finishedName,event)",SOURCE)
+ def test_finished_callback_errors_do_not_break_mixer_dispatch(self):
+  self.assertIn("try{options.onFinished(finishedName,event)}catch(_)",SOURCE)
+ def test_runtime_uses_controller_owned_finished_callback(self):
+  runtime=(Path(__file__).resolve().parents[1]/"static/face/index.html").read_text(encoding="utf-8")
+  self.assertIn("onFinished(name){if(name!==\"idle_breathe\")play(\"idle_breathe\")}",runtime)
+  self.assertNotIn("mixer.addEventListener('finished',()=>play('idle_breathe'))",runtime)
