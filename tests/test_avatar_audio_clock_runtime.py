@@ -28,5 +28,5 @@ class AvatarAudioClockRuntimeTests(unittest.TestCase):
  def test_clock_read_is_bounded_when_uninitialized_or_disposed(self):
   self.assertIn("if(!initialized||disposed)return 0",CLOCK)
  def test_clock_pause_returns_last_media_position(self):
-  self.assertIn("||paused)return Math.max(0,media+offset)",CLOCK)
+  self.assertIn("||paused)return clamp(media+offset,0,MAX_CLOCK_MS)",CLOCK)
 if __name__=="__main__":unittest.main()
