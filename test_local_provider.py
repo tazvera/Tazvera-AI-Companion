@@ -484,7 +484,7 @@ def test_stream_success_requires_done_and_resets_breaker(monkeypatch):
         local_provider.urllib.request,
         "urlopen",
         lambda *a, **k: StreamResponse([
-            b'{"response":"नमस्कार","done":false}\n',
+            '{"response":"नमस्कार","done":false}\n'.encode("utf-8"),
             b'{"response":"","done":true}\n',
         ]),
     )
