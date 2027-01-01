@@ -4,6 +4,7 @@
  */
 const finite=(value)=>value===null||value===undefined||typeof value==='boolean'||typeof value==='string'&&!value.trim()?null:Number.isFinite(Number(value))?Number(value):null;
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
+const MAX_CLOCK_MS=10*60*1000;
 export function createAudioClock(options={}){
  const maxStep=clamp(finite(options.maxStepMs)??120,1,1000);
  const maxDrift=clamp(finite(options.maxDriftMs)??180,1,5000);
@@ -13,13 +14,13 @@ export function createAudioClock(options={}){
  let rate=1,offset=0,rejected=0;
  function reset(mediaMs=0,wallMs=0){
   const m=finite(mediaMs),w=finite(wallMs);
-  if(m===null||w===null||m<0)return false;
+  if(m===null||w===null||m<0||m>MAX_CLOCK_MS||w<0)return false;
   media=m;wall=w;lastSample=w;offset=0;rate=1;initialized=true;return true;
  }
  function sample(mediaMs,wallMs){
   if(disposed)return false;
   const m=finite(mediaMs),w=finite(wallMs);
-  if(m===null||w===null||m<0||w<0||w<lastSample){rejected++;return false}
+  if(m===null||w===null||m<0||m>MAX_CLOCK_MS||w<0||w<lastSample){rejected++;return false}
   if(!initialized){reset(m,w);return true}
   const elapsed=w-lastSample;
   if(elapsed>staleAfter){media=m;wall=w;lastSample=w;offset=0;rate=1;return true}
@@ -35,8 +36,8 @@ export function createAudioClock(options={}){
  function read(wallMs=wall){
   if(!initialized||disposed)return 0;
   const w=finite(wallMs);
-  if(w===null||w<wall||paused)return Math.max(0,media+offset);
-  return Math.max(0,media+(w-wall)*rate+offset);
+  if(w===null||w<wall||paused)return clamp(media+offset,0,MAX_CLOCK_MS);
+  return clamp(media+(w-wall)*rate+offset,0,MAX_CLOCK_MS);
  }
  function setPaused(value){paused=!!value}
  function seek(mediaMs,wallMs=wall){return reset(mediaMs,wallMs)}
