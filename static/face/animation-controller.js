@@ -6,6 +6,11 @@ export function createAnimationController(mixer,clips,THREE,options={}){
  if(!THREE||typeof THREE.LoopRepeat!=="number")throw new TypeError("animation controller requires THREE loop constants");
  const actions=new Map(),durations=new Map();
  let current=null,currentName="",disposed=false,transition=0;
+ function onFinished(event){
+  if(disposed||!event||event.action!==current)return;
+  current=null;currentName="";
+ }
+ if(typeof mixer.addEventListener==="function")mixer.addEventListener("finished",onFinished);
  const fade=Number.isFinite(options.fadeSeconds)?Math.max(0,Math.min(2,options.fadeSeconds)):.35;
  const defaultName=typeof options.defaultName==="string"?options.defaultName:"idle_breathe";
  for(const clip of Array.isArray(clips)?clips:[]){
@@ -53,6 +58,7 @@ export function createAnimationController(mixer,clips,THREE,options={}){
  }
  function dispose(){
   if(disposed)return;
+  if(typeof mixer.removeEventListener==="function")mixer.removeEventListener("finished",onFinished);
   for(const action of actions.values())action.stop();
   actions.clear();durations.clear();current=null;currentName="";disposed=true;
  }
