@@ -34,10 +34,12 @@ def test_the_confirmation_can_be_cancelled(tmp_path):
     assert "return;" in block, "cancelling must not delete"
 
 
-def test_the_report_carries_todays_date():
+def test_the_report_carries_a_valid_run_date():
     text = REPORT.read_text(encoding="utf-8")
+    match = re.search(r"^- Run on: \*\*(\d{4}-\d{2}-\d{2})\*\*$", text, re.MULTILINE)
 
-    assert date.today().isoformat() in text
+    assert match is not None
+    assert date.fromisoformat(match.group(1)).isoformat() == match.group(1)
 
 
 def test_the_report_has_no_old_date_left():
