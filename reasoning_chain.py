@@ -358,6 +358,11 @@ class Reasoner:
             return Step(index, question, "ungrounded", [], "no entry shared a word")
         scored.sort(key=lambda pair: -pair[0])
         best_overlap = scored[0][0]
+        # One shared word is not enough to identify a fact: it caused broad
+        # wallet and topic matches to hijack unrelated multi-part questions.
+        coverage = best_overlap / max(len(wanted), 1)
+        if best_overlap < 2 or coverage < 0.6:
+            return Step(index, question, "ungrounded", [], "evidence overlap is too weak")
         best = [entry for overlap, entry in scored if overlap == best_overlap]
         grounded = [
             Grounded(
