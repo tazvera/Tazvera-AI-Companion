@@ -291,11 +291,10 @@ class LocalModelProvider:
             return reply
 
     def generate_stream(self, message: str, language: str, context: str = ""):
-        """Yield the reply as it is written, instead of waiting for all of it.
+        """Yield only a complete, protocol-valid Ollama response.
 
-        Ollama streams one JSON object per line. If the runtime is down the first
-        call raises before anything is yielded, so a caller can still report an
-        honest error rather than half a sentence.
+        A partial stream is not a successful model turn: require Ollama's final
+        done marker and count transport/protocol failures in the circuit breaker.
         """
         if self.breaker.is_open():
             raise LocalProviderUnavailableError(
@@ -339,37 +338,59 @@ class LocalModelProvider:
             ) from None
 
         produced = False
-        with response:
-            for line in response:
-                text = line.decode("utf-8", errors="replace").strip()
-                if not text:
-                    continue
-                try:
-                    piece = json.loads(text)
-                except json.JSONDecodeError:
-                    continue
-                if not isinstance(piece, dict):
-                    self.breaker.record_failure()
-                    raise LocalProviderUnavailableError(
-                        "Local Ollama runtime returned an unexpected streaming response."
-                    )
-                chunk = piece.get("response") or ""
-                if not isinstance(chunk, str):
-                    self.breaker.record_failure()
-                    raise LocalProviderUnavailableError(
-                        "Local Ollama runtime returned an invalid streaming chunk."
-                    )
-                if chunk:
-                    produced = True
-                    yield chunk
+        completed = False
+        try:
+            with response:
+                for line in response:
+                    raw_line = line.decode("utf-8", errors="strict").strip()
+                    if not raw_line:
+                        continue
+                    try:
+                        piece = json.loads(raw_line)
+                    except (json.JSONDecodeError, UnicodeDecodeError):
+                        raise LocalProviderUnavailableError(
+                            "Local Ollama runtime returned malformed streaming JSON."
+                        ) from None
+                    if not isinstance(piece, dict):
+                        raise LocalProviderUnavailableError(
+                            "Local Ollama runtime returned an unexpected streaming response."
+                        )
+                    if piece.get("error"):
+                        raise LocalProviderUnavailableError(
+                            "Local Ollama runtime reported a generation error."
+                        )
+                    chunk = piece.get("response", "")
+                    if not isinstance(chunk, str):
+                        raise LocalProviderUnavailableError(
+                            "Local Ollama runtime returned an invalid streaming chunk."
+                        )
+                    if chunk:
+                        produced = True
+                        yield redact_secrets(chunk)
+                    if piece.get("done") is True:
+                        completed = True
+                        break
+        except LocalProviderUnavailableError:
+            self.breaker.record_failure()
+            raise
+        except (urllib.error.URLError, TimeoutError, OSError, UnicodeDecodeError):
+            self.breaker.record_failure()
+            raise LocalProviderUnavailableError(
+                "Local Ollama stream ended unexpectedly or timed out."
+            ) from None
 
-        if produced:
-            self.breaker.record_success()
-        else:
+        if not completed:
+            self.breaker.record_failure()
+            raise LocalProviderUnavailableError(
+                "Local Ollama stream ended before its completion marker."
+            )
+        if not produced:
             self.breaker.record_failure()
             raise LocalProviderUnavailableError(
                 "The local runtime returned an empty answer. Nothing was invented."
             )
+
+        self.breaker.record_success()
 
     def _generate_once(self, message: str, language: str, context: str = "") -> str:
         """Ask the local model for a reply.
