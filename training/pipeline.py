@@ -11,7 +11,6 @@ import json
 import sys
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
 from pathlib import Path
 
 from training.records import DatasetPipeline, TrainingRecord, build_seed_records
@@ -82,7 +81,6 @@ class TrainingWorkspace:
     def manifest(self) -> dict:
         return {
             "sovereign_model": f"{self.config.model_family_name}:{self.config.version}",
-            "created_at_utc": datetime.now(timezone.utc).isoformat(),
             "training_config": asdict(self.config),
             "dataset_stats": self.stats,
             "files": self.files,
