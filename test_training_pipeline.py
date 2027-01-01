@@ -84,6 +84,19 @@ def test_the_split_is_reproducible(tmp_path):
     assert first.files == second.files
 
 
+def test_the_entire_manifest_is_reproducible(tmp_path):
+    first_dir = tmp_path / "first"
+    second_dir = tmp_path / "second"
+
+    prepare_workspace(TrainingConfig(), first_dir)
+    prepare_workspace(TrainingConfig(), second_dir)
+
+    first = json.loads((first_dir / MANIFEST_NAME).read_text(encoding="utf-8"))
+    second = json.loads((second_dir / MANIFEST_NAME).read_text(encoding="utf-8"))
+
+    assert first == second
+
+
 def test_every_record_lands_in_exactly_one_split(tmp_path):
     prepare_workspace(TrainingConfig(), tmp_path)
 
