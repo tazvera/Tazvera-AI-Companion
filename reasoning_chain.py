@@ -202,11 +202,13 @@ class Grounded:
     entry_id: str
     title: str
     source: str = ""
+    body: str = ""
 
     def line(self) -> str:
+        evidence = self.body.strip() or self.title
         if self.source:
-            return f"{self.title} (source: {self.source})"
-        return self.title
+            return f"{evidence} (source: {self.source})"
+        return evidence
 
 
 @dataclass
@@ -356,12 +358,18 @@ class Reasoner:
             return Step(index, question, "ungrounded", [], "no entry shared a word")
         scored.sort(key=lambda pair: -pair[0])
         best_overlap = scored[0][0]
+        # One shared word is not enough to identify a fact: it caused broad
+        # wallet and topic matches to hijack unrelated multi-part questions.
+        coverage = best_overlap / max(len(wanted), 1)
+        if best_overlap < 2 or coverage < 0.6:
+            return Step(index, question, "ungrounded", [], "evidence overlap is too weak")
         best = [entry for overlap, entry in scored if overlap == best_overlap]
         grounded = [
             Grounded(
                 entry_id=getattr(entry, "id", ""),
                 title=getattr(entry, "title", ""),
                 source=getattr(entry, "source", ""),
+                body=getattr(entry, "body", "") or "",
             )
             for entry in best
         ]
