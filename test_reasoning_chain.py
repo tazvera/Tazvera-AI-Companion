@@ -418,11 +418,6 @@ class StepShapeTests(unittest.TestCase):
     def test_sentences_keep_the_question_mark(self):
         self.assertEqual(rc.sentences("Is it fixed?"), ["Is it fixed?"])
 
-
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_one_shared_word_is_not_enough_to_ground_a_step(self):
         base = FakeBase(
             [Entry("k1", "Wallet send guide", "The wallet can send coins securely.", "wallet")]
@@ -430,3 +425,7 @@ if __name__ == "__main__":
         result = rc.Reasoner(base).answer("Who founded Orion?")
         self.assertFalse(result.complete)
         self.assertEqual(result.steps[0].status, "ungrounded")
+
+
+if __name__ == "__main__":
+    unittest.main()
