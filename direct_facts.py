@@ -14,9 +14,9 @@ def plain(text: str) -> str:
     return re.sub("ताजवेरा|ताझवेरा|तजवेरा|तझवेरा", "tazvera", text).strip()
 
 
-ASK = ("क्या", "काय", "म्हणजे", "what", "बद्दल", "बारे")
-HOW_MAKE = ("कैसे बना", "कसे बनव", "कसा बनव", "कसं बनव", "how to create", "how do i create", "how do i make")
-HOW_SEND = ("कैसे भेज", "कसे पाठव", "कसा पाठव", "how to send", "how do i send")
+ASK = ("क्या", "काय", "म्हणजे", "what", "बद्दल", "बारे", "tell me about")
+HOW_MAKE = ("कैसे बना", "बनाना है", "make a new wallet", "to create a wallet", "कसे बनव", "कसा बनव", "कसं बनव", "how to create", "how do i create", "how do i make")
+HOW_SEND = ("कैसे भेज", "भेजने का", "कसे पाठव", "कसा पाठव", "how to send", "how do i send")
 WHEN = ("कब", "कधी", "when", "तारीख", "date")
 BUY = ("खरीद", "खरेदी", "विकत", "presale", "प्रीसेल", "सेल", "buy", "sale")
 CHAIN = ("चेन", "chain")
@@ -96,7 +96,7 @@ HELP.update({
     "tzt": ((("tzt",), ("क्या", "what")), _both("tzt")),
     "price": ((("tzv",), ("price", "दाम", "भाव", "कीमत", "should i buy", "खरीदना चाहिए")), _both("price")),
     "words_asked": ((("12 शब्द", "12 words", "seed phrase"), ("माँग", "मांग", "asking", "asked", "asks")), _both("words asked")),
-    "founder": ((("tazvera",), ("किसने बनाया", "who made", "who founded", "founder", "संस्थापक")), _both("founder")),
+    "founder": ((("tazvera",), ("किसने बनाया", "who made", "who founded", "founder", "संस्थापक", "मालिक कौन")), _both("founder")),
     "audit": ((("tazvera",), ("ऑडिट", "audit")), _both("audit")),
 })
 MAX_LENGTH = 90
@@ -171,6 +171,9 @@ def find(message: str, entries, language: str = "hi"):
     if rules is RULES and NOT_SIMPLE.search(text):
         return None
     hits = _matching(rules, text)
+    # "TZV lock date क्या है" asks about the locks, not about what TZV is.
+    if len(hits) > 1 and rules is RULES and RULES["locks"][1] in hits:
+        hits = [titles for titles in hits if titles is not RULES["what_tzv"][1]]
     if len(hits) != 1:
         return None
     title = hits[0].get(spoken(message, language))
