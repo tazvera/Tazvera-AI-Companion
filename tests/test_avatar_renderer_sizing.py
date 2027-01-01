@@ -17,3 +17,13 @@ class RendererSizingTests(unittest.TestCase):
   self.assertIn("observer.disconnect()",SOURCE)
   self.assertIn("removeEventListener(\"resize\",resize)",SOURCE)
 if __name__=="__main__":unittest.main()
+
+
+class RendererSizingRetryTests(unittest.TestCase):
+ def test_resize_cache_is_committed_only_after_all_operations_succeed(self):
+  self.assertLess(SOURCE.index("renderer.setSize(size.width,size.height,false)"),SOURCE.index("lastWidth=size.width;lastHeight=size.height;lastRatio=ratio"))
+  self.assertIn("camera.updateProjectionMatrix()",SOURCE)
+ def test_renderer_failures_do_not_poison_resize_cache(self):
+  self.assertIn("}catch(_){return false}",SOURCE)
+ def test_same_dimensions_can_be_retried_after_failure(self):
+  self.assertIn("if(size.width===lastWidth&&size.height===lastHeight&&ratio===lastRatio)return false",SOURCE)
