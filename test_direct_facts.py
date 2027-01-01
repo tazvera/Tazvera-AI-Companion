@@ -44,12 +44,20 @@ def test_the_checked_fact_is_the_answer(tmp_path, question, expected):
     "question",
     [
         "आज मौसम कैसा है?",
-        "मेरा पैसा भेजा पर नहीं हुआ, कैसे भेजें?",
         "बिटकॉइन क्या है?",
     ],
 )
 def test_other_questions_go_to_the_model(tmp_path, question):
     assert ask(tmp_path, question)["reply"].startswith("मॉडल")
+
+
+def test_a_send_failure_question_is_answered_from_the_checked_facts(tmp_path):
+    """PR 623: a two-part question is answered from the fact bodies, not the model."""
+    body = ask(tmp_path, "मेरा पैसा भेजा पर नहीं हुआ, कैसे भेजें?")
+
+    assert "मॉडल" not in body["reply"][:5]
+    assert body["reply"]
+    assert body["sources"]
 
 
 def test_an_english_question_gets_the_english_fact(tmp_path):
