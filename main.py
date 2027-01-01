@@ -1472,11 +1472,13 @@ def create_app(
                     yield redact_secrets(pending)
 
             def events():
-                if provider is None:
-                    # No model is connected. Say that, not a Python internal.
+                if brain.name == "none":
+                    # Use the provider selected by create_app, not only the
+                    # optional test-injection argument. Production providers
+                    # are constructed from Settings when that argument is None.
                     no_model_message = (
-                        "No local model is connected. Install one with: "
-                        f"ollama pull {config.ai_model or 'qwen2.5:3b'}"
+                        "No AI model is connected. Configure AI_PROVIDER and "
+                        "AI_MODEL before starting the companion."
                     )
                     yield f"data: {json_module.dumps({'error': no_model_message}, ensure_ascii=False)}\n\n"
                     return
@@ -1497,13 +1499,13 @@ def create_app(
                 ]
 
                 try:
-                    stream = getattr(provider, "generate_stream", None)
-                    if stream is not None:
+                    stream = getattr(brain, "generate_stream", None)
+                    if callable(stream):
                         for chunk in safe_chunks(stream(message, request.language, context)):
                             if chunk:
                                 yield f"data: {json_module.dumps({'chunk': chunk}, ensure_ascii=False)}\n\n"
                     else:
-                        reply = provider.generate(message, request.language, context)
+                        reply = brain.generate(message, request.language, context)
                         safe_reply = redact_secrets(reply)
                         yield f"data: {json_module.dumps({'chunk': safe_reply}, ensure_ascii=False)}\n\n"
                 except Exception:  # noqa: BLE001 - do not expose provider internals
