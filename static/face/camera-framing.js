@@ -38,9 +38,15 @@ export function frameAvatarCamera(root,camera,THREE,options={}){
  const lift=Number.isFinite(options.targetLift)?clamp(options.targetLift,-.25,.5):.12;
  const target=measured.center.clone();
  target.y+=measured.size.y*lift;
- const direction=options.direction&&typeof options.direction.clone==="function"
-  ?options.direction.clone().normalize()
-  :new THREE.Vector3(0,0,1);
+ let direction=new THREE.Vector3(0,0,1);
+ if(options.direction!==undefined){
+  if(!options.direction||typeof options.direction.clone!=="function")return false;
+  direction=options.direction.clone();
+  const components=[direction.x,direction.y,direction.z];
+  const lengthSq=typeof direction.lengthSq==="function"?direction.lengthSq():NaN;
+  if(!components.every(Number.isFinite)||!Number.isFinite(lengthSq)||lengthSq<1e-12)return false;
+  direction.normalize();
+ }
  camera.position.copy(target).addScaledVector(direction,distance);
  camera.near=Math.max(.01,distance/100);
  camera.far=Math.max(20,distance*12);
