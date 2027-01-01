@@ -267,3 +267,22 @@ def test_failed_stream_does_not_commit_a_partial_session_turn(tmp_path):
     events = parse(response.text)
     assert any("error" in event for event in events if isinstance(event, dict))
     assert client.app.state.conversations.recent("failed") == []
+
+
+def test_stream_events_use_real_sse_line_delimiters(tmp_path):
+    client = TestClient(
+        create_app(
+            Settings(knowledge_path=str(tmp_path / "k.json"), ecosystem_seed=False),
+            provider=StreamingProvider(),
+        )
+    )
+    response = client.post(
+        "/chat/stream",
+        json={"message": "नमस्कार", "language": "mr", "session_id": "sse-lines"},
+    )
+
+    assert "\\\\n\\\\n" not in response.text
+    events = parse(response.text)
+    assert any(isinstance(event, dict) and "chunk" in event for event in events)
+    assert any(isinstance(event, dict) and event.get("done") for event in events)
+    assert events[-1] == "[DONE]"
