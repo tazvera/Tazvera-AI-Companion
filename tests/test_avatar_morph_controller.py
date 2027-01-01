@@ -17,7 +17,7 @@ class MorphControllerTests(unittest.TestCase):
         self.assertIn("weighted+=item.value*item.weight",SOURCE)
         self.assertIn("weighted/total",SOURCE)
     def test_frame_delta_is_bounded(self):
-        self.assertIn("clamp(dt,0,.05)",SOURCE)
+        self.assertIn("const safeDt=clamp(deltaSeconds,0,.05)",SOURCE)
     def test_updates_write_only_valid_morph_indices(self):
         self.assertIn("for(const [name,index] of entries)",SOURCE)
     def test_reset_and_dispose_release_state(self):
@@ -32,12 +32,12 @@ if __name__=="__main__": unittest.main()
 
 class MorphControllerStrictDeltaTests(unittest.TestCase):
     def test_frame_delta_requires_a_finite_number_type(self):
-        self.assertIn('typeof dt==="number"&&Number.isFinite(dt)', SOURCE)
+        self.assertIn('typeof deltaSeconds!=="number"||!Number.isFinite(deltaSeconds)', SOURCE)
     def test_boolean_and_string_deltas_cannot_be_coerced_into_frame_time(self):
         self.assertNotIn("const dt=Number(deltaSeconds)", SOURCE)
-        self.assertIn("const safeDt=typeof dt===\"number\"", SOURCE)
+        self.assertIn("const safeDt=clamp(deltaSeconds,0,.05)", SOURCE)
     def test_valid_numeric_delta_remains_bounded(self):
-        self.assertIn("clamp(dt,0,.05)", SOURCE)
+        self.assertIn("const safeDt=clamp(deltaSeconds,0,.05)", SOURCE)
 
 
 class MorphControllerInvalidDeltaTests(unittest.TestCase):
