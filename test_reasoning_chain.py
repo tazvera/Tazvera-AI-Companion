@@ -330,7 +330,7 @@ class HelperTests(unittest.TestCase):
     def test_grounded_line_without_a_source(self):
         base = FakeBase([Entry("k1", "TZV supply", "TZV supply is 1000000000")])
         result = rc.Reasoner(base).answer("What is TZV supply?")
-        self.assertEqual(result.steps[0].evidence[0].line(), "TZV supply")
+        self.assertEqual(result.steps[0].evidence[0].line(), "TZV supply is 1000000000")
 
 
 class MoreSplitTests(unittest.TestCase):
@@ -421,3 +421,12 @@ class StepShapeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_one_shared_word_is_not_enough_to_ground_a_step(self):
+        base = FakeBase(
+            [Entry("k1", "Wallet send guide", "The wallet can send coins securely.", "wallet")]
+        )
+        result = rc.Reasoner(base).answer("Who founded Orion?")
+        self.assertFalse(result.complete)
+        self.assertEqual(result.steps[0].status, "ungrounded")
