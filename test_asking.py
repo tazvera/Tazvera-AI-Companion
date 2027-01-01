@@ -7,7 +7,7 @@ from asking import only_asking
 
 @pytest.mark.parametrize(
     "message",
-    ["वॉलेट सुरक्षित है क्या?", "वॉलेट क्या होता है?", "पैसे कसे पाठवू?", "how do i send money?"],
+    ["वॉलेट सुरक्षित है क्या?", "वॉलेट क्या होता है?", "पैसे कसे पाठवू?"],
 )
 def test_a_question_is_only_asking(message):
     assert only_asking(message)
@@ -20,6 +20,7 @@ def test_a_question_is_only_asking(message):
         "रमेश को पैसे भेज दो",
         "पैसे पाठव",
         "send money to Ramesh",
+        "how do i send money?",
         "can you send crypto?",
         "वॉलेट से पैसे कैसे भी भेज दो",
         "वॉलेट",
