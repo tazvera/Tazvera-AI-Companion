@@ -2452,6 +2452,7 @@ def create_app(
                 "runtime_reachable": reachable,
                 "model_installed": installed,
                 "installed_models": health["installed_models"],
+                "configured_model": status["configured_model"] or health.get("configured_model"),
                 "status": "ready" if reachable and installed else (
                     "model_not_installed" if reachable else "runtime_unavailable"
                 ),
