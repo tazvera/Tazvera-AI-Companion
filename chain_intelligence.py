@@ -80,6 +80,9 @@ def validate_chain_loopback_url(rpc_url: str) -> str:
             "loopback address is allowed."
         )
 
+    # Credentials are not needed for a local node and can disguise the true host.
+    if parsed.username is not None or parsed.password is not None:
+        raise ChainSecurityViolationError("Credentials in a chain RPC URL are not permitted.")
     host = (parsed.hostname or "").strip().lower()
 
     if host in {"127.0.0.1", "localhost", "::1"}:
