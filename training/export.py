@@ -166,10 +166,115 @@ def export_thread_records(
     return list(pipeline.records)
 
 
+def load_records_jsonl(path: Path) -> list[TrainingRecord]:
+    """Load already-exported training records (instruction/response form)."""
+    records: list[TrainingRecord] = []
+    if not path.is_file():
+        return records
+    for index, line in enumerate(path.read_text(encoding="utf-8").splitlines()):
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            raw = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(raw, dict):
+            continue
+        instruction = str(raw.get("instruction", "")).strip()
+        response = str(raw.get("response", "")).strip()
+        if not instruction or not response:
+            continue
+        language = str(raw.get("language", "mr") or "mr")
+        category = str(raw.get("category", DEFAULT_CATEGORY) or DEFAULT_CATEGORY)
+        source = str(raw.get("source", path.stem) or path.stem)
+        record_id = str(raw.get("record_id") or f"{path.stem}-{index:04d}")
+        try:
+            records.append(
+                TrainingRecord(
+                    record_id=record_id,
+                    language=language,
+                    category=category,
+                    instruction=clean(instruction),
+                    response=clean(response),
+                    source=source,
+                    metadata={"from": "merge", "path": path.name},
+                )
+            )
+        except (TypeError, ValueError):
+            continue
+    return records
+
+
+def merge_jsonl(
+    sources: Sequence[Path],
+    output: Path,
+) -> dict:
+    """Merge many JSONL training files into one validated, de-duplicated set.
+
+    Does not train a model and does not download anything. Rejected and
+    duplicate rows are counted so the merge is auditable.
+    """
+    if not sources:
+        raise ValueError("merge needs at least one source file")
+
+    pipeline = DatasetPipeline()
+    read = 0
+    missing: list[str] = []
+
+    for path in sources:
+        path = Path(path)
+        if not path.is_file():
+            missing.append(str(path))
+            continue
+        for record in load_records_jsonl(path):
+            read += 1
+            pipeline.add_record(record, strict=False)
+
+    written = write_jsonl(pipeline.records, Path(output))
+    return {
+        "mode": "merge_only",
+        "sources": [str(Path(p)) for p in sources],
+        "missing": missing,
+        "read": read,
+        "written": written,
+        "rejected": pipeline.rejected_count,
+        "duplicates": pipeline.duplicate_count,
+        "output": str(Path(output)),
+        "note": "Merged and scrubbed locally. This does not train or download a model.",
+    }
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
+    if args and args[0] == "--merge":
+        # python -m training.export --merge a.jsonl b.jsonl -o out.jsonl
+        rest = args[1:]
+        if "-o" not in rest:
+            print("usage: python -m training.export --merge <a.jsonl> [b.jsonl ...] -o <out.jsonl>")
+            return 2
+        o_at = rest.index("-o")
+        sources = rest[:o_at]
+        if o_at + 1 >= len(rest) or not sources:
+            print("usage: python -m training.export --merge <a.jsonl> [b.jsonl ...] -o <out.jsonl>")
+            return 2
+        target = Path(rest[o_at + 1])
+        try:
+            report = merge_jsonl([Path(s) for s in sources], target)
+        except ValueError as error:
+            print(error)
+            return 2
+        print(
+            f"wrote {report['written']} (read {report['read']}, "
+            f"rejected {report['rejected']}, duplicates {report['duplicates']})"
+        )
+        if report["missing"]:
+            print("missing: " + ", ".join(report["missing"]))
+        return 0
+
     if len(args) != 2:
         print("usage: python -m training.export <turns.jsonl> <out.jsonl>")
+        print("   or: python -m training.export --merge a.jsonl b.jsonl -o out.jsonl")
         return 2
 
     source, target = Path(args[0]), Path(args[1])
