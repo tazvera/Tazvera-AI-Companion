@@ -25,11 +25,13 @@ export function createRendererSizer(renderer,camera,element,environment=globalTh
   if(!size)return false;
   const ratio=getSafePixelRatio(environment.devicePixelRatio,maxPixelRatio);
   if(size.width===lastWidth&&size.height===lastHeight&&ratio===lastRatio)return false;
+  try{
+   renderer.setPixelRatio(ratio);
+   renderer.setSize(size.width,size.height,false);
+   camera.aspect=size.width/size.height;
+   camera.updateProjectionMatrix();
+  }catch(_){return false}
   lastWidth=size.width;lastHeight=size.height;lastRatio=ratio;
-  renderer.setPixelRatio(ratio);
-  renderer.setSize(size.width,size.height,false);
-  camera.aspect=size.width/size.height;
-  camera.updateProjectionMatrix();
   return true;
  }
  if(typeof environment.ResizeObserver==="function"){
