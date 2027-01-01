@@ -1477,8 +1477,8 @@ def create_app(
                     # optional test-injection argument. Production providers
                     # are constructed from Settings when that argument is None.
                     no_model_message = (
-                        "No AI model is connected. Configure AI_PROVIDER and "
-                        "AI_MODEL before starting the companion."
+                        "No local model is connected. Install one with: "
+                        f"ollama pull {config.ai_model or 'qwen2.5:3b'}"
                     )
                     yield f"data: {json_module.dumps({'error': no_model_message}, ensure_ascii=False)}\n\n"
                     return
