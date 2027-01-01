@@ -23,3 +23,15 @@ class AvatarAccessibleControlsTests(unittest.TestCase):
   self.assertIn("removeEventListener",CONTROLS)
   self.assertIn("avatarControls.dispose()",INDEX)
 if __name__=="__main__":unittest.main()
+
+
+class AvatarControlsVisibilityTests(unittest.TestCase):
+ def test_hide_keeps_show_control_available(self):
+  self.assertIn("pauseButton.hidden=!visible",CONTROLS)
+  self.assertIn("recenterButton.hidden=!visible",CONTROLS)
+  self.assertIn("root.hidden=false",CONTROLS)
+ def test_visibility_toggle_exposes_expanded_state(self):
+  self.assertIn('setAttribute("aria-expanded",String(visible))',CONTROLS)
+  self.assertIn('visible?"−":"+"',CONTROLS)
+ def test_show_control_remains_named_for_accessibility(self):
+  self.assertIn('visible?"Hide avatar controls":"Show avatar controls"',CONTROLS)
