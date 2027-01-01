@@ -417,3 +417,92 @@ def test_generate_rejects_non_text_response_values(monkeypatch, value):
     )
     with pytest.raises(LocalProviderUnavailableError, match="non-text response"):
         provider().generate("hello", "en")
+
+
+# --- streaming integrity and breaker recovery -----------------------------
+
+class StreamResponse:
+    def __init__(self, lines):
+        self.lines = iter(lines)
+        self.closed = False
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        self.closed = True
+        return False
+
+    def __iter__(self):
+        return self.lines
+
+
+def test_stream_requires_ollama_completion_marker(monkeypatch):
+    monkeypatch.setattr(
+        local_provider.urllib.request,
+        "urlopen",
+        lambda *a, **k: StreamResponse([b'{"response":"partial","done":false}\n']),
+    )
+    brain = provider()
+    with pytest.raises(LocalProviderUnavailableError, match="completion marker"):
+        list(brain.generate_stream("hello", "en"))
+    assert brain.breaker.failures == 1
+
+
+def test_stream_rejects_malformed_json_instead_of_silently_skipping(monkeypatch):
+    monkeypatch.setattr(
+        local_provider.urllib.request,
+        "urlopen",
+        lambda *a, **k: StreamResponse([b'not-json\n']),
+    )
+    brain = provider()
+    with pytest.raises(LocalProviderUnavailableError, match="malformed"):
+        list(brain.generate_stream("hello", "en"))
+    assert brain.breaker.failures == 1
+
+
+def test_stream_transport_failure_after_a_chunk_counts_as_failure(monkeypatch):
+    def broken_lines():
+        yield b'{"response":"partial","done":false}\n'
+        raise OSError("socket closed")
+
+    monkeypatch.setattr(
+        local_provider.urllib.request,
+        "urlopen",
+        lambda *a, **k: StreamResponse(broken_lines()),
+    )
+    brain = provider()
+    with pytest.raises(LocalProviderUnavailableError, match="ended unexpectedly"):
+        list(brain.generate_stream("hello", "en"))
+    assert brain.breaker.failures == 1
+
+
+def test_stream_success_requires_done_and_resets_breaker(monkeypatch):
+    brain = provider()
+    brain.breaker.record_failure()
+    monkeypatch.setattr(
+        local_provider.urllib.request,
+        "urlopen",
+        lambda *a, **k: StreamResponse([
+            b'{"response":"नमस्कार","done":false}\n',
+            b'{"response":"","done":true}\n',
+        ]),
+    )
+    assert "".join(brain.generate_stream("hello", "mr")) == "नमस्कार"
+    assert brain.breaker.failures == 0
+    assert not brain.breaker.is_open()
+
+
+def test_stream_provider_error_is_sanitized_and_opens_breaker(monkeypatch):
+    monkeypatch.setattr(
+        local_provider.urllib.request,
+        "urlopen",
+        lambda *a, **k: StreamResponse([
+            b'{"error":"secret internal details"}\n',
+        ]),
+    )
+    brain = provider()
+    with pytest.raises(LocalProviderUnavailableError, match="generation error") as error:
+        list(brain.generate_stream("hello", "en"))
+    assert "secret internal details" not in str(error.value)
+    assert brain.breaker.failures == 1
