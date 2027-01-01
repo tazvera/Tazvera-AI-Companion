@@ -85,6 +85,13 @@ CHAT_PAGE = """<!DOCTYPE html>
   .bot { align-self: flex-start; background: var(--surface); border: 1px solid var(--line); }
   .msg.warn { border-left: 3px solid #FCD34D; opacity: 0.92; }
   .meta { font-size: 11.5px; color: var(--dim); margin-top: 6px; letter-spacing: .02em; }
+  .ground {
+    display: inline-block; margin-top: 6px; margin-right: 6px;
+    font-size: 11px; letter-spacing: .03em; padding: 2px 8px;
+    border-radius: 999px; border: 1px solid var(--line); color: var(--dim);
+  }
+  .ground.source { border-color: var(--accent); color: var(--accent); }
+  .ground.guess, .ground.unsourced { border-color: #FCD34D; color: #FCD34D; }
   /* The box takes the whole width and the controls sit under it: a message
      box squeezed into the left corner is not a message box. */
   form { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
@@ -1938,6 +1945,38 @@ CHAT_PAGE = """<!DOCTYPE html>
   }
 
   // The facts this answer leaned on, as links that open them.
+  function groundingLabel(g) {
+    if (!g || typeof g !== "object") return null;
+    var label = g.label || "";
+    var status = g.status || "";
+    if (label === "SOURCE" || status === "grounded" || status === "partial") {
+      return { text: status === "partial" ? "SOURCE (partial)" : "SOURCE", kind: "source" };
+    }
+    if (label === "UNSOURCED" || status === "ungrounded") {
+      return { text: "UNSOURCED", kind: "unsourced" };
+    }
+    if (label === "GUESS" || status === "no_hits") {
+      return { text: "GUESS", kind: "guess" };
+    }
+    return null;
+  }
+
+  function groundingBadge(g) {
+    var info = groundingLabel(g);
+    if (!info) return null;
+    var el = document.createElement("span");
+    el.className = "ground " + info.kind;
+    el.textContent = info.text;
+    if (g.matched_titles && g.matched_titles.length) {
+      el.title = "Matched: " + g.matched_titles.join(", ");
+    } else if (info.kind === "guess") {
+      el.title = "No knowledge hits for this question";
+    } else if (info.kind === "unsourced") {
+      el.title = "Knowledge was available but the reply did not use it";
+    }
+    return el;
+  }
+
   function sourcesFor(list) {
     if (!list || !list.length) { return null; }
 
@@ -1961,7 +2000,7 @@ CHAT_PAGE = """<!DOCTYPE html>
     return box;
   }
 
-  function bubble(text, cls, meta, sources, isPlaceholder, fullMeta) {
+  function bubble(text, cls, meta, sources, isPlaceholder, fullMeta, grounding) {
     var div = document.createElement("div");
     div.className = "msg " + cls;
     var body = document.createElement("div");
@@ -2038,6 +2077,8 @@ CHAT_PAGE = """<!DOCTYPE html>
 
     var links = sourcesFor(sources);
     if (links) { div.appendChild(links); }
+    var badge = groundingBadge(grounding);
+    if (badge) { div.appendChild(badge); }
     log.appendChild(div);
     log.scrollTop = log.scrollHeight;
     return div;
@@ -2154,7 +2195,11 @@ CHAT_PAGE = """<!DOCTYPE html>
                 if (event.chunk) {
                   streamBubble.querySelector(".body").textContent += event.chunk;
                   log.scrollTop = log.scrollHeight;
-                  try { onStreamChunk(event.chunk); } catch (e) {}
+                  try { if (typeof onStreamChunk === "function") onStreamChunk(event.chunk); } catch (e) {}
+                }
+                if (event.done) {
+                  streamBubble._grounding = event.grounding || null;
+                  streamBubble._sources = event.sources || null;
                 }
               } catch (error) { /* a partial line waits for the next read */ }
             });
@@ -2172,6 +2217,10 @@ CHAT_PAGE = """<!DOCTYPE html>
         }
         stopThinkingCue();
         bindSpeakButton(streamBubble, said);
+        var streamBadge = groundingBadge(streamBubble._grounding);
+        if (streamBadge) streamBubble.appendChild(streamBadge);
+        var streamLinks = sourcesFor(streamBubble._sources);
+        if (streamLinks) streamBubble.appendChild(streamLinks);
         try { flushStreamSentences(true); } catch (e) {}
         // If sentence TTS already covered the reply, do not speak it all again.
         if (!_streamSpokeAny && !_speakQueue.length && !_speakBusy) {
@@ -2244,11 +2293,13 @@ CHAT_PAGE = """<!DOCTYPE html>
           meta.unshift("no model connected — this is a placeholder, not an answer");
         }
         if (body.notice) meta.push(body.notice);
+        var gInfo = groundingLabel(body.grounding);
+        if (gInfo) meta.push(gInfo.text);
         var cls = body.status === "ok" ? "bot" : "bot warn";
         // calmer meta: two facts on the line, the rest on hover, not a wall of words
         var shownMeta = meta.slice(0, 2).join(" · ");
         bubble(
-          body.reply, cls, shownMeta, body.sources, body.placeholder, meta.join(" · ")
+          body.reply, cls, shownMeta, body.sources, body.placeholder, meta.join(" · "), body.grounding
         );
         rememberTurn(cls, body.reply, meta.join(" · "));
         stopThinkingCue();

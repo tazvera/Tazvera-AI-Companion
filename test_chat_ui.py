@@ -501,3 +501,15 @@ def test_chat_ui_has_accessible_focus_and_reduced_motion_rules():
     assert ":focus-visible" in body
     assert "prefers-reduced-motion:reduce" in body
     assert "env(safe-area-inset-bottom)" in body
+
+
+def test_chat_ui_shows_knowledge_grounding_badges():
+    """SOURCE / UNSOURCED / GUESS must be visible on answers that carry grounding."""
+    body = client().get("/ui").text
+    assert "function groundingBadge" in body
+    assert "function groundingLabel" in body
+    assert "groundingBadge(body.grounding)" in body or "body.grounding" in body
+    assert ".ground.source" in body
+    assert "SOURCE" in body
+    assert "UNSOURCED" in body
+    assert "GUESS" in body

@@ -1549,9 +1549,18 @@ def create_app(
 
                 # The last event carries what the answer leaned on, so the links
                 # can appear under a streamed bubble too.
+                full_answer = "".join(answer_chunks)
+                grounding = knowledge_base.ground_answer(full_answer, hits=facts)
                 yield (
                     "data: "
-                    + json_module.dumps({"done": True, "sources": sources}, ensure_ascii=False)
+                    + json_module.dumps(
+                        {
+                            "done": True,
+                            "sources": sources,
+                            "grounding": grounding,
+                        },
+                        ensure_ascii=False,
+                    )
                     + "\n\n"
                 )
                 yield "data: [DONE]\n\n"
