@@ -82,7 +82,7 @@ def inspect_wav_bytes(
             if rate <= 0:
                 raise AudioInputValidationError("Invalid WAV sample rate.")
             duration = frames / float(rate)
-    except wave.Error as error:
+    except (wave.Error, EOFError) as error:
         raise AudioInputValidationError(f"Invalid WAV audio: {error}") from None
 
     if duration <= 0.0:
