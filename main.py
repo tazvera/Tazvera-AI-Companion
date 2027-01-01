@@ -2428,10 +2428,12 @@ def create_app(
             "configured_model": getattr(brain, "model", None),
             "base_url": getattr(brain, "base_url", None),
             "connected": brain.name != "none",
+            "status": "not_connected" if brain.name == "none" else "configured_unverified",
+            "checked": False,
         }
 
         check = getattr(brain, "check_runtime_health", None)
-        if check is None:
+        if not callable(check):
             return status
 
         try:
@@ -2442,11 +2444,19 @@ def create_app(
                 detail="The local model runtime is unreachable.",
             ) from None
 
+        reachable = bool(health["reachable"])
+        installed = bool(health["model_installed"])
         status.update(
             {
-                "reachable": health["reachable"],
-                "model_installed": health["model_installed"],
+                "reachable": reachable,
+                "runtime_reachable": reachable,
+                "model_installed": installed,
                 "installed_models": health["installed_models"],
+                "configured_model": status["configured_model"] or health.get("configured_model"),
+                "status": "ready" if reachable and installed else (
+                    "model_not_installed" if reachable else "runtime_unavailable"
+                ),
+                "checked": True,
             }
         )
         return status
