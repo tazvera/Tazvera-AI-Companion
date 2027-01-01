@@ -26,7 +26,8 @@ export function calculateCameraDistance(size,camera,options={}){
  const width=Math.max(size.x,size.z*.2);
  const verticalDistance=height/(2*Math.tan(verticalFov/2));
  const horizontalDistance=width/(2*Math.tan(horizontalFov/2));
- const distance=Math.max(verticalDistance,horizontalDistance)*padding;
+ const depthClearance=Math.max(0,Number.isFinite(size.z)?size.z/2:0);
+ const distance=(Math.max(verticalDistance,horizontalDistance)+depthClearance)*padding;
  return Number.isFinite(distance)?clamp(distance,.5,15):null;
 }
 export function frameAvatarCamera(root,camera,THREE,options={}){
