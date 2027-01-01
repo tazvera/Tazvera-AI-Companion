@@ -9,7 +9,7 @@ class AudioClockContractTests(unittest.TestCase):
   for token in ["maxStepMs","maxDriftMs","staleAfterMs","clamp("]:
    with self.subTest(token=token): self.assertIn(token,SOURCE)
  def test_rejects_invalid_and_out_of_order_samples(self):
-  self.assertIn("m===null||w===null||m<0||w<0||w<lastSample",SOURCE)
+  self.assertIn("m===null||w===null||m<0||m>MAX_CLOCK_MS||w<0||w<lastSample",SOURCE)
   self.assertIn("rejected++",SOURCE)
  def test_clock_smooths_drift_and_rate(self):
   self.assertIn("drift*m",SOURCE) if False else self.assertIn("offset+=bounded*smoothing",SOURCE)
