@@ -1483,10 +1483,29 @@ def create_app(
                     yield f"data: {json_module.dumps({'error': no_model_message}, ensure_ascii=False)}\n\n"
                     return
 
-                # The same facts the ordinary answer would have used: streaming
-                # must not be a thinner answer that arrives faster.
+                # Streaming turns share the same short-lived session thread
+                # as ordinary chat. This context is not saved as long-term memory.
+                language, _detection = resolve_language_full(
+                    request.language, message
+                )
+                thread = (
+                    conversations.as_context(request.session_id)
+                    if request.session_id else ""
+                )
+                persona_directive = build_persona_directive(
+                    request.persona, language
+                )
                 facts = knowledge_base.search(request.message, limit=3)
-                context = knowledge_base.as_context(request.message, limit=3)
+                fact_context = knowledge_base.as_context(request.message, limit=3)
+                context = fit_context(
+                    {
+                        "persona": f"[Persona]\\n{persona_directive}",
+                        "safety": SAFETY_LINE,
+                        "thread": thread,
+                        "facts": fact_context,
+                    },
+                    budget=config.context_budget_chars,
+                ).text
                 sources = [
                     {
                         "id": entry.id,
@@ -1499,18 +1518,33 @@ def create_app(
                 ]
 
                 try:
+                    answer_chunks: list[str] = []
                     stream = getattr(brain, "generate_stream", None)
                     if callable(stream):
-                        for chunk in safe_chunks(stream(message, request.language, context)):
+                        for chunk in safe_chunks(stream(message, language, context)):
                             if chunk:
+                                answer_chunks.append(chunk)
                                 yield f"data: {json_module.dumps({'chunk': chunk}, ensure_ascii=False)}\n\n"
                     else:
-                        reply = brain.generate(message, request.language, context)
-                        safe_reply = redact_secrets(reply)
+                        reply = brain.generate(message, language, context)
+                        safe_reply = redact_secrets(reply or "")
+                        answer_chunks.append(safe_reply)
                         yield f"data: {json_module.dumps({'chunk': safe_reply}, ensure_ascii=False)}\n\n"
                 except Exception:  # noqa: BLE001 - do not expose provider internals
                     yield f"data: {json_module.dumps({'error': 'The local model request failed. Check the local runtime and server logs.'}, ensure_ascii=False)}\n\n"
                     return
+
+                # Commit the turn only after generation finishes successfully.
+                # PII is scrubbed because this thread is sent to the model again.
+                if request.session_id and answer_chunks:
+                    conversations.add(
+                        request.session_id, "user", redact_pii(message)
+                    )
+                    conversations.add(
+                        request.session_id,
+                        "assistant",
+                        redact_pii("".join(answer_chunks)),
+                    )
 
                 # The last event carries what the answer leaned on, so the links
                 # can appear under a streamed bubble too.

@@ -207,3 +207,63 @@ def test_configured_non_streaming_provider_uses_generate(tmp_path, monkeypatch):
 
     assert events[0]["chunk"] == "एकच उत्तर"
     assert events[-1] == "[DONE]"
+
+
+def test_streaming_session_uses_prior_turn_and_commits_successful_reply(tmp_path):
+    class ContextRecorder:
+        name = "context-recorder"
+
+        def __init__(self):
+            self.contexts = []
+
+        def generate_stream(self, message, language, context=""):
+            self.contexts.append(context)
+            yield "पुढील उत्तर"
+
+    provider = ContextRecorder()
+    client = TestClient(
+        create_app(
+            Settings(knowledge_path=str(tmp_path / "k.json"), ecosystem_seed=False),
+            provider=provider,
+        )
+    )
+
+    first = client.post(
+        "/chat/stream",
+        json={"message": "माझा प्रकल्प Tazvera आहे", "language": "mr", "session_id": "s1"},
+    )
+    second = client.post(
+        "/chat/stream",
+        json={"message": "त्याबद्दल पुढे सांग", "language": "mr", "session_id": "s1"},
+    )
+
+    assert first.status_code == second.status_code == 200
+    assert "[Earlier in this conversation]" in provider.contexts[1]
+    assert "माझा प्रकल्प Tazvera आहे" in provider.contexts[1]
+    assert "पुढील उत्तर" in provider.contexts[1]
+
+
+def test_failed_stream_does_not_commit_a_partial_session_turn(tmp_path):
+    class BrokenStream:
+        name = "broken-stream"
+
+        def generate_stream(self, message, language, context=""):
+            yield "अर्धवट"
+            raise RuntimeError("provider failure")
+
+    client = TestClient(
+        create_app(
+            Settings(knowledge_path=str(tmp_path / "k.json"), ecosystem_seed=False),
+            provider=BrokenStream(),
+        )
+    )
+
+    response = client.post(
+        "/chat/stream",
+        json={"message": "पहिला संदेश", "language": "mr", "session_id": "failed"},
+    )
+
+    assert response.status_code == 200
+    events = parse(response.text)
+    assert any("error" in event for event in events if isinstance(event, dict))
+    assert client.app.state.conversations.recent("failed") == []
