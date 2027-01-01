@@ -31,3 +31,13 @@ class CameraFramerRetryTests(unittest.TestCase):
   self.assertIn("if(framed)lastAspect=camera.aspect",SOURCE)
  def test_explicit_frame_remains_available_after_resize(self):
   self.assertIn("frame:()=>!disposed&&frameAvatarCamera(root,camera,THREE,options)",SOURCE)
+
+
+class CameraFramingDepthClearanceTests(unittest.TestCase):
+ def test_depth_extent_adds_clearance_before_padding(self):
+  self.assertIn("const depthClearance=Math.max(0,Number.isFinite(size.z)?size.z/2:0)",SOURCE)
+  self.assertIn("(Math.max(verticalDistance,horizontalDistance)+depthClearance)*padding",SOURCE)
+ def test_depth_clearance_does_not_replace_horizontal_or_vertical_fit(self):
+  self.assertIn("Math.max(verticalDistance,horizontalDistance)",SOURCE)
+ def test_invalid_depth_does_not_poison_camera_distance(self):
+  self.assertIn("Number.isFinite(size.z)?size.z/2:0",SOURCE)
