@@ -422,7 +422,7 @@ class StepShapeTests(unittest.TestCase):
         base = FakeBase(
             [Entry("k1", "Wallet send guide", "The wallet can send coins securely.", "wallet")]
         )
-        result = rc.Reasoner(base).answer("Who founded Orion?")
+        result = rc.Reasoner(base).answer("Who maintains Wallet?")
         self.assertFalse(result.complete)
         self.assertEqual(result.steps[0].status, "ungrounded")
 
