@@ -1499,7 +1499,7 @@ def create_app(
                 fact_context = knowledge_base.as_context(request.message, limit=3)
                 context = fit_context(
                     {
-                        "persona": f"[Persona]\\n{persona_directive}",
+                        "persona": f"[Persona]\n{persona_directive}",
                         "safety": SAFETY_LINE,
                         "thread": thread,
                         "facts": fact_context,
