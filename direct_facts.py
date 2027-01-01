@@ -131,7 +131,7 @@ def greeting(message: str, chosen: str) -> tuple[str, str] | None:
 
 WHO = {
     "hi": "मैं Tazvera AI साथी हूँ। मुझे Tazvera वॉलेट और चेन के बारे में मदद के लिए बनाया गया है। यह प्रोजेक्ट दत्तू सोनवणे का है।",
-    "mr": "मी Tazvera AI साथी आहे. Tazvera वॉलेट आणि चेनबद्दल मदतीसाठी मला बनवले आहे. हा प्रोजेक्ट दत्तू सोनवणे यांचा आहे.",
+    "mr": "मी Tazvera AI Companion आहे. Tazvera वॉलेट आणि चेनबद्दल मदतीसाठी मला बनवले आहे. हा प्रोजेक्ट दत्तू सोनवणे यांचा आहे.",
     "en": "I am the Tazvera AI Companion, built to help with the Tazvera wallet and chain. This is Dattu Sonawane's project.",
 }
 WHO_ASKED = re.compile(
