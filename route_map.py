@@ -43,6 +43,7 @@ REVIEWED: frozenset[tuple[str, str]] = frozenset({
     ("/ecosystem/coverage", "GET"),
     ("/ecosystem/eval", "GET"),
     ("/model/eval", "GET"),
+    ("/training/from-session", "GET"),
     ("/ecosystem/facts", "POST"),
     ("/ecosystem/freshness", "GET"),
     ("/ecosystem/import", "POST"),

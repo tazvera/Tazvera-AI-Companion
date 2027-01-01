@@ -116,6 +116,56 @@ def write_jsonl(records: Sequence[TrainingRecord], path: Path) -> int:
     return len(records)
 
 
+
+def turns_from_thread(
+    thread: Sequence[object],
+    language: str = "mr",
+    category: str = DEFAULT_CATEGORY,
+) -> list[Turn]:
+    """Pair user → assistant messages into training turns.
+
+    A lone user message with no answer is skipped. Roles other than user/
+    assistant are ignored. The text is not scrubbed here; ``to_record`` does that.
+    """
+    pending_user: str | None = None
+    paired: list[Turn] = []
+    lang = (language or "mr").strip() or "mr"
+
+    for item in thread:
+        role = getattr(item, "role", None) or (item.get("role") if isinstance(item, dict) else None)
+        text = getattr(item, "text", None) or (item.get("text") if isinstance(item, dict) else None)
+        if not isinstance(role, str) or not isinstance(text, str):
+            continue
+        text = text.strip()
+        if not text:
+            continue
+        if role == "user":
+            pending_user = text
+            continue
+        if role == "assistant" and pending_user:
+            paired.append(
+                Turn(
+                    instruction=pending_user,
+                    response=text,
+                    language=lang,
+                    category=category,
+                )
+            )
+            pending_user = None
+    return paired
+
+
+def export_thread_records(
+    thread: Sequence[object],
+    language: str = "mr",
+    source: str = "conversation",
+) -> list[TrainingRecord]:
+    """Scrub, validate and return training records for one session thread."""
+    turns = turns_from_thread(thread, language=language)
+    pipeline = build_dataset(turns, source=source)
+    return list(pipeline.records)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     if len(args) != 2:
