@@ -17,7 +17,7 @@ def client(tmp_path):
 
 def test_the_list_is_small_and_fixed():
     assert ALLOWED_ACTIONS == frozenset(
-        {"open_page", "set_avatar_state", "say", "focus_composer"}
+        {"open_page", "set_avatar_state", "say", "focus_composer", "notify"}
     )
 
 
