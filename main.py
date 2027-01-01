@@ -1524,14 +1524,14 @@ def create_app(
                         for chunk in safe_chunks(stream(message, language, context)):
                             if chunk:
                                 answer_chunks.append(chunk)
-                                yield f"data: {json_module.dumps({'chunk': chunk}, ensure_ascii=False)}\\n\\n"
+                                yield f"data: {json_module.dumps({'chunk': chunk}, ensure_ascii=False)}\n\n"
                     else:
                         reply = brain.generate(message, language, context)
                         safe_reply = redact_secrets(reply or "")
                         answer_chunks.append(safe_reply)
-                        yield f"data: {json_module.dumps({'chunk': safe_reply}, ensure_ascii=False)}\\n\\n"
+                        yield f"data: {json_module.dumps({'chunk': safe_reply}, ensure_ascii=False)}\n\n"
                 except Exception:  # noqa: BLE001 - do not expose provider internals
-                    yield f"data: {json_module.dumps({'error': 'The local model request failed. Check the local runtime and server logs.'}, ensure_ascii=False)}\\n\\n"
+                    yield f"data: {json_module.dumps({'error': 'The local model request failed. Check the local runtime and server logs.'}, ensure_ascii=False)}\n\n"
                     return
 
                 # Commit the turn only after generation finishes successfully.
