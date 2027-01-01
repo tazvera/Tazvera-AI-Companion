@@ -281,7 +281,7 @@ def test_stream_events_use_real_sse_line_delimiters(tmp_path):
         json={"message": "नमस्कार", "language": "mr", "session_id": "sse-lines"},
     )
 
-    assert "\\\\n\\\\n" not in response.text
+    assert "\\n\\n" not in response.text
     events = parse(response.text)
     assert any(isinstance(event, dict) and "chunk" in event for event in events)
     assert any(isinstance(event, dict) and event.get("done") for event in events)
