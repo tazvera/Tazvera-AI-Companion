@@ -19,3 +19,14 @@ class AnimationControllerTests(unittest.TestCase):
   self.assertIn("for(const action of actions.values())action.stop()",SOURCE)
   self.assertIn("actions.clear()",SOURCE);self.assertIn("durations.clear()",SOURCE)
 if __name__=="__main__":unittest.main()
+
+
+class AnimationFinishedStateTests(unittest.TestCase):
+ def test_finished_event_clears_only_the_current_action(self):
+  self.assertIn("event.action!==current",SOURCE)
+  self.assertIn('current=null;currentName=""',SOURCE)
+ def test_finished_listener_is_registered_and_removed(self):
+  self.assertIn('mixer.addEventListener("finished",onFinished)',SOURCE)
+  self.assertIn('mixer.removeEventListener("finished",onFinished)',SOURCE)
+ def test_finished_event_is_ignored_after_disposal(self):
+  self.assertIn("if(disposed||!event||event.action!==current)return",SOURCE)
