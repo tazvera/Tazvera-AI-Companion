@@ -49,7 +49,7 @@ const audioClock=createAudioClock({maxDriftMs:220,maxStepMs:100,smoothing:.28});
 const frameBudget=createFrameBudget({targetFrameMs:16.7,smoothing:.18,downshiftFrames:10,upshiftFrames:75});let renderFrame=0,lastQuality='balanced';
 const idleScheduler=createIdleScheduler({actions:[{id:'soft-blink',weight:5,minGap:1800,maxGap:4200,duration:180},{id:'look-away',weight:2,minGap:4200,maxGap:9000,duration:850}]});
 let idleGazeActive=false;
-const avatarStatus=createAvatarStatus(document.getElementById('mouth'));const loadTimeoutId=runtimeLifecycle.timeout(()=>loadTimeoutReject(new Error('Avatar assets timed out')),20000);let loadTimeoutReject;const loadTimeout=new Promise((_,reject)=>{loadTimeoutReject=reject});
+const avatarStatus=createAvatarStatus(document.getElementById('mouth'));const assetLoadToken=avatarStatus.token();const loadTimeoutId=runtimeLifecycle.timeout(()=>loadTimeoutReject(new Error('Avatar assets timed out')),20000);let loadTimeoutReject;const loadTimeout=new Promise((_,reject)=>{loadTimeoutReject=reject});
 Promise.race([Promise.all([L.loadAsync('/static/face/person.glb'),L.loadAsync('/static/face/moves.glb')]),loadTimeout]).then(([p,m])=>{
  if(runtimeLifecycle.disposed)return;
  const man=p.scene;let nodeCount=0,meshCount=0;man.traverse(o=>{nodeCount++;if(o.isMesh)meshCount++});const tracks=m.animations.reduce((sum,clip)=>sum+(Array.isArray(clip.tracks)?clip.tracks.length:0),0);const duration=m.animations.reduce((max,clip)=>Math.max(max,Number(clip.duration)||0),0);const assetReport=validateAvatarAssetDescriptor({format:'glb',nodes:nodeCount,meshes:meshCount,clips:m.animations.length,tracks,durationSeconds:duration,hasScene:!!p.scene,hasRoot:!!(man&&man.children&&man.children.length),hasAnimations:m.animations.length>0,externalResources:false});console.info(summarizeAvatarAssetValidation(assetReport));if(!assetReport.ok)throw new Error('Avatar asset rejected: '+assetReport.errors.map(x=>x.code+':'+x.field).join(', '));avatarEvents.record('asset-load','info',{count:nodeCount,value:meshCount,at:performance.now()});avatarModel=man;S.add(man);const rigReport=inspectAvatarRig(man,m.animations);console.info(formatAvatarRigReport(rigReport));if(rigReport.warnings.length)console.warn('Avatar rig diagnostics',rigReport.warnings);
@@ -62,8 +62,8 @@ Promise.race([Promise.all([L.loadAsync('/static/face/person.glb'),L.loadAsync('/
  play('idle_breathe');mixer.update(.5);greet=namaste(man);man.updateMatrixWorld(true);
  let head;man.traverse(o=>{if(!head&&o.isBone&&/head/i.test(o.name))head=o});
  frameAvatarCamera(man,C,THREE);
- avatarStatus.setState('ready');document.getElementById('mouth').remove();
-}).catch(e=>{if(runtimeLifecycle.disposed)return;avatarEvents.record('asset-error','error',{count:1,at:performance.now()});avatarStatus.setState('error','चेहरा लोड नहीं हुआ: '+(e&&e.message?e.message:'अज्ञात त्रुटी'));console.error(e)}).finally(()=>runtimeLifecycle.clearTimeout(loadTimeoutId));
+ if(avatarStatus.complete(assetLoadToken,'ready'))document.getElementById('mouth').remove();
+}).catch(e=>{if(runtimeLifecycle.disposed)return;avatarEvents.record('asset-error','error',{count:1,at:performance.now()});avatarStatus.complete(assetLoadToken,'error','चेहरा लोड नहीं हुआ: '+(e&&e.message?e.message:'अज्ञात त्रुटी'));console.error(e)}).finally(()=>runtimeLifecycle.clearTimeout(loadTimeoutId));
 const avatarConversation=createAvatarConversationState();const timer=new THREE.Clock();const motion=createMotionPolicy();let t=0;
 let last=0,wasHidden=document.hidden;
 function onVisibilityChange(){wasHidden=document.hidden;last=0;idleScheduler.setPaused(wasHidden||userPaused||contextLost);if(wasHidden){timer.stop();}else{timer.start();}}
