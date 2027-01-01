@@ -25,3 +25,16 @@ class GestureQueueTests(unittest.TestCase):
  def test_snapshot_is_immutable(self): self.assertIn("Object.freeze({queued:queue.length",SOURCE)
  def test_disposal_blocks_new_cues(self): self.assertIn("if(disposed||!cue",SOURCE)
 if __name__=="__main__": unittest.main()
+
+
+class GestureQueueExpiryTests(unittest.TestCase):
+ def test_queue_has_a_bounded_configurable_max_age(self):
+  self.assertIn("options.maxAgeMs??15000,100,120000",SOURCE)
+ def test_expired_pending_gestures_are_pruned_before_selection(self):
+  self.assertIn("time-queue[i].createdAt>maxAge",SOURCE)
+  self.assertIn("queue.splice(i,1)",SOURCE)
+ def test_start_time_is_normalized_once_for_expiry_and_playback(self):
+  self.assertIn("const time=Number.isFinite(nowMs)?Math.max(0,nowMs):Date.now()",SOURCE)
+  self.assertIn("startedAt:time,endsAt:time+item.durationMs",SOURCE)
+ def test_new_gesture_timestamps_are_nonnegative(self):
+  self.assertIn("Math.max(0,cue.nowMs)",SOURCE)
