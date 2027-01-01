@@ -441,7 +441,7 @@ def test_stream_requires_ollama_completion_marker(monkeypatch):
     monkeypatch.setattr(
         local_provider.urllib.request,
         "urlopen",
-        lambda *a, **k: StreamResponse([b'{"response":"partial","done":false}\\n']),
+        lambda *a, **k: StreamResponse([b'{"response":"partial","done":false}\n']),
     )
     brain = provider()
     with pytest.raises(LocalProviderUnavailableError, match="completion marker"):
@@ -453,7 +453,7 @@ def test_stream_rejects_malformed_json_instead_of_silently_skipping(monkeypatch)
     monkeypatch.setattr(
         local_provider.urllib.request,
         "urlopen",
-        lambda *a, **k: StreamResponse([b'not-json\\n']),
+        lambda *a, **k: StreamResponse([b'not-json\n']),
     )
     brain = provider()
     with pytest.raises(LocalProviderUnavailableError, match="malformed"):
@@ -463,7 +463,7 @@ def test_stream_rejects_malformed_json_instead_of_silently_skipping(monkeypatch)
 
 def test_stream_transport_failure_after_a_chunk_counts_as_failure(monkeypatch):
     def broken_lines():
-        yield b'{"response":"partial","done":false}\\n'
+        yield b'{"response":"partial","done":false}\n'
         raise OSError("socket closed")
 
     monkeypatch.setattr(
@@ -484,8 +484,8 @@ def test_stream_success_requires_done_and_resets_breaker(monkeypatch):
         local_provider.urllib.request,
         "urlopen",
         lambda *a, **k: StreamResponse([
-            b'{"response":"नमस्कार","done":false}\\n',
-            b'{"response":"","done":true}\\n',
+            b'{"response":"नमस्कार","done":false}\n',
+            b'{"response":"","done":true}\n',
         ]),
     )
     assert "".join(brain.generate_stream("hello", "mr")) == "नमस्कार"
@@ -498,7 +498,7 @@ def test_stream_provider_error_is_sanitized_and_opens_breaker(monkeypatch):
         local_provider.urllib.request,
         "urlopen",
         lambda *a, **k: StreamResponse([
-            b'{"error":"secret internal details"}\\n',
+            b'{"error":"secret internal details"}\n',
         ]),
     )
     brain = provider()
