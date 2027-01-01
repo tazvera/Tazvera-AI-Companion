@@ -33,7 +33,7 @@ def test_staleness_marks_old_and_clamps_future_timestamps():
 
 def test_naive_timestamp_is_treated_as_utc():
     now=datetime(2027,1,1,tzinfo=timezone.utc)
-    assert staleness("2027-01-01T00:00:10",now)["age_seconds"]==10
+    assert staleness("2026-12-31T23:59:50",now)["age_seconds"]==10
 
 @pytest.mark.parametrize("value",["",None,"not-a-date"])
 def test_unreadable_timestamp_fails_stale(value):
