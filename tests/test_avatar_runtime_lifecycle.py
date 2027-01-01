@@ -51,3 +51,22 @@ class RuntimeListenerContractTests(unittest.TestCase):
  def test_invalid_listener_target_is_rejected_without_registration(self):
   self.assertIn("return ()=>false",LIFE)
   self.assertIn("target.removeEventListener",LIFE)
+
+
+class RuntimeTimerCapabilityTests(unittest.TestCase):
+ def test_timeout_requires_both_timer_capabilities(self):
+  self.assertIn('typeof environment.setTimeout!=="function"',LIFE)
+  self.assertIn('typeof environment.clearTimeout!=="function"',LIFE)
+ def test_timeout_returns_null_when_environment_cannot_schedule(self):
+  self.assertIn('if(disposed||typeof callback!=="function"||',LIFE)
+ def test_timer_cleanup_checks_clear_timeout_capability(self):
+  self.assertIn('!timers.has(id)||typeof environment.clearTimeout!=="function"',LIFE)
+ def test_disposal_tolerates_missing_clear_timeout(self):
+  self.assertIn('if(typeof environment.clearTimeout==="function")for(const id of timers)',LIFE)
+
+
+class RuntimeTimerCleanupErrorTests(unittest.TestCase):
+ def test_timer_cancellation_errors_are_counted_without_aborting_cleanup(self):
+  self.assertIn("try{environment.clearTimeout(id)}catch(_){cleanupErrors++}",LIFE)
+ def test_explicit_timer_cancel_reports_failure_without_throwing(self):
+  self.assertIn("catch(_){cleanupErrors++;return false}",LIFE)
