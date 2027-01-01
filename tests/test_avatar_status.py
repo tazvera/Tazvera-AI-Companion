@@ -32,3 +32,22 @@ class AvatarStatusAttemptTokenRegressionTests(unittest.TestCase):
  def test_ready_state_invalidates_completed_attempt(self):
   self.assertIn('if(next==="ready")',SOURCE)
   self.assertIn('state==="loading"&&token===attempt',SOURCE)
+
+
+class AvatarStatusCompletionGuardTests(unittest.TestCase):
+ def test_completion_requires_the_current_loading_attempt(self):
+  self.assertIn("if(!isCurrent(tokenValue)",SOURCE)
+  self.assertIn("next===\"ready\"||next===\"error\"",SOURCE)
+ def test_completion_is_exposed_as_a_public_method(self):
+  self.assertIn("complete,dispose",SOURCE)
+ def test_runtime_captures_one_token_for_asset_loading(self):
+  runtime=(Path(__file__).resolve().parents[1]/"static/face/index.html").read_text(encoding="utf-8")
+  self.assertIn("assetLoadToken=avatarStatus.token()",runtime)
+  self.assertIn("avatarStatus.complete(assetLoadToken,'ready')",runtime)
+  self.assertIn("avatarStatus.complete(assetLoadToken,'error'",runtime)
+
+
+class AvatarStatusStaleUiTests(unittest.TestCase):
+ def test_loading_element_is_removed_only_after_current_attempt_completes(self):
+  runtime=(Path(__file__).resolve().parents[1]/"static/face/index.html").read_text(encoding="utf-8")
+  self.assertIn("if(avatarStatus.complete(assetLoadToken,'ready'))document.getElementById('mouth').remove()",runtime)
