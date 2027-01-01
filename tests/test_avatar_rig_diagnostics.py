@@ -36,3 +36,16 @@ class AvatarRigDuplicateBoneTests(unittest.TestCase):
  def test_duplicate_bones_are_reported_as_warning_not_fatal_error(self):
   self.assertIn("Duplicate bone names found:",SOURCE)
   self.assertIn("ok:missingRequired.length===0",SOURCE)
+
+
+class AvatarRigMorphIndexValidationTests(unittest.TestCase):
+ def test_only_morph_targets_with_valid_influence_indices_are_available(self):
+  self.assertIn("Array.isArray(influences)&&Number.isInteger(index)&&index>=0&&index<influences.length",SOURCE)
+  self.assertIn("morphs.add(name)",SOURCE)
+ def test_invalid_morph_target_indices_are_reported(self):
+  self.assertIn("invalidMorphTargets.push(Object.freeze({mesh:node.name||\"unnamed-mesh\",name,index:Number.isInteger(index)?index:null}))",SOURCE)
+  self.assertIn("invalidMorphTargetCount:invalidMorphTargets.length",SOURCE)
+ def test_invalid_target_report_is_bounded_and_immutable(self):
+  self.assertIn("invalidMorphTargets:Object.freeze(invalidMorphTargets.slice(0,64))",SOURCE)
+ def test_invalid_targets_generate_diagnostic_warning(self):
+  self.assertIn("Invalid morph target indices found:",SOURCE)

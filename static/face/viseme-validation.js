@@ -6,7 +6,12 @@ const MAX_FRAMES = 2400;
 const MAX_TIME_MS = 10 * 60 * 1000;
 const MAX_VALUE = 1;
 const clamp = n => Math.max(0, Math.min(MAX_VALUE, n));
-const finiteNumber = value => value===null||value===undefined||typeof value==='boolean'||typeof value==='string'&&!value.trim()?null:Number.isFinite(Number(value))?Number(value):null;
+const finiteNumber = value =>
+  value === null || value === undefined ||
+  typeof value === "boolean" ||
+  (typeof value === "string" && !value.trim())
+    ? null
+    : Number.isFinite(Number(value)) ? Number(value) : null;
 
 export function normalizeVisemeFrames(input, options = {}) {
   if (!Array.isArray(input)) return [];
@@ -18,9 +23,9 @@ export function normalizeVisemeFrames(input, options = {}) {
     const frame = input[i];
     if (!frame || typeof frame !== "object" || Array.isArray(frame)) continue;
     const rawTime = finiteNumber(frame.time_ms ?? frame.time ?? frame.t);
-    if (rawTime===null || rawTime < 0 || rawTime > MAX_TIME_MS) continue;
+    if (rawTime === null || rawTime < 0 || rawTime > MAX_TIME_MS) continue;
     const rawValue = finiteNumber(frame.value ?? frame.weight ?? frame.v);
-    if (rawValue===null) continue;
+    if (rawValue === null) continue;
     const name = typeof frame.viseme === "string" ? frame.viseme.trim().slice(0, 32) : "";
     result.push(Object.freeze({
       time_ms: rawTime,
@@ -33,8 +38,8 @@ export function normalizeVisemeFrames(input, options = {}) {
 }
 
 export function normalizeAudioClock(value) {
-  const time = Number(value);
-  if (!Number.isFinite(time)) return null;
+  const time = finiteNumber(value);
+  if (time === null) return null;
   return Math.max(0, Math.min(MAX_TIME_MS, time));
 }
 
