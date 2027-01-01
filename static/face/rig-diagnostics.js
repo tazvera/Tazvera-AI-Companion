@@ -20,10 +20,13 @@ const FACE_TARGETS=Object.freeze([
 function matches(name,patterns){return patterns.some(pattern=>pattern.test(name))}
 export function inspectAvatarRig(root,clips=[]){
  if(!root||typeof root.traverse!=="function")throw new TypeError("avatar rig root must be traversable");
- const bones=[],morphs=new Set(),meshes=[],materials=new Set();
+ const bones=[],boneCounts=new Map(),morphs=new Set(),meshes=[],materials=new Set();
  root.traverse(node=>{
   if(!node)return;
-  if(node.isBone&&typeof node.name==="string")bones.push(node.name);
+  if(node.isBone&&typeof node.name==="string"){
+   bones.push(node.name);
+   boneCounts.set(node.name,(boneCounts.get(node.name)||0)+1);
+  }
   if(node.isMesh){
    meshes.push(node.name||"unnamed-mesh");
    if(node.morphTargetDictionary)for(const name of Object.keys(node.morphTargetDictionary))morphs.add(name);
@@ -31,6 +34,10 @@ export function inspectAvatarRig(root,clips=[]){
    for(const material of list)if(material)materials.add(material.type||material.name||"unknown");
   }
  });
+ const duplicateBones=Array.from(boneCounts.entries())
+  .filter(([,count])=>count>1)
+  .map(([name,count])=>Object.freeze({name,count}))
+  .sort((a,b)=>a.name.localeCompare(b.name));
  const boneGroups={};
  for(const [group,patterns] of Object.entries(BONE_GROUPS))boneGroups[group]=bones.some(name=>matches(name,patterns));
  const missingRequired=["root","head"].filter(name=>!boneGroups[name]);
@@ -50,6 +57,7 @@ export function inspectAvatarRig(root,clips=[]){
  const score=scoreParts.reduce((sum,value)=>sum+value,0);
  const warnings=[];
  if(missingRequired.length)warnings.push("Required rig groups missing: "+missingRequired.join(", "));
+ if(duplicateBones.length)warnings.push("Duplicate bone names found: "+duplicateBones.map(item=>item.name).join(", "));
  if(missingOptional.length)warnings.push("Optional motion groups missing: "+missingOptional.join(", "));
  if(facialAvailable===0)warnings.push("No supported facial morph targets found");
  if(!availableClips.length)warnings.push("No animation clips found");
@@ -57,6 +65,7 @@ export function inspectAvatarRig(root,clips=[]){
   ok:missingRequired.length===0,
   score,
   bones:Object.freeze(bones.slice()),
+  duplicateBones:Object.freeze(duplicateBones),
   boneGroups:Object.freeze(boneGroups),
   missingRequired:Object.freeze(missingRequired),
   missingOptional:Object.freeze(missingOptional),

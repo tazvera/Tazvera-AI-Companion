@@ -23,3 +23,16 @@ class AvatarRigDiagnosticsTests(unittest.TestCase):
  def test_report_formatter_clamps_score(self):
   self.assertIn("Math.max(0,Math.min(100,Number(report.score)||0))",SOURCE)
 if __name__=="__main__":unittest.main()
+
+
+class AvatarRigDuplicateBoneTests(unittest.TestCase):
+ def test_duplicate_bone_names_are_counted(self):
+  self.assertIn("const bones=[],boneCounts=new Map()",SOURCE)
+  self.assertIn("boneCounts.set(node.name,(boneCounts.get(node.name)||0)+1)",SOURCE)
+ def test_duplicate_bones_are_sorted_and_immutable(self):
+  self.assertIn(".filter(([,count])=>count>1)",SOURCE)
+  self.assertIn("Object.freeze({name,count})",SOURCE)
+  self.assertIn("duplicateBones:Object.freeze(duplicateBones)",SOURCE)
+ def test_duplicate_bones_are_reported_as_warning_not_fatal_error(self):
+  self.assertIn("Duplicate bone names found:",SOURCE)
+  self.assertIn("ok:missingRequired.length===0",SOURCE)
