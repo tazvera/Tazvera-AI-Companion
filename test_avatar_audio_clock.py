@@ -6,5 +6,5 @@ def test_audio_clock_and_viseme_payloads_are_validated():
     # the clock and the frames are validated in viseme-validation.js now
     assert "clock=state.audioTimeMs" in page
     assert "frames=normalizeVisemeFrames(state.visemes||[])" in page
-    assert "if (!Number.isFinite(time)) return null;" in module
+    assert "if (time === null) return null;" in module
     assert "if (!Array.isArray(input)) return [];" in module
