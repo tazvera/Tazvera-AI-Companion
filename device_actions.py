@@ -26,6 +26,7 @@ ALLOWED_ACTIONS = frozenset({
     "set_avatar_state",
     "say",
     "focus_composer",
+    "notify",
 })
 
 
@@ -106,7 +107,24 @@ def run_action(command) -> ActionResult:
             result={"focus": "composer"},
         )
 
+    if name == "notify":
+        title = (payload.get("title") or "").strip() or "Tazvera"
+        body = (payload.get("body") or payload.get("text") or "").strip()
+        if not body:
+            raise ActionRefused("A notification needs a body.")
+        # Local UI only: short text, no URLs forced open, no OS shell.
+        return ActionResult(
+            command_id=command_id,
+            action=name,
+            executed=True,
+            result={
+                "title": title[:80],
+                "body": body[:280],
+            },
+        )
+
     raise ActionRefused(
         f"'{name or 'unnamed'}' is not an action this machine performs. "
-        "It can open a page, set the avatar state, say something, or focus the composer."
+        "It can open a page, set the avatar state, say something, "
+        "focus the composer, or show a local notification."
     )

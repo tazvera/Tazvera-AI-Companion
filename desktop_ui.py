@@ -2,7 +2,8 @@
 
 This is not OS control. The page polls approved commands and performs only the
 fixed actions in device_actions: open a local page, set the face state, say
-text (via the local voice endpoint), or focus the message box.
+text (via the local voice endpoint), focus the message box, or show a local
+browser notification after the person allows it.
 """
 
 DESKTOP_PAGE = """<!DOCTYPE html>
@@ -81,6 +82,7 @@ DESKTOP_PAGE = """<!DOCTYPE html>
   <header>
     <h1>Tazvera Desktop</h1>
     <div class="meta">
+      <button type="button" id="notifyBtn" class="pill" title="Allow local notifications">notifications off</button>
       <span id="pollPill" class="pill" role="status" aria-live="polite">bridge idle</span>
       · local only · no OS shell
     </div>
@@ -165,6 +167,73 @@ DESKTOP_PAGE = """<!DOCTYPE html>
       });
   }
 
+  function notifySupported() {
+    return typeof Notification !== "undefined";
+  }
+
+  function refreshNotifyBtn() {
+    var btn = document.getElementById("notifyBtn");
+    if (!btn) return;
+    if (!notifySupported()) {
+      btn.textContent = "notifications n/a";
+      btn.disabled = true;
+      return;
+    }
+    var perm = Notification.permission;
+    if (perm === "granted") {
+      btn.textContent = "notifications on";
+      btn.classList.add("on");
+    } else if (perm === "denied") {
+      btn.textContent = "notifications blocked";
+      btn.classList.remove("on");
+    } else {
+      btn.textContent = "notifications off";
+      btn.classList.remove("on");
+    }
+  }
+
+  function requestNotifyPermission() {
+    if (!notifySupported()) {
+      setStatus("This browser has no Notification API", "warn");
+      return Promise.resolve();
+    }
+    return Notification.requestPermission().then(function (perm) {
+      refreshNotifyBtn();
+      if (perm === "granted") {
+        setStatus("Local notifications allowed on this machine", "ok");
+      } else {
+        setStatus("Notifications not allowed — commands still queue, nothing is forced", "warn");
+      }
+    });
+  }
+
+  function showLocalNotification(title, body) {
+    if (!notifySupported()) {
+      setStatus("Notification API missing; showed status only: " + body, "warn");
+      return Promise.resolve();
+    }
+    if (Notification.permission !== "granted") {
+      setStatus("Notification waiting for permission: " + String(body).slice(0, 80), "warn");
+      return Promise.resolve();
+    }
+    try {
+      new Notification(String(title || "Tazvera").slice(0, 80), {
+        body: String(body || "").slice(0, 280),
+        silent: false
+      });
+      setStatus("Notified: " + String(body).slice(0, 80), "ok");
+    } catch (e) {
+      setStatus("Could not show notification", "warn");
+    }
+    return Promise.resolve();
+  }
+
+  var notifyBtn = document.getElementById("notifyBtn");
+  if (notifyBtn) {
+    notifyBtn.addEventListener("click", function () { requestNotifyPermission(); });
+  }
+  refreshNotifyBtn();
+
   function runClientSide(cmd) {
     var name = cmd.name;
     var payload = cmd.payload || {};
@@ -203,6 +272,9 @@ DESKTOP_PAGE = """<!DOCTYPE html>
       } catch (e) {}
       setStatus("Composer focus requested", "ok");
       return Promise.resolve();
+    }
+    if (name === "notify") {
+      return showLocalNotification(payload.title || "Tazvera", payload.body || payload.text || "");
     }
     setStatus("Unknown client action: " + name, "warn");
     return Promise.resolve();

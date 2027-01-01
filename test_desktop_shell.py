@@ -67,3 +67,19 @@ def test_desktop_shell_supports_reduced_motion_and_short_landscape_screens():
     body = client().get("/desktop").text
     assert "@media (max-height: 560px)" in body
     assert "prefers-reduced-motion: reduce" in body
+
+
+def test_notify_is_allowed_and_requires_a_body():
+    assert "notify" in ALLOWED_ACTIONS
+    result = run_action(_cmd("notify", title="Hi", body="Companion is ready"))
+    assert result.executed is True
+    assert result.result["body"] == "Companion is ready"
+    with pytest.raises(ActionRefused):
+        run_action(_cmd("notify", title="Empty"))
+
+
+def test_desktop_page_mentions_notifications():
+    body = client().get("/desktop").text
+    assert "notifyBtn" in body
+    assert "showLocalNotification" in body
+    assert "Notification.requestPermission" in body
