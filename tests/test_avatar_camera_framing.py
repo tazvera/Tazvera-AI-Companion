@@ -41,3 +41,15 @@ class CameraFramingDepthClearanceTests(unittest.TestCase):
   self.assertIn("Math.max(verticalDistance,horizontalDistance)",SOURCE)
  def test_invalid_depth_does_not_poison_camera_distance(self):
   self.assertIn("Number.isFinite(size.z)?size.z/2:0",SOURCE)
+
+
+class CameraDirectionValidationTests(unittest.TestCase):
+ def test_explicit_direction_must_be_cloneable_and_finite(self):
+  self.assertIn('typeof options.direction.clone!=="function"',SOURCE)
+  self.assertIn("components.every(Number.isFinite)",SOURCE)
+ def test_zero_length_direction_is_rejected(self):
+  self.assertIn("lengthSq<1e-12",SOURCE)
+ def test_direction_is_normalized_only_after_validation(self):
+  self.assertLess(SOURCE.index("lengthSq<1e-12"),SOURCE.index("direction.normalize()"))
+ def test_default_direction_remains_forward(self):
+  self.assertIn("new THREE.Vector3(0,0,1)",SOURCE)
