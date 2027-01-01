@@ -71,6 +71,7 @@ from ecosystem import TOPICS, EcosystemFactError, coverage, topic_of, validate
 from ecosystem_seed import seed as seed_ecosystem_facts
 from ecosystem_eval import load_questions, run as run_ecosystem_eval
 from training.evaluate_local import DatasetError, dataset_inventory
+from training.export import export_thread_records
 from selfcheck import build_selfcheck
 import model_pick
 from model_pick import choose as choose_model
@@ -993,6 +994,52 @@ def create_app(
             raise HTTPException(status_code=500, detail=str(error)) from None
 
 
+
+    @application.get(
+        "/training/from-session",
+        dependencies=[Depends(require_client_key), Depends(require_session)],
+    )
+    def training_from_session(
+        session_id: str = Query(..., min_length=1),
+        language: str = Query("mr"),
+    ) -> dict[str, Any]:
+        """Turn one local chat thread into scrubbed training records.
+
+        Does not train a model and does not write a file. The person can copy
+        the records and run ``python -m training.export`` offline. Secrets and
+        contact details are stripped before anything is returned.
+        """
+        if language not in ("mr", "hi", "en"):
+            raise HTTPException(
+                status_code=422,
+                detail="language must be one of: mr, hi, en.",
+            )
+        thread = conversations.recent(session_id)
+        records = export_thread_records(thread, language=language, source="session")
+        payload = []
+        for record in records:
+            payload.append(
+                {
+                    "record_id": record.record_id,
+                    "language": record.language,
+                    "category": record.category,
+                    "instruction": record.instruction,
+                    "response": record.response,
+                    "source": record.source,
+                }
+            )
+        return {
+            "session_id": session_id,
+            "mode": "records_only",
+            "count": len(payload),
+            "records": payload,
+            "note": (
+                "Scrubbed for local training use. Nothing was written to disk. "
+                "This does not train or download a model."
+            ),
+        }
+
+
     @application.get(
         "/wallet/balance",
         dependencies=[Depends(require_client_key), Depends(require_session)],
@@ -1549,18 +1596,9 @@ def create_app(
 
                 # The last event carries what the answer leaned on, so the links
                 # can appear under a streamed bubble too.
-                full_answer = "".join(answer_chunks)
-                grounding = knowledge_base.ground_answer(full_answer, hits=facts)
                 yield (
                     "data: "
-                    + json_module.dumps(
-                        {
-                            "done": True,
-                            "sources": sources,
-                            "grounding": grounding,
-                        },
-                        ensure_ascii=False,
-                    )
+                    + json_module.dumps({"done": True, "sources": sources}, ensure_ascii=False)
                     + "\n\n"
                 )
                 yield "data: [DONE]\n\n"
