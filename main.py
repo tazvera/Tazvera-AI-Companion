@@ -165,12 +165,19 @@ MAX_MESSAGE_LENGTH = 2000
 # monitoring never gets a 429.
 # A tail that could still become a secret: a hex key, a PEM block, or a token
 # prefix that is only half written when the chunk arrives.
+# Buffer incomplete credential prefixes until they can be fully redacted.
 _PARTIAL_SECRET = re.compile(
     r"(?:0[xX][0-9a-fA-F]{0,64}"
     r"|-----BEGIN[^\n]*"
     r"|AIza[0-9A-Za-z_-]*"
-    r"|sk-[0-9A-Za-z]*"
-    r"|ghp_[0-9A-Za-z]*"
+    r"|sk-[0-9A-Za-z_-]*"
+    r"|gh[pousr]_[0-9A-Za-z]*"
+    r"|github_pat_[0-9A-Za-z_]*"
+    r"|xox[baprs]-[0-9A-Za-z-]*"
+    r"|AKIA[0-9A-Z]*"
+    r"|glpat-[0-9A-Za-z_-]*"
+    r"|npm_[0-9A-Za-z]*"
+    r"|eyJ[0-9A-Za-z_.-]*"
     r"|Bearer\s+[0-9A-Za-z._-]*)$"
 )
 

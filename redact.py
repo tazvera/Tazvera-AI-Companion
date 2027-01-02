@@ -15,8 +15,16 @@ SECRET_PATTERNS = (
     re.compile(r"\b0x[0-9a-fA-F]{64}\b", re.IGNORECASE),
     re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----"),
     re.compile(r"AIzaSy[0-9A-Za-z_-]{10,}"),
+    re.compile(r"sk-ant-[0-9A-Za-z_-]{20,}"),
+    re.compile(r"sk-proj-[0-9A-Za-z_-]{20,}"),
     re.compile(r"sk-[0-9A-Za-z]{16,}"),
-    re.compile(r"ghp_[0-9A-Za-z]{16,}"),
+    re.compile(r"gh[pousr]_[0-9A-Za-z]{16,}"),
+    re.compile(r"github_pat_[0-9A-Za-z_]{20,}"),
+    re.compile(r"xox[baprs]-[0-9A-Za-z-]{10,}", re.IGNORECASE),
+    re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
+    re.compile(r"glpat-[0-9A-Za-z_-]{20,}"),
+    re.compile(r"npm_[0-9A-Za-z]{20,}"),
+    re.compile(r"\beyJ[0-9A-Za-z_-]{5,}\.[0-9A-Za-z_-]{5,}\.[0-9A-Za-z_-]{5,}\b"),
     re.compile(r"Bearer\s+[0-9A-Za-z._-]+", re.IGNORECASE),
 )
 
