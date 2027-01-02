@@ -99,6 +99,24 @@ HELP.update({
     "founder": ((("tazvera",), ("किसने बनाया", "who made", "who founded", "founder", "संस्थापक", "मालिक कौन")), _both("founder")),
     "audit": ((("tazvera",), ("ऑडिट", "audit")), _both("audit")),
 })
+# Swap text follows tazvera-wallet app/swap (read 2027-01-02).
+HELP_TEXT.update({
+    "extra: works": "Tazvera वॉलेट में आपकी चाबी आपके फ़ोन पर PIN से बंद रहती है और कॉइन ब्लॉकचेन पर दर्ज रहते हैं। आप भेज, पा और माँग सकते हैं; हर भेजने से पहले पुष्टि और PIN लगता है। ऐप: app.tazvera.com",
+    "extra: works en": "In Tazvera wallet your key stays on your phone behind a PIN, and your coins are recorded on the blockchain. You can send, receive and request; every send needs a confirm and your PIN. App: app.tazvera.com",
+    "extra: safe": "चाबी सिर्फ़ आपके फ़ोन पर रहती है, भेजने पर PIN लगता है और Shield संदिग्ध पते पर चेतावनी देता है। पर कोई वॉलेट पूरी तरह जोखिम-मुक्त नहीं: पेशेवर ऑडिट नहीं हुआ है। 12 शब्द किसी को न दें।",
+    "extra: safe en": "Your key stays on your phone, sending needs your PIN, and Shield warns about risky addresses. No wallet is free of risk: there has been no professional audit. Never share your 12 words.",
+    "extra: swap": "dApps स्क्रीन पर Swap खोलिए। नेटवर्क BNB Smart Chain या Ethereum रखिए, दोनों टोकन और रकम चुनिए, मिलने वाली कम से कम रकम देखकर Review दबाइए, फिर PIN से Approve और Swap कीजिए। यह असली पैसा है।",
+    "extra: swap en": "Open Swap on the dApps screen. Use BNB Smart Chain or Ethereum, pick both tokens and the amount, check the minimum received, press Review, then Approve and Swap with your PIN. This is real money.",
+    "extra: swap fail": "ये जाँचिए: (1) नेटवर्क BNB Smart Chain या Ethereum हो, (2) गैस के लिए BNB या ETH बचा हो, (3) रकम बैलेंस से ज़्यादा न हो, (4) भाव तेज़ी से बदल रहा हो तो थोड़ी देर बाद कोशिश करें। फिर भी न हो तो स्क्रीन की गलती वाली लिखावट contact@tazvera.com पर भेजें। 12 शब्द कभी न भेजें।",
+    "extra: swap fail en": "Check: (1) the network is BNB Smart Chain or Ethereum, (2) you have BNB or ETH left for gas, (3) the amount is not more than your balance, (4) if the price is moving fast, try a little later. If it still fails, send the error text to contact@tazvera.com. Never send your 12 words.",
+})
+_FAIL = ("नहीं चल", "नहीं हो", "फेल", "फ़ेल", "अटक", "not working", "failed", "fails", "stuck", "nahi chal", "nahi ho")
+HELP.update({
+    "swap_fail": ((("swap", "स्वैप"), _FAIL), _both("swap fail")),
+    "swap": ((("swap", "स्वैप"), ("कैसे", "how", "kaise")), _both("swap")),
+    "works": ((WALLET, ("tazvera",), ("काम करता", "काम करती", "how does", "work")), _both("works")),
+    "safe": ((WALLET, ("tazvera",), ("safe", "सुरक्षित", "सेफ")), _both("safe")),
+})
 MAX_LENGTH = 90
 NOT_SIMPLE = re.compile("क्यों|का बर|गलती|चूक|चोरी|खो गया|हरवल|नहीं हो|नहीं हु|पर नहीं|झाले नाही|why")
 MARATHI = re.compile("विसर|हरव|वॉलेटच|काय|म्हणजे|कसे|कसा|कसं|कधी|आहे|कुठे|किती|मला|बद्दल")
@@ -131,7 +149,7 @@ def greeting(message: str, chosen: str) -> tuple[str, str] | None:
 
 WHO = {
     "hi": "मैं Tazvera AI साथी हूँ। मुझे Tazvera वॉलेट और चेन के बारे में मदद के लिए बनाया गया है। यह प्रोजेक्ट दत्तू सोनवणे का है।",
-    "mr": "मी Tazvera AI Companion आहे. Tazvera वॉलेट आणि चेनबद्दल मदतीसाठी मला बनवले आहे. हा प्रोजेक्ट दत्तू सोनवणे यांचा आहे.",
+    "mr": "मी Tazvera AI साथी आहे. Tazvera वॉलेट आणि चेनबद्दल मदतीसाठी मला बनवले आहे. हा प्रोजेक्ट दत्तू सोनवणे यांचा आहे.",
     "en": "I am the Tazvera AI Companion, built to help with the Tazvera wallet and chain. This is Dattu Sonawane's project.",
 }
 WHO_ASKED = re.compile(

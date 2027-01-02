@@ -43,6 +43,11 @@ TOPICS = [
     ("Stablecoin", "stablecoin", ["Stablecoin क्या है?", "USDT क्या है?"], ["What is a stablecoin?", "What is USDT?"], ["usdt kya hai"]),
     ("staking", "staking", ["Staking क्या है?"], ["What is staking?", "What is mining?"], ["staking kya hai"]),
     ("ठगी", "scam", ["क्रिप्टो ठगी से कैसे बचें?"], ["What are common crypto scams?", "How to avoid a crypto scam?"], ["crypto scam se kaise bache"]),
+    # asked by the owner in his own words
+    ("PIN", "PIN", ["Tazvera Wallet kaise काम करता है", "Tazvera वॉलेट कैसे काम करता है?"], ["How does Tazvera wallet work?"], []),
+    ("ऑडिट", "audit", ["Tazvera wallet safe है क्या", "क्या Tazvera वॉलेट सुरक्षित है?"], ["Is Tazvera wallet safe?"], []),
+    ("Review", "Review", ["Token Swap कैसे करे", "swap कैसे करें?"], ["How do I swap tokens?"], ["swap kaise kare"]),
+    ("गैस", "gas", ["Swap नहीं चल रहा", "मेरा swap फेल हो गया"], ["My swap is not working", "swap failed"], []),
 ]
 
 

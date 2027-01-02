@@ -23,7 +23,7 @@ def test_a_how_to_question_is_answered(question, expected):
 @pytest.mark.parametrize(
     "question",
     ["पैसे भेजो", "send money to Ramesh", "why did my send fail?",
-     "पैसे भेजे पर नहीं पहुँचे, कैसे देखूँ?", "How do I swap tokens?", "आज मौसम कैसा है?"],
+     "पैसे भेजे पर नहीं पहुँचे, कैसे देखूँ?", "आज मौसम कैसा है?"],
 )
 def test_anything_else_is_left_alone(question):
     assert answer(question) is None
