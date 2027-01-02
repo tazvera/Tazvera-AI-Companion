@@ -116,8 +116,26 @@ class SessionSigner:
 
         try:
             raw = json.loads(base64.urlsafe_b64decode(body.encode("ascii")))
-            session = Session(issued_at=int(raw["iat"]), expires_at=int(raw["exp"]))
-        except (ValueError, KeyError, TypeError):
+            if not isinstance(raw, dict):
+                return None
+            issued_at = raw.get("iat")
+            expires_at = raw.get("exp")
+            # bool is an int subclass; reject it explicitly. Signed claims are
+            # still untrusted and must have the exact shape issued by this app.
+            if (
+                isinstance(issued_at, bool)
+                or not isinstance(issued_at, int)
+                or isinstance(expires_at, bool)
+                or not isinstance(expires_at, int)
+            ):
+                return None
+            if expires_at <= issued_at or expires_at - issued_at > SESSION_SECONDS:
+                return None
+            now = int(time.time())
+            if issued_at > now + 60:
+                return None
+            session = Session(issued_at=issued_at, expires_at=expires_at)
+        except (ValueError, KeyError, TypeError, UnicodeError, OverflowError):
             return None
 
         return None if session.expired else session
