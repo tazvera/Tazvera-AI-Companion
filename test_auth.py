@@ -121,3 +121,72 @@ def test_with_auth_off_nothing_changes():
 def test_turning_auth_on_without_a_password_refuses_to_start():
     with pytest.raises(RuntimeError):
         create_app(Settings(auth_required=True, auth_session_secret=SECRET))
+
+
+
+def _signed_claims(signer: SessionSigner, claims: dict) -> str:
+    import base64
+    import json
+
+    body = base64.urlsafe_b64encode(
+        json.dumps(claims).encode("utf-8")
+    ).decode("ascii")
+    return f"{body}.{signer._sign(body)}"
+
+
+def test_session_rejects_non_object_claims(monkeypatch):
+    signer = SessionSigner(SECRET)
+    monkeypatch.setattr("auth.time.time", lambda: 1000)
+
+    assert signer.check(_signed_claims(signer, ["not", "an", "object"])) is None
+
+
+@pytest.mark.parametrize(
+    "claims",
+    [
+        {"iat": True, "exp": 1100},
+        {"iat": 900, "exp": False},
+        {"iat": "900", "exp": 1100},
+        {"iat": 900, "exp": "1100"},
+        {"iat": 900.0, "exp": 1100},
+        {"iat": 900, "exp": 1100.0},
+    ],
+)
+def test_session_rejects_non_integer_time_claims(monkeypatch, claims):
+    signer = SessionSigner(SECRET)
+    monkeypatch.setattr("auth.time.time", lambda: 1000)
+
+    assert signer.check(_signed_claims(signer, claims)) is None
+
+
+@pytest.mark.parametrize(
+    "claims",
+    [
+        {"iat": 1000, "exp": 1000},
+        {"iat": 1100, "exp": 1000},
+        {"iat": 900, "exp": 900 + 12 * 60 * 60 + 1},
+    ],
+)
+def test_session_rejects_invalid_or_overlong_lifetimes(monkeypatch, claims):
+    signer = SessionSigner(SECRET)
+    monkeypatch.setattr("auth.time.time", lambda: 1000)
+
+    assert signer.check(_signed_claims(signer, claims)) is None
+
+
+def test_session_rejects_issue_time_too_far_in_the_future(monkeypatch):
+    signer = SessionSigner(SECRET)
+    monkeypatch.setattr("auth.time.time", lambda: 1000)
+
+    assert signer.check(_signed_claims(signer, {"iat": 1061, "exp": 2000})) is None
+
+
+def test_session_accepts_valid_claims_with_small_clock_skew(monkeypatch):
+    signer = SessionSigner(SECRET)
+    monkeypatch.setattr("auth.time.time", lambda: 1000)
+
+    session = signer.check(_signed_claims(signer, {"iat": 1060, "exp": 1060 + 3600}))
+
+    assert session is not None
+    assert session.issued_at == 1060
+    assert session.expires_at == 4660
