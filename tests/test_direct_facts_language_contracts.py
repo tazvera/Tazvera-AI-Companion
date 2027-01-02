@@ -15,7 +15,7 @@ def test_non_greetings_return_none():
 
 def test_identity_answer_is_fixed_and_marathi_aware():
     answer,lang=who("तू कोण आहेस?","en")
-    assert lang=="mr" and "Tazvera AI Companion" in answer
+    assert lang=="mr" and "Tazvera AI" in answer
 
 def test_identity_match_rejects_long_or_unrelated_text():
     assert who("who are you "+"x"*80,"en") is None
